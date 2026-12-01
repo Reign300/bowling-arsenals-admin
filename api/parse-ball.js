@@ -12,11 +12,11 @@ export default async function handler(req, res) {
 
   const PRESET_TOPICS = {
     sync_abs:
-      'ABS（アメリカンボウリングサービス）取扱の 900GLOBAL, NANODESU（ナノデス）, MOTIV, COLUMBIA 300, PRO-am の現行・人気・歴代主要ボウリングボール',
+      'ABS（アメリカンボウリングサービス）取扱の 900GLOBAL, NANODESU（ナノデス）, MOTIV, COLUMBIA 300, PRO-am のボウリングボール',
     sync_hisp:
-      'ハイスポーツ社（HI-SP）取扱の STORM（ストーム）, ROTO GRIP（ロトグリップ）の現行・人気・歴代主要ボウリングボール',
+      'ハイスポーツ社（HI-SP）取扱の STORM（ストーム）, ROTO GRIP（ロトグリップ）のボウリングボール',
     sync_sunbridge:
-      'サンブリッジ（SUNBRIDGE）取扱の BRUNSWICK（ブランズウィック）, DV8, RADICAL（ラディカル）, HAMMER（ハンマー）, EBONITE, TRACK の現行・人気・歴代主要ボウリングボール'
+      'サンブリッジ（SUNBRIDGE）取扱の BRUNSWICK（ブランズウィック）, DV8, RADICAL（ラディカル）, HAMMER（ハンマー）, EBONITE, TRACK のボウリングボール'
   };
 
   const presetTopic = PRESET_TOPICS[mode];
@@ -52,7 +52,7 @@ export default async function handler(req, res) {
           .replace(/<[^>]+>/g, ' ')
           .replace(/\s+/g, ' ')
           .trim()
-          .slice(0, 8000);
+          .slice(0, 6000);
       } catch {
         clearTimeout(timer);
         throw new Error('URLの読み込みに時間がかかりすぎました。ボール名を直接入力してみてください。');
@@ -63,32 +63,32 @@ export default async function handler(req, res) {
 
     const excludeListText =
       Array.isArray(existingNames) && existingNames.length > 0
-        ? `既登録除外リスト（これ以外を出すこと）: ${existingNames.slice(0, 100).join(', ')}`
+        ? `除外（既登録）: ${existingNames.slice(0, 80).join(', ')}`
         : '';
 
     const prompt = presetTopic
-      ? `ボウリングボールDB作成AIとして、次のカテゴリの日本国内流通モデルを**12球**、短いJSONのみで返してください。
+      ? `ボウリングボールDB作成AIとして、次のカテゴリの日本国内流通モデルを**5球だけ**、簡潔なJSONのみで返してください。
 対象: ${presetTopic}
 ${excludeListText}
 
 JSON形式:
 {"balls":[{"name":"カタカナ名","brand":"大文字英語メーカー名","type":"非対称S|非対称HB|非対称P|対称S|対称HB|対称P|対称MCP|スペア","core":"コア名(対称/非対称)","cover":"カバー名","rgDiff":"RG 2.480 / ΔRG 0.050","defaultFinish":"表面仕上げ","x":50,"y":60,"color":"#7c3aed"}]}`
-      : `ボウリングボールDB作成AIとして、以下の入力に該当するボールのスペックを短いJSONのみで返してください。
+      : `ボウリングボールDB作成AIとして、以下の入力に該当するボールのスペックを簡潔なJSONのみで返してください。
 入力: ${sourceText}
 
 JSON形式:
 {"balls":[{"name":"カタカナ名","brand":"大文字英語メーカー名","type":"非対称S|非対称HB|非対称P|対称S|対称HB|対称P|対称MCP|スペア","core":"コア名(対称/非対称)","cover":"カバー名","rgDiff":"RG 2.480 / ΔRG 0.050","defaultFinish":"表面仕上げ","x":50,"y":60,"color":"#7c3aed"}]}`;
 
-    // 空いている予備モデルへ自動逃がしするリスト
-    const models = [
-      'gemini-3.8-flash-lite',
-      'gemini-3.8-flash',
-      'gemini-flash-latest',
-      'gemini-2.5-flash-lite'
-    ];
+    const models = ['gemini-3.8-flash-lite', 'gemini-3.8-flash'];
     let rawText = null;
+    let lastStatus = 503;
 
-    for (const model of models) {
+    for (let i = 0; i < models.length; i++) {
+      const model = models[i];
+      if (i > 0) {
+        await new Promise((r) => setTimeout(r, 1200));
+      }
+
       const geminiRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {
@@ -99,12 +99,13 @@ JSON形式:
             generationConfig: {
               responseMimeType: 'application/json',
               temperature: 0.2,
-              maxOutputTokens: 2048
+              maxOutputTokens: 1200
             }
           })
         }
       );
 
+      lastStatus = geminiRes.status;
       if (geminiRes.ok) {
         const geminiData = await geminiRes.json();
         rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -114,7 +115,7 @@ JSON形式:
 
     if (!rawText) {
       return res.status(503).json({
-        error: 'AIサーバーが混雑しています。数秒置いて再試行してください。'
+        error: `AIサーバーが混雑しています（ステータス: ${lastStatus}）。5〜10秒置いてからもう一度押してください。`
       });
     }
 
