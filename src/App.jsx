@@ -9,147 +9,131 @@ import {
   Layers,
   Download,
   Upload,
-  CheckCircle2,
-  AlertTriangle,
   Sparkles,
   Trash2,
-  Edit3,
-  X
+  X,
+  Loader2,
+  Link as LinkIcon
 } from 'lucide-react';
 
-// MOTIV ボールカタログ（選択式追加用）
-const MOTIV_CATALOG = [
+// 初期MOTIVカタログ（AIで追加したボールも自動でここに追加保存されます）
+const DEFAULT_CATALOG = [
   {
     id: 'jackal-ghost-v2',
     name: 'ジャッカル・ゴースト V2',
+    brand: 'MOTIV',
     type: '非対称S',
     core: 'Predator V2 (非対称)',
     cover: 'Leverage HFS Solid',
+    rgDiff: 'RG 2.470 / ΔRG 0.054',
     defaultFinish: '箱出し（3000番）',
     x: 22,
     y: 88,
-    color: '#6b21a8',
-    badge: 'bg-purple-900 text-purple-100 border-purple-500'
+    color: '#6b21a8'
   },
   {
     id: 'jackal-onyx',
     name: 'ジャッカル・オニキス',
+    brand: 'MOTIV',
     type: '非対称S',
     core: 'Predator V2 (非対称)',
     cover: 'Leverage HXC Solid',
+    rgDiff: 'RG 2.470 / ΔRG 0.054',
     defaultFinish: '箱出し（1000番）',
     x: 12,
     y: 95,
-    color: '#dc2626',
-    badge: 'bg-red-950 text-red-100 border-red-600'
+    color: '#dc2626'
   },
   {
     id: 'forge-fuel',
     name: 'フォージ・フューエル',
+    brand: 'MOTIV',
     type: '対称S',
     core: 'Detonator (対称)',
     cover: 'Leverage MXT Solid',
+    rgDiff: 'RG 2.470 / ΔRG 0.055',
     defaultFinish: '箱出し（1000番）',
     x: 20,
     y: 84,
-    color: '#ea580c',
-    badge: 'bg-orange-900 text-orange-100 border-orange-500'
+    color: '#ea580c'
   },
   {
     id: 'royal-venom',
     name: 'ロイヤル・ベノム',
+    brand: 'MOTIV',
     type: '対称HB',
     core: 'Torx V3 (対称)',
     cover: 'Leverage MXC Hybrid',
+    rgDiff: 'RG 2.480 / ΔRG 0.036',
     defaultFinish: '#3500 (ABS)',
     x: 34,
     y: 78,
-    color: '#2563eb',
-    badge: 'bg-blue-900 text-blue-100 border-blue-500'
+    color: '#2563eb'
   },
   {
     id: 'evoke-hysteria',
     name: 'イヴォーク・ヒステリア',
+    brand: 'MOTIV',
     type: '非対称P',
     core: 'Overload (非対称)',
     cover: 'Propulsion MXV Pearl',
+    rgDiff: 'RG 2.480 / ΔRG 0.050',
     defaultFinish: '#5000 (ABS)',
     x: 52,
     y: 82,
-    color: '#7c3aed',
-    badge: 'bg-violet-900 text-violet-100 border-violet-500'
-  },
-  {
-    id: 'primal-shock',
-    name: 'プライマル・ショック',
-    type: '対称S',
-    core: 'Impulse V2 (対称)',
-    cover: 'Turmoil MFS Solid',
-    defaultFinish: '箱出し（4000番）',
-    x: 42,
-    y: 72,
-    color: '#16a34a',
-    badge: 'bg-emerald-900 text-emerald-100 border-emerald-500'
+    color: '#7c3aed'
   },
   {
     id: 'venom-shock',
     name: 'ベノム・ショック',
+    brand: 'MOTIV',
     type: '対称S',
     core: 'Gear (対称)',
     cover: 'Turmoil MFS Solid',
+    rgDiff: 'RG 2.480 / ΔRG 0.034',
     defaultFinish: '箱出し（4000番）',
     x: 48,
     y: 62,
-    color: '#7e22ce',
-    badge: 'bg-purple-800 text-purple-100 border-purple-400'
-  },
-  {
-    id: 'supreme-venom',
-    name: 'サプリーム・ベノム',
-    type: '対称P',
-    core: 'Gear (対称)',
-    cover: 'Propulsion MFX Pearl',
-    defaultFinish: '箱出し（5000番）',
-    x: 68,
-    y: 56,
-    color: '#0891b2',
-    badge: 'bg-cyan-900 text-cyan-100 border-cyan-500'
+    color: '#7e22ce'
   },
   {
     id: 'hyper-venom',
     name: 'ハイパー・ベノム',
+    brand: 'MOTIV',
     type: '対称P',
     core: 'Gear (対称)',
     cover: 'Propulsion MXR Pearl',
+    rgDiff: 'RG 2.480 / ΔRG 0.034',
     defaultFinish: 'ポリッシュ (4000番)',
     x: 74,
     y: 50,
-    color: '#db2777',
-    badge: 'bg-pink-900 text-pink-100 border-pink-500'
+    color: '#db2777'
   },
   {
     id: 'shadow-tank',
     name: 'シャドウ・タンク',
+    brand: 'MOTIV',
     type: '対称MCP',
     core: 'Gear (対称)',
     cover: 'Frixion M5 MCP',
+    rgDiff: 'RG 2.480 / ΔRG 0.034',
     defaultFinish: '1000番',
     x: 28,
     y: 28,
-    color: '#475569',
-    badge: 'bg-slate-800 text-slate-100 border-slate-500'
+    color: '#475569'
   },
   {
     id: 'aspire',
     name: 'アスパイア',
+    brand: 'MOTIV',
     type: 'スペア',
     core: 'Hollow-Point',
     cover: 'Polyester',
+    rgDiff: 'RG 2.690 / ΔRG 0.008',
     defaultFinish: 'ポリッシュ',
     x: 92,
     y: 10,
-    color: '#0284c7',
-    badge: 'bg-sky-900 text-sky-100 border-sky-500'
+    color: '#0284c7'
   }
 ];
 
@@ -162,6 +146,7 @@ const INITIAL_BALLS = [
     type: '対称HB',
     core: 'Torx V3 (対称)',
     cover: 'Leverage MXC Hybrid',
+    rgDiff: 'RG 2.480 / ΔRG 0.036',
     finish: '2000→3000→#3500 (ABS)',
     totalGames: 20.58,
     sinceSand: 20.58,
@@ -180,6 +165,7 @@ const INITIAL_BALLS = [
     type: '非対称P',
     core: 'Overload (非対称)',
     cover: 'Propulsion MXV Pearl',
+    rgDiff: 'RG 2.480 / ΔRG 0.050',
     finish: '3000→4000→#5000 (ABS)',
     totalGames: 169.0,
     sinceSand: 19.0,
@@ -198,6 +184,7 @@ const INITIAL_BALLS = [
     type: '対称S',
     core: 'Gear (対称)',
     cover: 'Turmoil MFS Solid',
+    rgDiff: 'RG 2.480 / ΔRG 0.034',
     finish: '箱出し（4000番）',
     totalGames: 0.0,
     sinceSand: 0.0,
@@ -216,6 +203,7 @@ const INITIAL_BALLS = [
     type: '対称P',
     core: 'Gear (対称)',
     cover: 'Propulsion MXR Pearl',
+    rgDiff: 'RG 2.520 / ΔRG 0.032',
     finish: 'ポリッシュ (4000番)',
     totalGames: 161.0,
     sinceSand: 11.0,
@@ -234,6 +222,7 @@ const INITIAL_BALLS = [
     type: '対称MCP',
     core: 'Gear (対称)',
     cover: 'Frixion M5 MCP',
+    rgDiff: 'RG 2.480 / ΔRG 0.034',
     finish: '1000番',
     totalGames: 109.28,
     sinceSand: 9.28,
@@ -252,6 +241,7 @@ const INITIAL_BALLS = [
     type: 'スペア',
     core: 'Hollow-Point',
     cover: 'Polyester',
+    rgDiff: 'RG 2.690 / ΔRG 0.008',
     finish: 'ポリッシュ',
     totalGames: 0.0,
     sinceSand: 0.0,
@@ -266,17 +256,27 @@ const INITIAL_BALLS = [
 
 const STORAGE_KEY_BALLS = 'motiv_arsenal_balls_v2';
 const STORAGE_KEY_LOGS = 'motiv_arsenal_logs_v2';
+const STORAGE_KEY_CATALOG = 'motiv_arsenal_catalog_v1';
 
 const round2 = (num) => Math.max(0, Math.round(num * 100) / 100);
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('arsenal');
+
+  const [catalog, setCatalog] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_CATALOG);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return DEFAULT_CATALOG;
+  });
+
   const [balls, setBalls] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_BALLS);
       if (saved) return JSON.parse(saved);
-      const legacy = localStorage.getItem('bowling_arsenal_balls_v1');
-      if (legacy) return JSON.parse(legacy);
     } catch (e) {
       console.error(e);
     }
@@ -287,8 +287,6 @@ export default function App() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_LOGS);
       if (saved) return JSON.parse(saved);
-      const legacy = localStorage.getItem('bowling_arsenal_logs_v1');
-      if (legacy) return JSON.parse(legacy);
     } catch (e) {
       console.error(e);
     }
@@ -301,13 +299,19 @@ export default function App() {
   const [maintFinish, setMaintFinish] = useState('');
   const [maintNote, setMaintNote] = useState('');
 
-  // MOTIVボール選択追加モーダル用
+  // ボール追加モーダル
   const [showAddModal, setShowAddModal] = useState(false);
-  const [selectedCatalogId, setSelectedCatalogId] = useState(MOTIV_CATALOG[0].id);
+  const [addMode, setAddMode] = useState('catalog'); // 'catalog' | 'ai'
+  const [selectedCatalogId, setSelectedCatalogId] = useState(catalog[0]?.id || 'jackal-ghost-v2');
   const [newWeight, setNewWeight] = useState('15P');
   const [newSlot, setNewSlot] = useState('0');
-  const [newFinish, setNewFinish] = useState(MOTIV_CATALOG[0].defaultFinish);
+  const [newFinish, setNewFinish] = useState(catalog[0]?.defaultFinish || '箱出し（3000番）');
   const [newTotalGames, setNewTotalGames] = useState('0');
+
+  // AI読み取り用ステート
+  const [aiInputText, setAiInputText] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY_BALLS, JSON.stringify(balls));
@@ -316,6 +320,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
   }, [logs]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_CATALOG, JSON.stringify(catalog));
+  }, [catalog]);
 
   const showToast = (message, canUndo = false) => {
     setToast({ message, canUndo, id: Date.now() });
@@ -327,7 +335,6 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // ゲーム数加算・減算（誤入力修正対応）
   const handleAdjustGames = (ballId, delta) => {
     const target = balls.find((b) => b.id === ballId);
     if (!target) return;
@@ -375,14 +382,13 @@ export default function App() {
       ballName: target.name,
       actionType: delta > 0 ? 'add' : 'sub',
       delta,
-      detail: `${label}`
+      detail: label
     };
 
     setLogs((prev) => [newLog, ...prev].slice(0, 100));
     showToast(`${target.name}: ${label}`, true);
   };
 
-  // 直前の操作を1つ取り消す
   const handleUndoLast = () => {
     if (logs.length === 0) return;
     const last = logs[0];
@@ -405,7 +411,6 @@ export default function App() {
     }
   };
 
-  // メンテナンスモーダルを開く
   const openMaintModal = (ball) => {
     setMaintModalBall(ball);
     setMaintType('sand');
@@ -413,7 +418,6 @@ export default function App() {
     setMaintNote('');
   };
 
-  // メンテナンス完了登録
   const handleSaveMaintenance = () => {
     if (!maintModalBall) return;
     const typeLabels = {
@@ -433,8 +437,7 @@ export default function App() {
             maintType === 'sand' || maintType === 'gel' || maintType === 'resurface'
               ? 0
               : b.sinceSand,
-          sinceGel:
-            maintType === 'gel' || maintType === 'resurface' ? 0 : b.sinceGel,
+          sinceGel: maintType === 'gel' || maintType === 'resurface' ? 0 : b.sinceGel,
           sinceResurface: maintType === 'resurface' ? 0 : b.sinceResurface
         };
       })
@@ -462,18 +465,61 @@ export default function App() {
     setMaintModalBall(null);
   };
 
-  // MOTIVカタログ選択変更時
+  // AIによるURL/スペックテキスト自動解析
+  const handleAiParse = async () => {
+    if (!aiInputText.trim()) return;
+    setAiLoading(true);
+    setAiError('');
+
+    try {
+      const res = await fetch('/api/parse-ball', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inputText: aiInputText })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'AI解析に失敗しました');
+      }
+
+      const parsed = data.ball;
+      const newCatalogItem = {
+        id: `ai-${Date.now()}`,
+        name: parsed.name || '名称不明ボール',
+        brand: parsed.brand || 'MOTIV',
+        type: parsed.type || '対称S',
+        core: parsed.core || '-',
+        cover: parsed.cover || '-',
+        rgDiff: parsed.rgDiff || '',
+        defaultFinish: parsed.defaultFinish || '箱出し',
+        x: typeof parsed.x === 'number' ? parsed.x : 50,
+        y: typeof parsed.y === 'number' ? parsed.y : 60,
+        color: parsed.color || '#7c3aed'
+      };
+
+      setCatalog((prev) => [newCatalogItem, ...prev]);
+      setSelectedCatalogId(newCatalogItem.id);
+      setNewFinish(newCatalogItem.defaultFinish);
+      setAddMode('catalog');
+      setAiInputText('');
+      showToast(`✨「${newCatalogItem.name}」をカタログに自動登録しました！`);
+    } catch (err) {
+      setAiError(err.message);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   const handleCatalogSelect = (catalogId) => {
     setSelectedCatalogId(catalogId);
-    const found = MOTIV_CATALOG.find((item) => item.id === catalogId);
+    const found = catalog.find((item) => item.id === catalogId);
     if (found) {
       setNewFinish(found.defaultFinish);
     }
   };
 
-  // MOTIVボール新規追加実行
-  const handleAddMotivBall = () => {
-    const spec = MOTIV_CATALOG.find((item) => item.id === selectedCatalogId);
+  const handleAddBallFromCatalog = () => {
+    const spec = catalog.find((item) => item.id === selectedCatalogId);
     if (!spec) return;
     const initG = Math.max(0, parseFloat(newTotalGames) || 0);
 
@@ -485,6 +531,7 @@ export default function App() {
       type: spec.type,
       core: spec.core,
       cover: spec.cover,
+      rgDiff: spec.rgDiff || '',
       finish: newFinish || spec.defaultFinish,
       totalGames: round2(initG),
       sinceSand: 0,
@@ -514,7 +561,7 @@ export default function App() {
         ballName: newBall.name,
         actionType: 'add_ball',
         delta: 0,
-        detail: `MOTIVアーセナルに追加（${newWeight} / ${newBall.finish}）`
+        detail: `アーセナルに追加（${newWeight} / ${newBall.finish}）`
       },
       ...prev
     ]);
@@ -530,9 +577,12 @@ export default function App() {
     }
   };
 
-  // JSONバックアップ出力
   const handleExportJSON = () => {
-    const data = JSON.stringify({ balls, logs, exportedAt: new Date().toISOString() }, null, 2);
+    const data = JSON.stringify(
+      { balls, logs, catalog, exportedAt: new Date().toISOString() },
+      null,
+      2
+    );
     const blob = new Blob([data], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -543,7 +593,6 @@ export default function App() {
     showToast('バックアップファイルを保存しました');
   };
 
-  // JSONバックアップ復元
   const handleImportJSON = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -554,6 +603,7 @@ export default function App() {
         if (Array.isArray(parsed.balls)) {
           setBalls(parsed.balls);
           if (Array.isArray(parsed.logs)) setLogs(parsed.logs);
+          if (Array.isArray(parsed.catalog)) setCatalog(parsed.catalog);
           showToast('バックアップデータを復元しました');
         } else {
           alert('無効なバックアップファイルです');
@@ -592,17 +642,19 @@ export default function App() {
 
         <button
           onClick={() => {
-            setSelectedCatalogId(MOTIV_CATALOG[0].id);
-            setNewFinish(MOTIV_CATALOG[0].defaultFinish);
+            setAddMode('catalog');
+            setSelectedCatalogId(catalog[0]?.id || 'jackal-ghost-v2');
+            setNewFinish(catalog[0]?.defaultFinish || '箱出し（3000番）');
             setNewSlot('0');
             setNewWeight('15P');
             setNewTotalGames('0');
+            setAiError('');
             setShowAddModal(true);
           }}
           className="flex items-center gap-1 bg-purple-600 hover:bg-purple-500 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-lg shadow-lg shadow-purple-900/40 transition"
         >
           <Plus className="w-4 h-4" />
-          MOTIV追加
+          ボール追加
         </button>
       </header>
 
@@ -613,7 +665,6 @@ export default function App() {
             {balls.map((ball) => {
               const sandRem = round2(15 - ball.sinceSand);
               const gelRem = round2(30 - ball.sinceGel);
-              const resurfRem = round2(90 - ball.sinceResurface);
               const needsAttention = !ball.isSpare && (sandRem <= 5 || gelRem <= 6);
 
               return (
@@ -623,7 +674,7 @@ export default function App() {
                     needsAttention ? 'border-amber-500/60' : 'border-slate-800'
                   }`}
                 >
-                  {/* 上段：ボール情報＆メンテボタン */}
+                  {/* 上段 */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5">
                       <div
@@ -647,6 +698,7 @@ export default function App() {
                         {ball.core && (
                           <p className="text-[11px] text-slate-500">
                             {ball.core} × {ball.cover}
+                            {ball.rgDiff ? ` (${ball.rgDiff})` : ''}
                           </p>
                         )}
                       </div>
@@ -674,7 +726,8 @@ export default function App() {
                   <div className="mt-3 pt-2.5 border-t border-slate-800/80">
                     <div className="flex items-baseline justify-between mb-2">
                       <span className="text-xs text-slate-400">
-                        通算投球: <strong className="text-white text-sm">{ball.totalGames.toFixed(2)} G</strong>
+                        通算投球:{' '}
+                        <strong className="text-white text-sm">{ball.totalGames.toFixed(2)} G</strong>
                       </span>
                       {!ball.isSpare ? (
                         <span
@@ -697,7 +750,6 @@ export default function App() {
 
                     {!ball.isSpare && (
                       <div className="grid grid-cols-3 gap-2 text-[10px]">
-                        {/* 15G手磨き */}
                         <div className="bg-slate-950/80 p-2 rounded-lg border border-slate-800/80">
                           <div className="flex justify-between text-slate-400 mb-1">
                             <span>15G手磨き</span>
@@ -713,7 +765,6 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* 30Gジェル */}
                         <div className="bg-slate-950/80 p-2 rounded-lg border border-slate-800/80">
                           <div className="flex justify-between text-slate-400 mb-1">
                             <span>30Gジェル</span>
@@ -729,7 +780,6 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* 90Gリサーフェス */}
                         <div className="bg-slate-950/80 p-2 rounded-lg border border-slate-800/80">
                           <div className="flex justify-between text-slate-400 mb-1">
                             <span>90G再生</span>
@@ -755,7 +805,6 @@ export default function App() {
 
                   {/* 下段：クイック加算＆マイナス修正ボタン */}
                   <div className="mt-3 pt-2.5 border-t border-slate-800/80 space-y-1.5">
-                    {/* 加算行 */}
                     <div className="grid grid-cols-3 gap-1.5">
                       <button
                         onClick={() => handleAdjustGames(ball.id, 1)}
@@ -780,7 +829,6 @@ export default function App() {
                       </button>
                     </div>
 
-                    {/* 誤タップ戻し用マイナス行 */}
                     <div className="grid grid-cols-3 gap-1.5">
                       <button
                         onClick={() => handleAdjustGames(ball.id, -1)}
@@ -814,13 +862,12 @@ export default function App() {
         {/* 2Dマトリクスタブ */}
         {activeTab === 'matrix' && (
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <h2 className="font-bold text-sm text-white mb-1">MOTIV 2Dパフォーマンスマトリクス</h2>
+            <h2 className="font-bold text-sm text-white mb-1">2Dパフォーマンスマトリクス</h2>
             <p className="text-xs text-slate-400 mb-3">
               縦軸：オイルの強さ・トラクション ／ 横軸：手前のスキッド（走り）
             </p>
 
             <div className="relative w-full aspect-square bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
-              {/* グリッド線 */}
               <div className="absolute inset-0 grid grid-cols-4 grid-rows-4">
                 {Array.from({ length: 16 }).map((_, i) => (
                   <div key={i} className="border border-slate-800/40" />
@@ -829,7 +876,6 @@ export default function App() {
               <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-700" />
               <div className="absolute inset-y-0 left-1/2 border-l border-dashed border-slate-700" />
 
-              {/* 軸ラベル */}
               <span className="absolute top-2 left-2 text-[10px] font-bold text-purple-400 bg-slate-900/80 px-1.5 py-0.5 rounded">
                 ▲ ヘビーオイル・強い噛み
               </span>
@@ -840,7 +886,6 @@ export default function App() {
                 走り・キレ ▶
               </span>
 
-              {/* ボールプロット */}
               {balls.map((b) => (
                 <div
                   key={b.id}
@@ -848,7 +893,7 @@ export default function App() {
                     left: `${Math.min(88, Math.max(8, b.x))}%`,
                     bottom: `${Math.min(88, Math.max(8, b.y))}%`
                   }}
-                  className="absolute -translate-x-1/2 translate-y-1/2 flex flex-col items-center group"
+                  className="absolute -translate-x-1/2 translate-y-1/2 flex flex-col items-center"
                 >
                   <div
                     className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold text-white shadow-lg border-2 border-white/80"
@@ -868,7 +913,6 @@ export default function App() {
         {/* 履歴・バックアップタブ */}
         {activeTab === 'history' && (
           <div className="space-y-3">
-            {/* データバックアップカード */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
               <h2 className="font-bold text-sm text-white mb-1">データバックアップ・復元</h2>
               <p className="text-xs text-slate-400 mb-3">
@@ -885,17 +929,11 @@ export default function App() {
                 <label className="flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold py-2.5 rounded-xl border border-slate-700 cursor-pointer">
                   <Upload className="w-4 h-4 text-emerald-400" />
                   ファイルから復元
-                  <input
-                    type="file"
-                    accept=".json"
-                    onChange={handleImportJSON}
-                    className="hidden"
-                  />
+                  <input type="file" accept=".json" onChange={handleImportJSON} className="hidden" />
                 </label>
               </div>
             </div>
 
-            {/* 操作ログ */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
               <div className="flex items-center justify-between mb-2">
                 <h2 className="font-bold text-sm text-white">最近の記録ログ</h2>
@@ -935,7 +973,7 @@ export default function App() {
         )}
       </main>
 
-      {/* トースト通知（誤操作即取消ボタン付き） */}
+      {/* トースト通知 */}
       {toast && (
         <div className="fixed bottom-20 inset-x-3 max-w-md mx-auto z-40 bg-slate-800 border border-purple-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3">
           <span className="text-xs font-semibold">{toast.message}</span>
@@ -951,7 +989,7 @@ export default function App() {
         </div>
       )}
 
-      {/* 下部ナビゲーションバー */}
+      {/* 下部ナビゲーション */}
       <nav className="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800">
         <div className="max-w-xl mx-auto grid grid-cols-3">
           <button
@@ -1001,7 +1039,9 @@ export default function App() {
             </div>
 
             <div>
-              <label className="block text-xs text-slate-400 mb-1">実施内容（起算G自動リセット）</label>
+              <label className="block text-xs text-slate-400 mb-1">
+                実施内容（起算G自動リセット）
+              </label>
               <select
                 value={maintType}
                 onChange={(e) => setMaintType(e.target.value)}
@@ -1020,7 +1060,6 @@ export default function App() {
                 type="text"
                 value={maintFinish}
                 onChange={(e) => setMaintFinish(e.target.value)}
-                placeholder="例: 2000→3000→#3500 (ABS)"
                 className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
               />
             </div>
@@ -1054,17 +1093,12 @@ export default function App() {
         </div>
       )}
 
-      {/* MOTIV限定 選択式ボール追加モーダル */}
+      {/* ボール追加モーダル（リスト選択 ＋ AI自動登録） */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-          <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl p-4 space-y-3 shadow-2xl">
+          <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl p-4 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 text-[10px] font-bold bg-purple-600/30 text-purple-300 border border-purple-500/40 rounded">
-                  MOTIV ONLY
-                </span>
-                <h3 className="font-bold text-base text-white">MOTIVボールを選択して追加</h3>
-              </div>
+              <h3 className="font-bold text-base text-white">ボールを追加・新製品読込</h3>
               <button
                 onClick={() => setShowAddModal(false)}
                 className="p-1 text-slate-400 hover:text-white"
@@ -1073,110 +1107,189 @@ export default function App() {
               </button>
             </div>
 
-            {/* MOTIVモデル選択プルダウン */}
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">
-                モデル選択（コア・カバー自動入力）
-              </label>
-              <select
-                value={selectedCatalogId}
-                onChange={(e) => handleCatalogSelect(e.target.value)}
-                className="w-full bg-slate-950 border border-purple-500/50 rounded-xl px-3 py-2.5 text-sm font-bold text-white"
+            {/* モード切替タブ */}
+            <div className="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+              <button
+                onClick={() => setAddMode('catalog')}
+                className={`py-2 text-xs font-bold rounded-lg transition ${
+                  addMode === 'catalog'
+                    ? 'bg-purple-600 text-white shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
               >
-                {MOTIV_CATALOG.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}（{item.type} / {item.core}）
-                  </option>
-                ))}
-              </select>
+                カタログから選ぶ
+              </button>
+              <button
+                onClick={() => setAddMode('ai')}
+                className={`flex items-center justify-center gap-1 py-2 text-xs font-bold rounded-lg transition ${
+                  addMode === 'ai'
+                    ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                URL / AI自動読込
+              </button>
             </div>
 
-            {/* 選択中ボールのスペックプレビュー */}
-            {(() => {
-              const currentSpec = MOTIV_CATALOG.find((m) => m.id === selectedCatalogId);
-              if (!currentSpec) return null;
-              return (
-                <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 text-xs space-y-1">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">コア:</span>
-                    <span className="text-slate-200 font-semibold">{currentSpec.core}</span>
+            {addMode === 'ai' ? (
+              <div className="space-y-3">
+                <div className="bg-indigo-950/40 border border-indigo-500/30 rounded-xl p-3 text-xs text-indigo-200 space-y-1">
+                  <p className="font-bold flex items-center gap-1">
+                    <LinkIcon className="w-3.5 h-3.5" />
+                    ABS・HI-SPの新製品ページを自動解析
+                  </p>
+                  <p className="text-[11px] text-indigo-300/80">
+                    ABSやハイスポーツの製品ページURLを貼るか、ページ内のスペック表をコピペして「AI解析」を押すと、カタログに自動追加されます。
+                  </p>
+                </div>
+
+                <div>
+                  <textarea
+                    rows={4}
+                    value={aiInputText}
+                    onChange={(e) => setAiInputText(e.target.value)}
+                    placeholder="https://absbowling.co.jp/... または スペック表のテキストをここに貼り付け"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white placeholder-slate-500"
+                  />
+                </div>
+
+                {aiError && (
+                  <p className="text-xs text-red-400 bg-red-950/50 border border-red-500/40 p-2.5 rounded-xl">
+                    {aiError}
+                  </p>
+                )}
+
+                <button
+                  onClick={handleAiParse}
+                  disabled={aiLoading || !aiInputText.trim()}
+                  className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 disabled:opacity-50 text-white font-bold text-xs py-3 rounded-xl shadow-lg"
+                >
+                  {aiLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Gemini AIがスペックを解析中...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      AIでスペックを読み取ってカタログ登録
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">
+                    モデル選択（AI読込したボールもここに追加されます）
+                  </label>
+                  <select
+                    value={selectedCatalogId}
+                    onChange={(e) => handleCatalogSelect(e.target.value)}
+                    className="w-full bg-slate-950 border border-purple-500/50 rounded-xl px-3 py-2.5 text-sm font-bold text-white"
+                  >
+                    {catalog.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        [{item.brand || 'MOTIV'}] {item.name}（{item.type}）
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {(() => {
+                  const currentSpec = catalog.find((m) => m.id === selectedCatalogId);
+                  if (!currentSpec) return null;
+                  return (
+                    <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 text-xs space-y-1">
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">コア:</span>
+                        <span className="text-slate-200 font-semibold">{currentSpec.core}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">カバー:</span>
+                        <span className="text-slate-200 font-semibold">{currentSpec.cover}</span>
+                      </div>
+                      {currentSpec.rgDiff && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">数値:</span>
+                          <span className="text-purple-300 font-semibold">{currentSpec.rgDiff}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">ラインナップ番号</label>
+                    <select
+                      value={newSlot}
+                      onChange={(e) => setNewSlot(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+                    >
+                      <option value="0">0番（超ヘビー枠）</option>
+                      <option value="1">1番</option>
+                      <option value="2">2番</option>
+                      <option value="3">3番</option>
+                      <option value="4">4番</option>
+                      <option value="5">5番</option>
+                      <option value="6">6番（スペア）</option>
+                    </select>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">カバー:</span>
-                    <span className="text-slate-200 font-semibold">{currentSpec.cover}</span>
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">重さ（ポンド）</label>
+                    <select
+                      value={newWeight}
+                      onChange={(e) => setNewWeight(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+                    >
+                      <option value="15P">15P</option>
+                      <option value="14P">14P</option>
+                      <option value="16P">16P</option>
+                      <option value="13P">13P</option>
+                    </select>
                   </div>
                 </div>
-              );
-            })()}
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">ラインナップ番号</label>
-                <select
-                  value={newSlot}
-                  onChange={(e) => setNewSlot(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
-                >
-                  <option value="0">0番（超ヘビー枠）</option>
-                  <option value="1">1番</option>
-                  <option value="2">2番</option>
-                  <option value="3">3番</option>
-                  <option value="4">4番</option>
-                  <option value="5">5番</option>
-                  <option value="6">6番（スペア）</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">重さ（ポンド）</label>
-                <select
-                  value={newWeight}
-                  onChange={(e) => setNewWeight(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
-                >
-                  <option value="15P">15P</option>
-                  <option value="14P">14P</option>
-                  <option value="16P">16P</option>
-                  <option value="13P">13P</option>
-                </select>
-              </div>
-            </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">初期仕上げ番手</label>
+                    <input
+                      type="text"
+                      value={newFinish}
+                      onChange={(e) => setNewFinish(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">開始時の通算G</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={newTotalGames}
+                      onChange={(e) => setNewTotalGames(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+                    />
+                  </div>
+                </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">初期仕上げ番手</label>
-                <input
-                  type="text"
-                  value={newFinish}
-                  onChange={(e) => setNewFinish(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">開始時の通算G</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={newTotalGames}
-                  onChange={(e) => setNewTotalGames(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 pt-2">
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="bg-slate-800 text-slate-300 font-bold text-xs py-2.5 rounded-xl"
-              >
-                キャンセル
-              </button>
-              <button
-                onClick={handleAddMotivBall}
-                className="bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs py-2.5 rounded-xl"
-              >
-                このボールを追加
-              </button>
-            </div>
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  <button
+                    onClick={() => setShowAddModal(false)}
+                    className="bg-slate-800 text-slate-300 font-bold text-xs py-2.5 rounded-xl"
+                  >
+                    キャンセル
+                  </button>
+                  <button
+                    onClick={handleAddBallFromCatalog}
+                    className="bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs py-2.5 rounded-xl"
+                  >
+                    このボールを追加
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
