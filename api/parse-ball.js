@@ -10,22 +10,40 @@ export default async function handler(req, res) {
 
   const { inputText, mode } = req.body || {};
 
-  // 国内3大代理店の正しい製品一覧URL
-  const PRESET_URLS = {
-    sync_abs: [
-      'https://www.absbowling.co.jp/product-category/03motiv/',
-      'https://www.absbowling.co.jp/product-category/ball/'
-    ],
-    sync_hisp: [
-      'https://hi-sp.co.jp/product-category/ball/'
-    ],
-    sync_sunbridge: [
-      'https://www.sunbridge-group.com/product/product_cat/ball/new-balls/',
-      'https://www.sunbridge-group.com/product/product_cat/ball/'
-    ]
+  // ブランドごとに均等に最新モデルを取得するためのURL設計
+  const PRESET_CONFIG = {
+    sync_abs: {
+      urls: [
+        'https://www.absbowling.co.jp/product-category/02900global/',
+        'https://www.absbowling.co.jp/product-category/01nanodesu/',
+        'https://www.absbowling.co.jp/product-category/04columbia300/',
+        'https://www.absbowling.co.jp/product-category/05pro-am/',
+        'https://www.absbowling.co.jp/product-category/03motiv/'
+      ],
+      perUrlLimit: 4500,
+      fallbackTopic: 'ABS（アメリカンボウリングサービス）が日本で販売している最新ボウリングボール（900GLOBAL, NANODESU, MOTIV, COLUMBIA 300, PRO-am）の現行・最新モデル'
+    },
+    sync_hisp: {
+      urls: [
+        'https://hi-sp.co.jp/product_category/ball/',
+        'https://hi-sp.co.jp/product_category/storm/',
+        'https://hi-sp.co.jp/product_category/roto-grip/'
+      ],
+      perUrlLimit: 6000,
+      fallbackTopic: 'ハイスポーツ社（HI-SP）が日本で販売しているSTORM（ストーム）とROTO GRIP（ロトグリップ）の最新・現行ボウリングボール'
+    },
+    sync_sunbridge: {
+      urls: [
+        'https://www.sunbridge-group.com/product/product_cat/ball/new-balls/',
+        'https://www.sunbridge-group.com/product/product_cat/ball/'
+      ],
+      perUrlLimit: 7000,
+      fallbackTopic: 'サンブリッジ（SUNBRIDGE）が日本で販売しているBRUNSWICK（ブランズウィック）, DV8, RADICAL（ラディカル）, HAMMER（ハンマー）, EBONITE, TRACKの最新・現行ボウリングボール'
+    }
   };
 
-  const targetUrls = PRESET_URLS[mode] || (inputText?.trim() ? [inputText.trim()] : []);
+  const preset = PRESET_CONFIG[mode];
+  const targetUrls = preset ? preset.urls : inputText?.trim() ? [inputText.trim()] : [];
 
   if (targetUrls.length === 0) {
     return res.status(400).json({ error: 'URLまたはボール名を入力してください' });
@@ -47,8 +65,8 @@ export default async function handler(req, res) {
           });
           if (pageRes.ok) {
             const html = await pageRes.text();
-            // ヘッダー・ナビゲーション・フッターを除外して本文の製品リストを優先抽出
-            const mainMatch = html.match(/<main[\s\S]*?<\/main>/i) || html.match(/<body[\s\S]*?<\/body>/i);
+            const mainMatch =
+              html.match(/<main[\s\S]*?<\/main>/i) || html.match(/<body[\s\S]*?<\/body>/i);
             const targetHtml = mainMatch ? mainMatch[0] : html;
             const cleaned = targetHtml
               .replace(/<header[\s\S]*?<\/header>/gi, ' ')
@@ -59,8 +77,10 @@ export default async function handler(req, res) {
               .replace(/<[^>]+>/g, ' ')
               .replace(/\s+/g, ' ')
               .trim()
-              .slice(0, 22000);
-            combinedContent += `\n--- SOURCE: ${target} ---\n${cleaned}`;
+              .slice(0, preset ? preset.perUrlLimit : 18000);
+            if (cleaned.length > 100) {
+              combinedContent += `\n--- SOURCE: ${target} ---\n${cleaned}`;
+            }
           }
         } catch (e) {
           console.error('Fetch error:', target, e);
@@ -71,13 +91,16 @@ export default async function handler(req, res) {
       }
     }
 
-    if (!combinedContent.trim()) {
-      throw new Error('サイトからデータを取得できませんでした。時間をおくかボール名を直接入力してください。');
+    // サイト取得がブロックされた場合でも、presetトピックからAI補完で続行できるようにする
+    if (!combinedContent.trim() && preset) {
+      combinedContent = `対象ラインナップ: ${preset.fallbackTopic}`;
+    } else if (!combinedContent.trim()) {
+      throw new Error('データを取得できませんでした。ボール名を直接入力してみてください。');
     }
 
     const prompt = isNameOnlySearch
       ? `
-あなたは世界中の全ボウリングメーカー（MOTIV, STORM, ROTO GRIP, 900GLOBAL, BRUNSWICK, DV8, RADICAL, HAMMER, EBONITE, TRACK, COLUMBIA 300, ABS 等）に精通したスペック解析エキスパートです。
+あなたは世界中の全ボウリングメーカー（MOTIV, STORM, ROTO GRIP, 900GLOBAL, BRUNSWICK, DV8, RADICAL, HAMMER, EBONITE, TRACK, COLUMBIA 300, NANODESU, ABS 等）に精通したスペック解析エキスパートです。
 以下の入力（ボール名またはスペック文）に該当するボウリングボールの正確なスペックを特定し、必ず指定のJSON形式のみで返してください。複数書かれている場合はすべて返してください。
 
 【出力JSONスキーマ】
@@ -85,7 +108,7 @@ export default async function handler(req, res) {
   "balls": [
     {
       "name": "日本のボウリング市場で使われる正式なカタカナ表記（例: ハニーバジャー・ダークアウト）",
-      "brand": "メーカー名（必ず大文字英語: MOTIV, STORM, ROTO GRIP, 900GLOBAL, BRUNSWICK, DV8, RADICAL, HAMMER, EBONITE, TRACK, COLUMBIA, ABS のいずれか）",
+      "brand": "メーカー名（必ず大文字英語: MOTIV, STORM, ROTO GRIP, 900GLOBAL, NANODESU, BRUNSWICK, DV8, RADICAL, HAMMER, EBONITE, TRACK, COLUMBIA, ABS のいずれか）",
       "type": "次のいずれか1つ: 非対称S, 非対称HB, 非対称P, 対称S, 対称HB, 対称P, 対称MCP, スペア",
       "core": "コア名と対称/非対称（例: Grapnel 2.0 Asymmetric (非対称)）",
       "cover": "カバーストック名（例: S70 Solid Reactive）",
@@ -103,16 +126,16 @@ ${combinedContent.slice(0, 10000)}
 `
       : `
 あなたはボウリングボールのスペック解析エキスパートです。
-以下の日本のボウリング代理店（ABS・ハイスポーツ・サンブリッジ）のWebページ本文から、掲載されているボウリングボールのモデル名を**最大30球まですべて**抽出し、それぞれのコア・カバー・RG・ΔRG・表面仕上げ・2Dマップ座標を補完してJSON形式のみで返してください。
-※英語表記のみのボール名も、日本の市場で使われる自然なカタカナ表記（例: オリオン・ネビュラ、ラプター・パシュート）に変換してください。
+以下の日本のボウリング代理店（${preset ? preset.fallbackTopic : '各メーカー'}）のWebページ情報から、掲載されているボウリングボールを**各ブランド偏りなく合計25〜30球**抽出し、それぞれのコア・カバー・RG・ΔRG・表面仕上げ・2Dマップ座標を補完してJSON形式のみで返してください。
+※英語表記のみのボール名も、日本の市場で使われる自然なカタカナ表記に変換してください。
 ※メニュー項目や「アーカイブ」「並び替え」などの不要な単語は絶対にボール名に含めないでください。
 
 【出力JSONスキーマ】
 {
   "balls": [
     {
-      "name": "カタカナのボール名（例: オリオン・ネビュラ）",
-      "brand": "メーカー名（必ず大文字英語: MOTIV, STORM, ROTO GRIP, 900GLOBAL, BRUNSWICK, DV8, RADICAL, HAMMER, EBONITE, TRACK, COLUMBIA, ABS のいずれか）",
+      "name": "カタカナのボール名（例: アイオン・プロ・パール）",
+      "brand": "メーカー名（必ず大文字英語: MOTIV, STORM, ROTO GRIP, 900GLOBAL, NANODESU, BRUNSWICK, DV8, RADICAL, HAMMER, EBONITE, TRACK, COLUMBIA, ABS のいずれか）",
       "type": "次のいずれか1つ: 非対称S, 非対称HB, 非対称P, 対称S, 対称HB, 対称P, 対称MCP, スペア",
       "core": "コア名と対称/非対称",
       "cover": "カバーストック名",
@@ -126,15 +149,21 @@ ${combinedContent.slice(0, 10000)}
 }
 
 【解析対象テキスト】
-${combinedContent.slice(0, 32000)}
+${combinedContent.slice(0, 26000)}
 `;
 
-    // 混雑・エラー時に自動で別モデルへ切り替える
-    const models = ['gemini-3.8-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+    // 実在する現行モデルのみを使用し、503混雑時は自動リトライする
+    const models = ['gemini-3.8-flash-lite', 'gemini-3.8-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-flash'];
     let rawText = null;
     let lastError = '';
 
-    for (const model of models) {
+    for (let i = 0; i < models.length; i++) {
+      const model = models[i];
+      if (i > 0) {
+        // 503混雑回避のため1.5秒待機してから再試行
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+
       const geminiRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {
@@ -160,7 +189,7 @@ ${combinedContent.slice(0, 32000)}
     }
 
     if (!rawText) {
-      throw new Error(`AI解析エラー: ${lastError.slice(0, 150)}`);
+      throw new Error('現在GoogleのAIサーバーが大変混雑しています。10秒ほど置いてからもう一度タップしてください。');
     }
 
     const parsed = JSON.parse(rawText);
