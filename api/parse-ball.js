@@ -30,7 +30,6 @@ export default async function handler(req, res) {
     let sourceText = '';
     const isUrlInput = !presetTopic && /^https?:\/\//i.test(rawInput);
 
-    // ユーザーが個別URLを直接貼った場合のみWebページを取得する（一括同期時はスキップして爆速化）
     if (isUrlInput) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 3500);
@@ -80,7 +79,13 @@ JSON形式:
 JSON形式:
 {"balls":[{"name":"カタカナ名","brand":"大文字英語メーカー名","type":"非対称S|非対称HB|非対称P|対称S|対称HB|対称P|対称MCP|スペア","core":"コア名(対称/非対称)","cover":"カバー名","rgDiff":"RG 2.480 / ΔRG 0.050","defaultFinish":"表面仕上げ","x":50,"y":60,"color":"#7c3aed"}]}`;
 
-    const models = ['gemini-3.8-flash-lite', 'gemini-3.8-flash'];
+    // 空いている予備モデルへ自動逃がしするリスト
+    const models = [
+      'gemini-3.8-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-flash-latest',
+      'gemini-2.5-flash-lite'
+    ];
     let rawText = null;
 
     for (const model of models) {
