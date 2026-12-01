@@ -10,21 +10,29 @@ export default async function handler(req, res) {
 
   const { inputText, mode } = req.body || {};
 
-  // ワンタップ同期モード時はABSのMOTIV一覧ページ＆MOTIV公式サイトを対象にする
-  const targetUrls =
-    mode === 'sync_motiv'
-      ? [
-          'https://absbowling.co.jp/products/balls/motiv/',
-          'https://www.motivbowling.com/products/balls/'
-        ]
-      : [inputText?.trim()].filter(Boolean);
+  // 代理店別の新製品・現行ラインナップ一覧URL
+  const PRESET_URLS = {
+    sync_abs: [
+      'https://absbowling.co.jp/products/balls/',
+      'https://absbowling.co.jp/products/balls/motiv/'
+    ],
+    sync_hisp: [
+      'https://hi-sp.co.jp/product_category/ball/'
+    ],
+    sync_sunbridge: [
+      'https://www.sunbridge-group.com/products/balls/'
+    ]
+  };
+
+  const targetUrls = PRESET_URLS[mode] || (inputText?.trim() ? [inputText.trim()] : []);
 
   if (targetUrls.length === 0) {
-    return res.status(400).json({ error: 'URLまたはテキストを入力してください' });
+    return res.status(400).json({ error: 'URLまたはボール名を入力してください' });
   }
 
   try {
     let combinedContent = '';
+    let isNameOnlySearch = false;
 
     for (const target of targetUrls) {
       if (/^https?:\/\//i.test(target)) {
@@ -49,70 +57,108 @@ export default async function handler(req, res) {
           console.error('Fetch error:', target, e);
         }
       } else {
+        isNameOnlySearch = true;
         combinedContent += `\n${target}`;
       }
     }
 
     if (!combinedContent.trim()) {
-      throw new Error('サイトからデータを取得できませんでした。URLを確認してください。');
+      throw new Error('サイトからデータを取得できませんでした。URLを確認するかボール名を直接入力してください。');
     }
 
-    const prompt = `
-あなたはボウリングボールのスペック解析エキスパートです。
-以下のWebページ（一覧ページまたは個別製品ページ）のテキストから、掲載されているボウリングボールを**最大15球まですべて**抽出し、必ず以下のJSON形式のみで返してください。
-※一覧ページの場合は、ページ内に登場するすべてのボールモデルを漏らさず配列に入れてください。
-※英語名（例: Jackal Ghost V2）の場合は、日本のボウリング市場で使われる自然なカタカナ表記（例: ジャッカル・ゴースト V2）に統一してください。
+    const prompt = isNameOnlySearch
+      ? `
+あなたは世界中の全ボウリングメーカー（MOTIV, STORM, ROTO GRIP, 900GLOBAL, BRUNSWICK, DV8, RADICAL, HAMMER, EBONITE, TRACK, COLUMBIA 300, ABS 等）に精通したスペック解析エキスパートです。
+以下の入力（ボール名またはスペック文）に該当するボウリングボールの正確なスペックを特定し、必ず指定のJSON形式のみで返してください。複数書かれている場合はすべて返してください。
 
 【出力JSONスキーマ】
 {
   "balls": [
     {
-      "name": "カタカナのボール名（例: ジャッカル・ゴースト V2）",
-      "brand": "メーカー名（例: MOTIV, STORM, ROTO GRIP, 900GLOBAL 等）",
+      "name": "日本のボウリング市場で使われる正式なカタカナ表記（例: ハニーバジャー・ダークアウト）",
+      "brand": "メーカー名（必ず大文字英語: MOTIV, STORM, ROTO GRIP, 900GLOBAL, BRUNSWICK, DV8, RADICAL, HAMMER, EBONITE, TRACK, COLUMBIA, ABS のいずれか）",
       "type": "次のいずれか1つ: 非対称S, 非対称HB, 非対称P, 対称S, 対称HB, 対称P, 対称MCP, スペア",
-      "core": "コア名と対称/非対称（不明な場合はモデル名から推定、例: Predator V2 (非対称)）",
-      "cover": "カバーストック名（不明な場合は推定、例: Leverage HFS Solid）",
-      "rgDiff": "RGとΔRGの表記（例: RG 2.470 / ΔRG 0.054、不明なら空文字）",
-      "defaultFinish": "表面仕上げ（例: 箱出し（3000番）、ポリッシュ 等）",
+      "core": "コア名と対称/非対称（例: Grapnel 2.0 Asymmetric (非対称)）",
+      "cover": "カバーストック名（例: S70 Solid Reactive）",
+      "rgDiff": "15PのRGとΔRG（例: RG 2.540 / ΔRG 0.048）",
+      "defaultFinish": "箱出し表面仕上げ（例: 2000 Grit Abralon, リアクタグロス 等）",
       "x": 数値(10〜92: 手前のスキッド・走り。10が最も手前から噛み、92が最も走る),
       "y": 数値(10〜95: オイル耐性・曲がりの強さ。95が超ヘビーオイル用、10がスペア用),
-      "color": "ボールのイメージに合う16進数カラーコード（例: #6b21a8）"
+      "color": "ボールのイメージに合う16進数カラーコード"
+    }
+  ]
+}
+
+【入力内容】
+${combinedContent.slice(0, 10000)}
+`
+      : `
+あなたはボウリングボールのスペック解析エキスパートです。
+以下の日本のボウリング代理店（ABS・ハイスポーツ・サンブリッジ等）のWebページから、掲載されているボウリングボールを**最大25球まですべて**抽出し、必ず以下のJSON形式のみで返してください。
+※英語名の場合は、日本のボウリング市場で使われる自然なカタカナ表記に統一してください。
+
+【出力JSONスキーマ】
+{
+  "balls": [
+    {
+      "name": "カタカナのボール名（例: フィジックス・ブラックアウト）",
+      "brand": "メーカー名（必ず大文字英語: MOTIV, STORM, ROTO GRIP, 900GLOBAL, BRUNSWICK, DV8, RADICAL, HAMMER, EBONITE, TRACK, COLUMBIA, ABS のいずれか）",
+      "type": "次のいずれか1つ: 非対称S, 非対称HB, 非対称P, 対称S, 対称HB, 対称P, 対称MCP, スペア",
+      "core": "コア名と対称/非対称（不明な場合はモデル名から推定）",
+      "cover": "カバーストック名（不明な場合は推定）",
+      "rgDiff": "RGとΔRGの表記（例: RG 2.480 / ΔRG 0.052、不明なら空文字）",
+      "defaultFinish": "表面仕上げ（例: 2000番, リアクタグロス, ポリッシュ 等）",
+      "x": 数値(10〜92: 手前のスキッド・走り。10が最も手前から噛み、92が最も走る),
+      "y": 数値(10〜95: オイル耐性・曲がりの強さ。95が超ヘビーオイル用、10がスペア用),
+      "color": "ボールのイメージに合う16進数カラーコード"
     }
   ]
 }
 
 【解析対象テキスト】
-${combinedContent.slice(0, 28000)}
+${combinedContent.slice(0, 30000)}
 `;
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.1
-          }
-        })
-      }
-    );
+    // 混雑(503)時に自動で予備モデルへ切り替える
+    const models = ['gemini-3.8-flash', 'gemini-3.8-flash-lite', 'gemini-3.5-flash'];
+    let rawText = null;
+    let lastError = '';
 
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      throw new Error(`Gemini APIエラー: ${errText}`);
+    for (const model of models) {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.1
+            }
+          })
+        }
+      );
+
+      if (geminiRes.ok) {
+        const geminiData = await geminiRes.json();
+        rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (rawText) break;
+      } else {
+        lastError = await geminiRes.text();
+      }
     }
 
-    const geminiData = await geminiRes.json();
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) {
-      throw new Error('AIから有効なデータが返りませんでした');
+      throw new Error(`AIサーバーが混雑しています。少し置いて再試行してください。(${lastError.slice(0, 100)})`);
     }
 
     const parsed = JSON.parse(rawText);
-    const extractedBalls = Array.isArray(parsed.balls) ? parsed.balls : parsed.ball ? [parsed.ball] : [];
+    const extractedBalls = Array.isArray(parsed.balls)
+      ? parsed.balls
+      : parsed.ball
+      ? [parsed.ball]
+      : [];
 
     return res.status(200).json({ balls: extractedBalls });
   } catch (err) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Plus,
   Minus,
@@ -13,7 +13,8 @@ import {
   Trash2,
   X,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  Search
 } from 'lucide-react';
 
 const DEFAULT_CATALOG = [
@@ -141,6 +142,7 @@ const INITIAL_BALLS = [
     id: 'ball-1',
     slot: '1',
     name: 'ロイヤル・ベノム',
+    brand: 'MOTIV',
     weight: '15P',
     type: '対称HB',
     core: 'Torx V3 (対称)',
@@ -160,6 +162,7 @@ const INITIAL_BALLS = [
     id: 'ball-2',
     slot: '2',
     name: 'イヴォーク・ヒステリア',
+    brand: 'MOTIV',
     weight: '15P',
     type: '非対称P',
     core: 'Overload (非対称)',
@@ -179,6 +182,7 @@ const INITIAL_BALLS = [
     id: 'ball-3',
     slot: '3',
     name: 'ベノム・ショック',
+    brand: 'MOTIV',
     weight: '15P',
     type: '対称S',
     core: 'Gear (対称)',
@@ -198,6 +202,7 @@ const INITIAL_BALLS = [
     id: 'ball-4',
     slot: '4',
     name: 'ハイパー・ベノム',
+    brand: 'MOTIV',
     weight: '14P',
     type: '対称P',
     core: 'Gear (対称)',
@@ -217,6 +222,7 @@ const INITIAL_BALLS = [
     id: 'ball-5',
     slot: '5',
     name: 'シャドウ・タンク',
+    brand: 'MOTIV',
     weight: '15P',
     type: '対称MCP',
     core: 'Gear (対称)',
@@ -236,6 +242,7 @@ const INITIAL_BALLS = [
     id: 'ball-6',
     slot: '6',
     name: 'アスパイア',
+    brand: 'MOTIV',
     weight: '15P',
     type: 'スペア',
     core: 'Hollow-Point',
@@ -298,8 +305,11 @@ export default function App() {
   const [maintFinish, setMaintFinish] = useState('');
   const [maintNote, setMaintNote] = useState('');
 
+  // ボール追加モーダル
   const [showAddModal, setShowAddModal] = useState(false);
   const [addMode, setAddMode] = useState('catalog');
+  const [brandFilter, setBrandFilter] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedCatalogId, setSelectedCatalogId] = useState(catalog[0]?.id || 'jackal-ghost-v2');
   const [newWeight, setNewWeight] = useState('15P');
   const [newSlot, setNewSlot] = useState('0');
@@ -308,6 +318,7 @@ export default function App() {
 
   const [aiInputText, setAiInputText] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiLoadingLabel, setAiLoadingLabel] = useState('');
   const [aiError, setAiError] = useState('');
 
   useEffect(() => {
@@ -321,6 +332,39 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY_CATALOG, JSON.stringify(catalog));
   }, [catalog]);
+
+  // メーカー一覧とフィルター済みカタログ
+  const availableBrands = useMemo(() => {
+    const set = new Set(['ALL']);
+    catalog.forEach((c) => {
+      if (c.brand) set.add(c.brand.toUpperCase());
+    });
+    return Array.from(set);
+  }, [catalog]);
+
+  const filteredCatalog = useMemo(() => {
+    return catalog.filter((item) => {
+      const matchBrand =
+        brandFilter === 'ALL' || (item.brand || 'MOTIV').toUpperCase() === brandFilter;
+      const matchQuery =
+        !searchQuery.trim() ||
+        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.core || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.cover || '').toLowerCase().includes(searchQuery.toLowerCase());
+      return matchBrand && matchQuery;
+    });
+  }, [catalog, brandFilter, searchQuery]);
+
+  // フィルター変更時に選択中IDを自動追従
+  useEffect(() => {
+    if (filteredCatalog.length > 0) {
+      const exists = filteredCatalog.some((c) => c.id === selectedCatalogId);
+      if (!exists) {
+        setSelectedCatalogId(filteredCatalog[0].id);
+        setNewFinish(filteredCatalog[0].defaultFinish);
+      }
+    }
+  }, [filteredCatalog, selectedCatalogId]);
 
   const showToast = (message, canUndo = false) => {
     setToast({ message, canUndo, id: Date.now() });
@@ -462,10 +506,11 @@ export default function App() {
     setMaintModalBall(null);
   };
 
-  // ワンタップ一括同期 ＆ 一覧ページURL自動解析
-  const handleAiSyncOrParse = async (syncMode = 'custom') => {
+  // 全メーカー対応ワンタップ同期＆ボール名/URL検索
+  const handleAiSyncOrParse = async (syncMode = 'custom', label = 'AIが最新ボールを解析中...') => {
     if (syncMode === 'custom' && !aiInputText.trim()) return;
     setAiLoading(true);
+    setAiLoadingLabel(label);
     setAiError('');
 
     try {
@@ -484,10 +529,9 @@ export default function App() {
 
       const extracted = data.balls || [];
       if (extracted.length === 0) {
-        throw new Error('ページから新しいボール情報が見つかりませんでした');
+        throw new Error('新しいボール情報が見つかりませんでした');
       }
 
-      // すでに登録済みの名前（記号やスペースを正規化して比較）を除外
       const normalize = (s) => (s || '').replace(/[\s・\-ー]/g, '').toLowerCase();
       const existingNames = new Set(catalog.map((c) => normalize(c.name)));
 
@@ -500,7 +544,7 @@ export default function App() {
           newItems.push({
             id: `ai-${Date.now()}-${idx}`,
             name: parsed.name,
-            brand: parsed.brand || 'MOTIV',
+            brand: (parsed.brand || 'OTHER').toUpperCase(),
             type: parsed.type || '対称S',
             core: parsed.core || '-',
             cover: parsed.cover || '-',
@@ -515,14 +559,16 @@ export default function App() {
 
       if (newItems.length > 0) {
         setCatalog((prev) => [...newItems, ...prev]);
+        setBrandFilter('ALL');
+        setSearchQuery('');
         setSelectedCatalogId(newItems[0].id);
         setNewFinish(newItems[0].defaultFinish);
         setAddMode('catalog');
         setAiInputText('');
-        showToast(`✨ 新製品 ${newItems.length}球をカタログに一括追加しました！`);
+        showToast(`✨ 新製品 ${newItems.length}球をカタログに追加しました！`);
       } else {
         setAddMode('catalog');
-        showToast('最新カタログはすでにすべて登録済みです！');
+        showToast('該当のラインナップはすでに登録済みです！');
       }
     } catch (err) {
       setAiError(err.message);
@@ -548,6 +594,7 @@ export default function App() {
       id: `ball-${Date.now()}`,
       slot: newSlot || String(balls.length + 1),
       name: spec.name,
+      brand: spec.brand || 'MOTIV',
       weight: newWeight,
       type: spec.type,
       core: spec.core,
@@ -608,7 +655,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `motiv-arsenal-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `bowling-arsenal-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('バックアップファイルを保存しました');
@@ -650,7 +697,7 @@ export default function App() {
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase bg-purple-600/30 text-purple-300 border border-purple-500/40 rounded">
-              MOTIV ARSENAL
+              ARSENAL ADMIN
             </span>
             <h1 className="text-base font-bold tracking-tight text-white">
               マイアーセナル＆メンテ管理
@@ -664,6 +711,8 @@ export default function App() {
         <button
           onClick={() => {
             setAddMode('catalog');
+            setBrandFilter('ALL');
+            setSearchQuery('');
             setSelectedCatalogId(catalog[0]?.id || 'jackal-ghost-v2');
             setNewFinish(catalog[0]?.defaultFinish || '箱出し（3000番）');
             setNewSlot('0');
@@ -709,6 +758,7 @@ export default function App() {
                             {ball.name}
                           </h2>
                           <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                            {ball.brand ? `${ball.brand} / ` : ''}
                             {ball.weight} / {ball.type}
                           </span>
                         </div>
@@ -1113,12 +1163,12 @@ export default function App() {
         </div>
       )}
 
-      {/* ボール追加モーダル（カタログ選択 ＋ ワンタップ一括同期） */}
+      {/* ボール追加モーダル（全メーカー対応） */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
           <div className="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl p-4 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base text-white">ボールを追加・新製品一括同期</h3>
+              <h3 className="font-bold text-base text-white">ボールを追加・全メーカー同期</h3>
               <button
                 onClick={() => setShowAddModal(false)}
                 className="p-1 text-slate-400 hover:text-white"
@@ -1148,62 +1198,91 @@ export default function App() {
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                最新ラインナップ一括同期
+                全メーカー一括同期・検索
               </button>
             </div>
 
             {addMode === 'ai' ? (
               <div className="space-y-3">
-                {/* ワンタップ全自動同期ボタン */}
-                <div className="bg-purple-950/40 border border-purple-500/40 rounded-xl p-3 space-y-2.5">
-                  <div>
-                    <p className="text-xs font-bold text-purple-200">
-                      ① ABS・MOTIV公式サイトから一括自動取得
-                    </p>
-                    <p className="text-[11px] text-purple-300/80 mt-0.5">
-                      URL入力不要！ボタンを押すだけでABS・MOTIVの最新ボール一覧を読み取り、未登録モデルをまとめてカタログに追加します。
-                    </p>
+                {/* 3大代理店ワンタップ同期 */}
+                <div className="bg-purple-950/30 border border-purple-500/40 rounded-xl p-3 space-y-2">
+                  <p className="text-xs font-bold text-purple-200">
+                    ① 国内3大代理店の現行ラインナップを一括同期
+                  </p>
+                  <p className="text-[11px] text-purple-300/80">
+                    ボタンを押すだけで各社HPの最新ラインナップをAIが自動取得し、カタログに一括登録します。
+                  </p>
+
+                  <div className="space-y-1.5 pt-1">
+                    <button
+                      onClick={() =>
+                        handleAiSyncOrParse('sync_abs', 'ABS（MOTIV・900Global等）を取得中...')
+                      }
+                      disabled={aiLoading}
+                      className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs py-2.5 rounded-xl transition"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${aiLoading ? 'animate-spin' : ''}`} />
+                      ABS（MOTIV / 900Global / Hammer 等）一括同期
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        handleAiSyncOrParse('sync_hisp', 'ハイスポーツ（STORM・ROTO GRIP等）を取得中...')
+                      }
+                      disabled={aiLoading}
+                      className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold text-xs py-2.5 rounded-xl transition"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${aiLoading ? 'animate-spin' : ''}`} />
+                      ハイスポーツ（STORM / ROTO GRIP 等）一括同期
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        handleAiSyncOrParse(
+                          'sync_sunbridge',
+                          'サンブリッジ（Brunswick・DV8・Radical等）を取得中...'
+                        )
+                      }
+                      disabled={aiLoading}
+                      className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs py-2.5 rounded-xl transition"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${aiLoading ? 'animate-spin' : ''}`} />
+                      サンブリッジ（Brunswick / DV8 / Radical 等）一括同期
+                    </button>
                   </div>
-                  <button
-                    onClick={() => handleAiSyncOrParse('sync_motiv')}
-                    disabled={aiLoading}
-                    className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold text-xs py-3 rounded-xl shadow-lg"
-                  >
-                    {aiLoading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        ABS・MOTIVの最新カタログをAI解析中...
-                      </>
-                    ) : (
-                      <>
-                        <RefreshCw className="w-4 h-4" />
-                        ワンタップで最新MOTIV一覧を全自動同期
-                      </>
-                    )}
-                  </button>
                 </div>
 
-                {/* 任意の一覧URLやHI-SP等もまとめて読める欄 */}
+                {/* ボール名またはURLでピンポイント追加 */}
                 <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
                   <p className="text-xs font-bold text-slate-300">
-                    ② 別のブランド一覧URL（HI-SP等）をまとめて読む場合
+                    ② 過去の廃盤球や任意のボールを「ボール名」でAI自動登録
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    URL不要！ボール名を入れるだけでAIがコア・カバー・RG・ΔRGを自動補完します（複数行まとめて入力もOK）。
                   </p>
                   <textarea
                     rows={2}
                     value={aiInputText}
                     onChange={(e) => setAiInputText(e.target.value)}
-                    placeholder="一覧ページのURL（例: https://hi-sp.co.jp/...）を貼るだけで複数球まとめて抽出"
+                    placeholder="例: ハニーバジャー ダークアウト、フィジックス パワーエリート プロモデル"
                     className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white placeholder-slate-500"
                   />
                   <button
-                    onClick={() => handleAiSyncOrParse('custom')}
+                    onClick={() => handleAiSyncOrParse('custom', 'AIがスペックを検索・解析中...')}
                     disabled={aiLoading || !aiInputText.trim()}
                     className="w-full flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-bold text-xs py-2.5 rounded-lg border border-slate-700"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-                    貼ったURLから一括抽出
+                    入力したボール名 / URLをAIで登録
                   </button>
                 </div>
+
+                {aiLoading && (
+                  <div className="flex items-center justify-center gap-2 text-xs text-purple-300 py-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{aiLoadingLabel}</span>
+                  </div>
+                )}
 
                 {aiError && (
                   <p className="text-xs text-red-400 bg-red-950/50 border border-red-500/40 p-2.5 rounded-xl">
@@ -1213,16 +1292,46 @@ export default function App() {
               </div>
             ) : (
               <>
+                {/* メーカー絞り込みチップ */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                  {availableBrands.map((b) => (
+                    <button
+                      key={b}
+                      onClick={() => setBrandFilter(b)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 border transition ${
+                        brandFilter === b
+                          ? 'bg-purple-600 text-white border-purple-400'
+                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                      }`}
+                    >
+                      {b === 'ALL' ? '全メーカー' : b}
+                    </button>
+                  ))}
+                </div>
+
+                {/* キーワード検索窓 */}
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="ボール名・コア・カバーで検索..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500"
+                  />
+                </div>
+
+                {/* モデル選択プルダウン */}
                 <div>
                   <label className="block text-xs text-slate-400 mb-1">
-                    モデル選択（AI同期した最新モデルもここに並びます）
+                    モデル選択（該当 {filteredCatalog.length}球）
                   </label>
                   <select
                     value={selectedCatalogId}
                     onChange={(e) => handleCatalogSelect(e.target.value)}
                     className="w-full bg-slate-950 border border-purple-500/50 rounded-xl px-3 py-2.5 text-sm font-bold text-white"
                   >
-                    {catalog.map((item) => (
+                    {filteredCatalog.map((item) => (
                       <option key={item.id} value={item.id}>
                         [{item.brand || 'MOTIV'}] {item.name}（{item.type}）
                       </option>
@@ -1268,6 +1377,7 @@ export default function App() {
                       <option value="4">4番</option>
                       <option value="5">5番</option>
                       <option value="6">6番（スペア）</option>
+                      <option value="7">7番（サブ・家族用）</option>
                     </select>
                   </div>
                   <div>
@@ -1279,8 +1389,8 @@ export default function App() {
                     >
                       <option value="15P">15P</option>
                       <option value="14P">14P</option>
-                      <option value="16P">16P</option>
                       <option value="13P">13P</option>
+                      <option value="16P">16P</option>
                     </select>
                   </div>
                 </div>
