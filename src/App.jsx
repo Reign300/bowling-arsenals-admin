@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-const STORAGE_KEY = "bowling_locker_state_v6";
+const STORAGE_KEY = "bowling_locker_state_v7";
 const IDB_NAME = "bowling_locker_idb";
 const IDB_STORE = "kv";
 
@@ -19,10 +19,10 @@ const DISTRIBUTOR_GROUPS = {
 };
 
 const ALL_MAKERS = [
+  "MOTIV",
   "STORM",
   "ROTO GRIP",
   "900GLOBAL",
-  "MOTIV",
   "BRUNSWICK",
   "HAMMER",
   "RADICAL",
@@ -50,90 +50,55 @@ const COVER_BADGE_COLORS = {
   パール: { bg: "#311042", text: "#d8b4fe", border: "#a855f7" },
 };
 
+function inferMakerAndDistributor(name = "", enName = "", currentMaker = "") {
+  const combined = `${name} ${enName}`.toUpperCase();
+  if (/EVOKE|イヴォーク|VENOM|ベノム|TANK|タンク|JACKAL|ジャッカル|ASPIRE|アスパイア|PRIMAL|プライマル|SUPRA|スープラ|FORGE|フォージ|NUCLEAR|SUBZERO|MOTIV/.test(combined)) {
+    return { maker: "MOTIV", distributor: "ABS系" };
+  }
+  if (/HONEY BADGER|ハニーバジャー|ZEN|ゼン|900GLOBAL/.test(combined)) {
+    return { maker: "900GLOBAL", distributor: "ABS系" };
+  }
+  if (/NANODESU|ナノデス|ACCU|アキュ/.test(combined)) {
+    return { maker: "NANODESU", distributor: "ABS系" };
+  }
+  if (/ELITE|エリートパフォーマー|PRO-AM/.test(combined)) {
+    return { maker: "PRO-am", distributor: "ABS系" };
+  }
+  if (/WIDOW|ウィドー|HAMMER|ハンマー|PURPLE HAMMER/.test(combined)) {
+    return { maker: "HAMMER", distributor: "サンブリッジ系" };
+  }
+  if (/MESMERIZE|メズマライズ|BRUNSWICK|ブランズウィック/.test(combined)) {
+    return { maker: "BRUNSWICK", distributor: "サンブリッジ系" };
+  }
+  if (/ATTENTION|アテンション|IDOL|アイドル|ROTO|ロト/.test(combined)) {
+    return { maker: "ROTO GRIP", distributor: "ハイスポーツ系" };
+  }
+  if (/PHAZE|フェイズ|PHYSIX|フィジックス|MARVEL|マーベル|ION|アイオン|STORM|ストーム/.test(combined)) {
+    return { maker: "STORM", distributor: "ハイスポーツ系" };
+  }
+  const maker = currentMaker || "MOTIV";
+  let distributor = "ABS系";
+  if (DISTRIBUTOR_GROUPS.ハイスポーツ系.includes(maker)) distributor = "ハイスポーツ系";
+  else if (DISTRIBUTOR_GROUPS.サンブリッジ系.includes(maker)) distributor = "サンブリッジ系";
+  return { maker, distributor };
+}
+
 const DEFAULT_CATALOG = [
   {
-    id: "cat_hisp_1",
-    name: "フェイズ II",
-    enName: "PHAZE II",
-    maker: "STORM",
-    distributor: "ハイスポーツ系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "ソリッド",
-    coverName: "TX-16 Solid Reactive",
-    surface: "3000番アブラロン",
-    rg: 2.48,
-    diff: 0.051,
-    coreStrength: 8.2,
-    backendCut: 6.4,
-    imageUrl: "",
-  },
-  {
-    id: "cat_hisp_2",
-    name: "フィジックス・ブラックアウト",
-    enName: "PHYSIX BLACKOUT",
-    maker: "STORM",
-    distributor: "ハイスポーツ系",
-    releaseYm: "定番",
-    type: "非対称",
-    coverCategory: "ハイブリッド",
-    coverName: "NeX Hybrid Reactive",
-    surface: "4000番アブラロン",
-    rg: 2.48,
-    diff: 0.053,
-    coreStrength: 8.7,
-    backendCut: 7.8,
-    imageUrl: "",
-  },
-  {
-    id: "cat_hisp_3",
-    name: "マーベル・マックス・ピンク",
-    enName: "MARVEL MAXX PINK",
-    maker: "STORM",
-    distributor: "ハイスポーツ系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "パール",
-    coverName: "R2S Pearl Reactive",
-    surface: "1500番ポリッシュ",
-    rg: 2.5,
-    diff: 0.04,
-    coreStrength: 6.0,
-    backendCut: 8.2,
-    imageUrl: "",
-  },
-  {
-    id: "cat_hisp_4",
-    name: "アテンション B/P",
-    enName: "ATTENTION B/P",
-    maker: "ROTO GRIP",
-    distributor: "ハイスポーツ系",
-    releaseYm: "2026/12",
+    id: "cat_abs_evoke_1",
+    name: "イヴォーク・ヒステリア",
+    enName: "EVOKE HYSTERIA",
+    maker: "MOTIV",
+    distributor: "ABS系",
+    releaseYm: "2026",
     type: "非対称",
     coverCategory: "パール",
-    coverName: "V-R1 Pearl Reactive",
-    surface: "リアクタグロス",
-    rg: 2.5,
-    diff: 0.053,
-    coreStrength: 8.4,
-    backendCut: 8.9,
-    imageUrl: "",
-  },
-  {
-    id: "cat_hisp_5",
-    name: "アイドル・スター",
-    enName: "IDOL STAR",
-    maker: "ROTO GRIP",
-    distributor: "ハイスポーツ系",
-    releaseYm: "2026/12",
-    type: "対称",
-    coverCategory: "ソリッド",
-    coverName: "V-R1 Solid Reactive",
-    surface: "2000番アブラロン",
-    rg: 2.49,
-    diff: 0.052,
-    coreStrength: 7.8,
-    backendCut: 6.0,
+    coverName: "Propulsion HVP Pearl",
+    surface: "4000番",
+    rg: 2.48,
+    diff: 0.05,
+    coreStrength: 8.6,
+    backendCut: 8.7,
     imageUrl: "",
   },
   {
@@ -168,6 +133,23 @@ const DEFAULT_CATALOG = [
     diff: 0.034,
     coreStrength: 6.2,
     backendCut: 5.8,
+    imageUrl: "",
+  },
+  {
+    id: "cat_abs_hyper",
+    name: "ハイパー・ベノム",
+    enName: "HYPER VENOM",
+    maker: "MOTIV",
+    distributor: "ABS系",
+    releaseYm: "定番",
+    type: "対称",
+    coverCategory: "パール",
+    coverName: "Propulsion MXR Pearl",
+    surface: "5500番LSP",
+    rg: 2.48,
+    diff: 0.034,
+    coreStrength: 5.7,
+    backendCut: 7.9,
     imageUrl: "",
   },
   {
@@ -256,6 +238,91 @@ const DEFAULT_CATALOG = [
     imageUrl: "",
   },
   {
+    id: "cat_hisp_1",
+    name: "フェイズ II",
+    enName: "PHAZE II",
+    maker: "STORM",
+    distributor: "ハイスポーツ系",
+    releaseYm: "定番",
+    type: "対称",
+    coverCategory: "ソリッド",
+    coverName: "TX-16 Solid Reactive",
+    surface: "3000番アブラロン",
+    rg: 2.48,
+    diff: 0.051,
+    coreStrength: 8.2,
+    backendCut: 6.4,
+    imageUrl: "",
+  },
+  {
+    id: "cat_hisp_2",
+    name: "フィジックス・ブラックアウト",
+    enName: "PHYSIX BLACKOUT",
+    maker: "STORM",
+    distributor: "ハイスポーツ系",
+    releaseYm: "定番",
+    type: "非対称",
+    coverCategory: "ハイブリッド",
+    coverName: "NeX Hybrid Reactive",
+    surface: "4000番アブラロン",
+    rg: 2.48,
+    diff: 0.053,
+    coreStrength: 8.7,
+    backendCut: 7.8,
+    imageUrl: "",
+  },
+  {
+    id: "cat_hisp_3",
+    name: "マーベル・マックス・ピンク",
+    enName: "MARVEL MAXX PINK",
+    maker: "STORM",
+    distributor: "ハイスポーツ系",
+    releaseYm: "定番",
+    type: "対称",
+    coverCategory: "パール",
+    coverName: "R2S Pearl Reactive",
+    surface: "1500番ポリッシュ",
+    rg: 2.5,
+    diff: 0.04,
+    coreStrength: 6.0,
+    backendCut: 8.2,
+    imageUrl: "",
+  },
+  {
+    id: "cat_hisp_4",
+    name: "アテンション B/P",
+    enName: "ATTENTION B/P",
+    maker: "ROTO GRIP",
+    distributor: "ハイスポーツ系",
+    releaseYm: "2026/12",
+    type: "非対称",
+    coverCategory: "パール",
+    coverName: "V-R1 Pearl Reactive",
+    surface: "リアクタグロス",
+    rg: 2.5,
+    diff: 0.053,
+    coreStrength: 8.4,
+    backendCut: 8.9,
+    imageUrl: "",
+  },
+  {
+    id: "cat_hisp_5",
+    name: "アイドル・スター",
+    enName: "IDOL STAR",
+    maker: "ROTO GRIP",
+    distributor: "ハイスポーツ系",
+    releaseYm: "2026/12",
+    type: "対称",
+    coverCategory: "ソリッド",
+    coverName: "V-R1 Solid Reactive",
+    surface: "2000番アブラロン",
+    rg: 2.49,
+    diff: 0.052,
+    coreStrength: 7.8,
+    backendCut: 6.0,
+    imageUrl: "",
+  },
+  {
     id: "cat_sb_1",
     name: "ブラックウィドー 3.0",
     enName: "BLACK WIDOW 3.0",
@@ -306,74 +373,6 @@ const DEFAULT_CATALOG = [
     backendCut: 7.0,
     imageUrl: "",
   },
-  {
-    id: "cat_sb_4",
-    name: "コンスピラシー・パール",
-    enName: "CONSPIRACY PEARL",
-    maker: "RADICAL",
-    distributor: "サンブリッジ系",
-    releaseYm: "定番",
-    type: "非対称",
-    coverCategory: "パール",
-    coverName: "HK22 Pearl",
-    surface: "500/1000/1500/Factory",
-    rg: 2.51,
-    diff: 0.052,
-    coreStrength: 7.6,
-    backendCut: 8.6,
-    imageUrl: "",
-  },
-  {
-    id: "cat_sb_5",
-    name: "トラブルメーカー・パール",
-    enName: "TROUBLEMAKER PEARL",
-    maker: "DV8",
-    distributor: "サンブリッジ系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "パール",
-    coverName: "HK22 Pearl",
-    surface: "500/1000/1500/Factory",
-    rg: 2.53,
-    diff: 0.043,
-    coreStrength: 5.8,
-    backendCut: 8.0,
-    imageUrl: "",
-  },
-  {
-    id: "cat_sb_6",
-    name: "セオレム・パール",
-    enName: "THEOREM PEARL",
-    maker: "EBONITE",
-    distributor: "サンブリッジ系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "パール",
-    coverName: "HK22 Pearl",
-    surface: "500/1000/1500/Factory",
-    rg: 2.49,
-    diff: 0.05,
-    coreStrength: 6.7,
-    backendCut: 8.5,
-    imageUrl: "",
-  },
-  {
-    id: "cat_sb_7",
-    name: "マキナ・ソリッド",
-    enName: "MAKHINA SOLID",
-    maker: "TRACK",
-    distributor: "サンブリッジ系",
-    releaseYm: "定番",
-    type: "非対称",
-    coverCategory: "ソリッド",
-    coverName: "HK22 Solid",
-    surface: "2000番",
-    rg: 2.49,
-    diff: 0.055,
-    coreStrength: 8.3,
-    backendCut: 6.8,
-    imageUrl: "",
-  },
 ];
 
 const INITIAL_NEWS = [
@@ -382,7 +381,7 @@ const INITIAL_NEWS = [
     date: "2026-12-02",
     title: "ボウリングニュース＆コンディション情報",
     source: "ホーム",
-    summary: "ABS・HI-SP・サンブリッジの事前ボールカタログを搭載済み。メンテ周期もホームから変更できます。",
+    summary: "ABS（MOTIV/900GLOBAL）・HI-SP・サンブリッジのボールデータ搭載。成績カレンダーから日付別のアベレージとアジャストシートを確認できます。",
   },
 ];
 
@@ -476,6 +475,32 @@ function normalizeTabId(tabId) {
   return TABS.some((t) => t.id === tabId) ? tabId : "stats";
 }
 
+function fixBallMakers(balls = []) {
+  return balls.map((b) => {
+    const inferred = inferMakerAndDistributor(b.name, b.enName, b.maker);
+    return {
+      ...b,
+      maker: inferred.maker,
+      distributor: inferred.distributor,
+    };
+  });
+}
+
+function mergeCatalogWithDefaults(savedCatalog = []) {
+  const map = new Map();
+  DEFAULT_CATALOG.forEach((item) => map.set(item.name, item));
+  savedCatalog.forEach((item) => {
+    if (!item?.name) return;
+    const inferred = inferMakerAndDistributor(item.name, item.enName, item.maker);
+    map.set(item.name, {
+      ...item,
+      maker: inferred.maker,
+      distributor: inferred.distributor,
+    });
+  });
+  return Array.from(map.values());
+}
+
 function applyDailyResetIfNeeded(stateObj) {
   const today = getTodayStr();
   const draft = stateObj.dailyAdjustDraft || DEFAULT_STATE.dailyAdjustDraft;
@@ -495,7 +520,7 @@ function applyDailyResetIfNeeded(stateObj) {
 
 function loadInitialState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("bowling_locker_state_v6");
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw);
     const merged = {
@@ -512,8 +537,8 @@ function loadInitialState() {
           ...((parsed.dailyAdjustDraft && parsed.dailyAdjustDraft.entries) || {}),
         },
       },
-      balls: Array.isArray(parsed.balls) ? parsed.balls : [],
-      catalog: Array.isArray(parsed.catalog) && parsed.catalog.length ? parsed.catalog : DEFAULT_CATALOG,
+      balls: fixBallMakers(Array.isArray(parsed.balls) ? parsed.balls : []),
+      catalog: mergeCatalogWithDefaults(Array.isArray(parsed.catalog) ? parsed.catalog : []),
       drillSheet: { ...DEFAULT_STATE.drillSheet, ...(parsed.drillSheet || {}) },
     };
     return applyDailyResetIfNeeded(merged);
@@ -774,7 +799,7 @@ function TargetScrollPicker({ value, onChange, onClose }) {
 const styles = {
   appShell: {
     minHeight: "100vh",
-    background: "linear-gradient(180deg, #070d19 0%, #0a1222 25%, #050912 100%)",
+    background: "#070d19",
     color: "#f1f5f9",
     fontFamily: "-apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', sans-serif",
     paddingBottom: 92,
@@ -931,6 +956,11 @@ export default function App() {
   const [selectedBallIds, setSelectedBallIds] = useState([]);
   const [recMemo, setRecMemo] = useState("");
 
+  // 成績カレンダー用ステート
+  const [statsCalYear, setStatsCalYear] = useState(() => Number(getTodayStr().slice(0, 4)));
+  const [statsCalMonth, setStatsCalMonth] = useState(() => Number(getTodayStr().slice(5, 7)));
+  const [statsSelectedDate, setStatsSelectedDate] = useState(getTodayStr());
+
   const [laneSortPreset, setLaneSortPreset] = useState("house");
   const [arsenalSubSection, setArsenalSubSection] = useState("balls");
   const [showAddBallModal, setShowAddBallModal] = useState(false);
@@ -964,7 +994,13 @@ export default function App() {
     loadFromIndexedDb((idbState) => {
       setState((prev) => {
         if (prev.balls.length === 0 && prev.sessions.length === 0 && (idbState.balls?.length || idbState.sessions?.length)) {
-          return { ...DEFAULT_STATE, ...idbState, activeTab: normalizeTabId(idbState.activeTab) };
+          return {
+            ...DEFAULT_STATE,
+            ...idbState,
+            balls: fixBallMakers(idbState.balls || []),
+            catalog: mergeCatalogWithDefaults(idbState.catalog || []),
+            activeTab: normalizeTabId(idbState.activeTab),
+          };
         }
         return prev;
       });
@@ -1018,13 +1054,20 @@ export default function App() {
   const handleAdjustDateChange = (newDate) => {
     updateAdjustDraft({ date: newDate, sheetDay: getTodayStr() });
     setRecDate(newDate);
+    setStatsSelectedDate(newDate);
     const parts = String(newDate).split("-");
     if (parts.length === 3) {
       const y = Number(parts[0]);
       const m = Number(parts[1]);
       const d = Number(parts[2]);
-      if (y >= 2025 && y <= 2030) setCalYear(y);
-      if (m >= 1 && m <= 12) setCalMonth(m);
+      if (y >= 2025 && y <= 2030) {
+        setCalYear(y);
+        setStatsCalYear(y);
+      }
+      if (m >= 1 && m <= 12) {
+        setCalMonth(m);
+        setStatsCalMonth(m);
+      }
       if (d >= 1 && d <= 31) setSelectedDay(d);
     }
   };
@@ -1063,11 +1106,16 @@ export default function App() {
       id: `adj_${Date.now()}`,
       ...draft,
     };
-    setState((prev) => ({
-      ...prev,
-      adjustSheets: [record, ...prev.adjustSheets],
-    }));
-    setAiMessage(`Game ${curG} を保存し、成績へ反映しました。`);
+    setState((prev) => {
+      const filteredOld = prev.adjustSheets.filter(
+        (a) => !(a.date === draft.date && String(a.gameNo) === String(draft.gameNo))
+      );
+      return {
+        ...prev,
+        adjustSheets: [record, ...filteredOld],
+      };
+    });
+    setAiMessage(`Game ${curG} を保存し、成績とカレンダーへ反映しました。`);
   };
 
   const scopedStats = useMemo(() => {
@@ -1084,6 +1132,57 @@ export default function App() {
     const diffToTarget = avg !== null ? avg - Number(state.targetAverage || 200) : null;
     return { filtered, allScores, totalGames, avg, high, diffToTarget };
   }, [state.sessions, statsScope, state.targetAverage]);
+
+  // 日別アベレージ集計（成績カレンダー用）
+  const dailyAvgMap = useMemo(() => {
+    const map = {};
+    scopedStats.filtered.forEach((ses) => {
+      if (!ses.date) return;
+      const valid = (ses.scores || []).map(Number).filter((n) => !Number.isNaN(n) && n > 0);
+      if (!valid.length) return;
+      if (!map[ses.date]) map[ses.date] = { sum: 0, count: 0 };
+      map[ses.date].sum += valid.reduce((a, b) => a + b, 0);
+      map[ses.date].count += valid.length;
+    });
+    const out = {};
+    Object.keys(map).forEach((d) => {
+      out[d] = {
+        avg: (map[d].sum / map[d].count).toFixed(1),
+        games: map[d].count,
+      };
+    });
+    return out;
+  }, [scopedStats.filtered]);
+
+  const statsCalendarCells = useMemo(() => {
+    const firstDow = new Date(statsCalYear, statsCalMonth - 1, 1).getDay();
+    const daysInMonth = new Date(statsCalYear, statsCalMonth, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < firstDow; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+    return cells;
+  }, [statsCalYear, statsCalMonth]);
+
+  // タップした日のアジャストシート一覧（保存済み＋当日編集中のシートも含む）
+  const selectedDateAdjustSheets = useMemo(() => {
+    const saved = state.adjustSheets.filter((a) => a.date === statsSelectedDate);
+    if (draft.date === statsSelectedDate) {
+      const hasDraftContent =
+        draft.center ||
+        draft.note ||
+        Object.values(draft.entries || {}).some((r) => r.ballNo || r.pos || r.spat || r.hook || r.pin || r.note);
+      const alreadySavedSameGame = saved.some((s) => String(s.gameNo) === String(draft.gameNo));
+      if (hasDraftContent && !alreadySavedSameGame) {
+        return [{ id: "current_draft", isDraft: true, ...draft }, ...saved];
+      }
+    }
+    return saved;
+  }, [state.adjustSheets, statsSelectedDate, draft]);
+
+  const selectedDateSessions = useMemo(
+    () => scopedStats.filtered.filter((s) => s.date === statsSelectedDate),
+    [scopedStats.filtered, statsSelectedDate]
+  );
 
   const ballStatsMap = useMemo(() => {
     const map = {};
@@ -1130,7 +1229,7 @@ export default function App() {
       try {
         json = JSON.parse(rawText);
       } catch {
-        throw new Error("サーバーからJSON以外の応答が返りました（Vercel設定またはAPIキーを確認してください）。");
+        throw new Error("サーバーからJSON以外の応答が返りました。");
       }
 
       if (!res.ok || !json?.ok) {
@@ -1227,6 +1326,7 @@ export default function App() {
       ),
     }));
 
+    setStatsSelectedDate(recDate);
     setGamesList([createEmptyGameSlot()]);
     setActiveGameIdx(0);
     setRecMemo("");
@@ -1264,30 +1364,29 @@ export default function App() {
   const createLocalFallbackBalls = (q) => {
     const clean = q.trim();
     const upper = clean.toUpperCase();
-    let maker = "STORM";
-    if (upper.includes("VENOM") || upper.includes("TANK") || upper.includes("MOTIV") || clean.includes("ベノム") || clean.includes("タンク")) {
-      maker = "MOTIV";
-    } else if (upper.includes("WIDOW") || upper.includes("HAMMER") || clean.includes("ウィドー") || clean.includes("ハンマー")) {
-      maker = "HAMMER";
-    } else if (upper.includes("ROTO") || clean.includes("ロト")) {
-      maker = "ROTO GRIP";
-    }
+    const inferred = inferMakerAndDistributor(clean, upper, "");
+    const isAsym = /EVOKE|イヴォーク|JACKAL|ジャッカル|WIDOW|ウィドー|MESMERIZE|PHYSIX|ATTENTION/.test(upper);
+    const isPearl = /HYSTERIA|ヒステリア|HYPER|ハイパー|PEARL|パール|MARVEL/.test(upper);
+    const isSolid = /SHOCK|ショック|GHOST|ゴースト|SOLID|ソリッド|PHAZE|IDOL/.test(upper);
+    const isUrethane = /TANK|タンク|URETHANE|ウレタン/.test(upper);
+    const isSpare = /ASPIRE|アスパイア|SPARE|スペア|HARD/.test(upper);
+
     return [
       {
         id: `cat_loc_${Date.now()}`,
         name: clean,
         enName: upper,
-        maker,
-        distributor: maker === "MOTIV" ? "ABS系" : maker === "HAMMER" ? "サンブリッジ系" : "ハイスポーツ系",
+        maker: inferred.maker,
+        distributor: inferred.distributor,
         releaseYm: "2026",
-        type: "対称",
-        coverCategory: "ハイブリッド",
-        coverName: "事前カタログ未掲載モデル",
+        type: isSpare ? "スペア" : isAsym ? "非対称" : "対称",
+        coverCategory: isSpare ? "ポリ" : isUrethane ? "ウレタン" : isPearl ? "パール" : isSolid ? "ソリッド" : "ハイブリッド",
+        coverName: "",
         surface: "箱出し",
-        rg: 2.5,
-        diff: 0.045,
-        coreStrength: 7.0,
-        backendCut: 7.0,
+        rg: 2.49,
+        diff: 0.048,
+        coreStrength: isAsym ? 8.3 : 6.8,
+        backendCut: isPearl ? 8.4 : 6.8,
         imageUrl: "",
       },
     ];
@@ -1310,7 +1409,7 @@ export default function App() {
       }
       const fallback = createLocalFallbackBalls(q);
       setState((prev) => ({ ...prev, catalog: [...fallback, ...prev.catalog] }));
-      setAiMessage(`「${q}」を候補に追加しました。`);
+      setAiMessage(`「${q}」（${fallback[0].maker}）を候補に追加しました。`);
       return;
     }
 
@@ -1330,23 +1429,26 @@ export default function App() {
       const rawText = await res.text();
       const json = JSON.parse(rawText);
       if (!res.ok || !json?.ok) throw new Error(json?.error || "APIエラー");
-      const fetched = (json.balls || []).map((b, idx) => ({
-        id: `cat_${Date.now()}_${idx}`,
-        name: b.name || q,
-        enName: b.enName || "",
-        maker: b.maker || "STORM",
-        distributor: b.distributor || "",
-        releaseYm: b.releaseYm || "",
-        type: b.type || "対称",
-        coverCategory: b.coverCategory || "ハイブリッド",
-        coverName: b.coverName || "",
-        surface: b.surface || "箱出し",
-        rg: Number(b.rg) || 2.5,
-        diff: Number(b.diff) || 0.045,
-        coreStrength: Number(b.coreStrength) || 7.0,
-        backendCut: Number(b.backendCut) || 7.0,
-        imageUrl: b.imageUrl || "",
-      }));
+      const fetched = (json.balls || []).map((b, idx) => {
+        const inferred = inferMakerAndDistributor(b.name || q, b.enName || "", b.maker || "");
+        return {
+          id: `cat_${Date.now()}_${idx}`,
+          name: b.name || q,
+          enName: b.enName || "",
+          maker: inferred.maker,
+          distributor: inferred.distributor,
+          releaseYm: b.releaseYm || "",
+          type: b.type || "対称",
+          coverCategory: b.coverCategory || "ハイブリッド",
+          coverName: b.coverName || "",
+          surface: b.surface || "箱出し",
+          rg: Number(b.rg) || 2.5,
+          diff: Number(b.diff) || 0.045,
+          coreStrength: Number(b.coreStrength) || 7.0,
+          backendCut: Number(b.backendCut) || 7.0,
+          imageUrl: b.imageUrl || "",
+        };
+      });
       setState((prev) => {
         const names = new Set(prev.catalog.map((x) => x.name));
         return { ...prev, catalog: [...fetched.filter((x) => !names.has(x.name)), ...prev.catalog] };
@@ -1355,7 +1457,7 @@ export default function App() {
     } catch {
       const fallback = createLocalFallbackBalls(q);
       setState((prev) => ({ ...prev, catalog: [...fallback, ...prev.catalog] }));
-      setAiMessage("外部AIエラーのため、ローカル候補を表示しました。");
+      setAiMessage(`ローカル候補（${fallback[0].maker}）を追加しました。`);
     } finally {
       setAiBusy(false);
     }
@@ -1382,23 +1484,26 @@ export default function App() {
       if (!res.ok || !json?.ok) throw new Error(json?.error || "同期失敗");
       const added = (json.balls || [])
         .filter((b) => b?.name && !excludeNames.includes(b.name))
-        .map((b, idx) => ({
-          id: `cat_${Date.now()}_${idx}`,
-          name: b.name,
-          enName: b.enName || "",
-          maker: b.maker || "STORM",
-          distributor: b.distributor || syncDistributor,
-          releaseYm: b.releaseYm || "",
-          type: b.type || "対称",
-          coverCategory: b.coverCategory || "ハイブリッド",
-          coverName: b.coverName || "",
-          surface: b.surface || "箱出し",
-          rg: Number(b.rg) || 2.5,
-          diff: Number(b.diff) || 0.045,
-          coreStrength: Number(b.coreStrength) || 7.0,
-          backendCut: Number(b.backendCut) || 7.0,
-          imageUrl: b.imageUrl || "",
-        }));
+        .map((b, idx) => {
+          const inferred = inferMakerAndDistributor(b.name, b.enName || "", b.maker || "");
+          return {
+            id: `cat_${Date.now()}_${idx}`,
+            name: b.name,
+            enName: b.enName || "",
+            maker: inferred.maker,
+            distributor: inferred.distributor,
+            releaseYm: b.releaseYm || "",
+            type: b.type || "対称",
+            coverCategory: b.coverCategory || "ハイブリッド",
+            coverName: b.coverName || "",
+            surface: b.surface || "箱出し",
+            rg: Number(b.rg) || 2.5,
+            diff: Number(b.diff) || 0.045,
+            coreStrength: Number(b.coreStrength) || 7.0,
+            backendCut: Number(b.backendCut) || 7.0,
+            imageUrl: b.imageUrl || "",
+          };
+        });
       setState((prev) => ({ ...prev, catalog: [...added, ...prev.catalog] }));
       setAiMessage(`${added.length}件追加しました（${json.model}）`);
     } catch (err) {
@@ -1421,6 +1526,7 @@ export default function App() {
 
   const confirmAddBallToArsenal = () => {
     if (!pickingBall) return;
+    const inferred = inferMakerAndDistributor(pickingBall.name, pickingBall.enName, pickingBall.maker);
     setState((prev) => ({
       ...prev,
       balls: [
@@ -1430,8 +1536,8 @@ export default function App() {
           slot: prev.balls.length + 1,
           name: pickingBall.name,
           enName: pickingBall.enName || "",
-          maker: pickingBall.maker,
-          distributor: pickingBall.distributor || "",
+          maker: inferred.maker,
+          distributor: inferred.distributor,
           weight: pickWeight,
           coreType: pickingBall.type || "対称",
           coverCategory: pickingBall.coverCategory || "ハイブリッド",
@@ -1472,7 +1578,7 @@ export default function App() {
   const sortedBalls = useMemo(() => {
     const list = [...state.balls];
     if (laneSortPreset === "long") return list.sort((a, b) => Number(b.coreStrength || 0) - Number(a.coreStrength || 0));
-    if (laneSortPreset === "short") return list.sort((a, b) => Number(a.coreStrength || 0) - Number(b.coreStrength || 0));
+    if (laneSortPreset === "short") return list.sort((a, b) => Number(a.coreStrength || 0) - Number(a.coreStrength || 0));
     if (laneSortPreset === "medium") {
       return list.sort(
         (a, b) =>
@@ -1518,7 +1624,13 @@ export default function App() {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      const next = applyDailyResetIfNeeded({ ...DEFAULT_STATE, ...parsed, activeTab: normalizeTabId(parsed.activeTab) });
+      const next = applyDailyResetIfNeeded({
+        ...DEFAULT_STATE,
+        ...parsed,
+        balls: fixBallMakers(parsed.balls || []),
+        catalog: mergeCatalogWithDefaults(parsed.catalog || []),
+        activeTab: normalizeTabId(parsed.activeTab),
+      });
       setState(next);
       setAiMessage("バックアップを復元しました。");
     } catch {
@@ -1857,6 +1969,151 @@ export default function App() {
               )}
             </div>
 
+            {/* 成績カレンダー＆日別アジャストシート閲覧 */}
+            <div style={styles.card}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+                <strong style={{ fontSize: 15 }}>📅 成績カレンダー（タップでアジャストシート確認）</strong>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <select
+                    value={statsCalYear}
+                    onChange={(e) => setStatsCalYear(Number(e.target.value))}
+                    style={{ ...styles.input, width: "auto", padding: "4px 8px" }}
+                  >
+                    {[2025, 2026, 2027, 2028, 2029, 2030].map((y) => (
+                      <option key={y} value={y}>{y}年</option>
+                    ))}
+                  </select>
+                  <select
+                    value={statsCalMonth}
+                    onChange={(e) => setStatsCalMonth(Number(e.target.value))}
+                    style={{ ...styles.input, width: "auto", padding: "4px 8px" }}
+                  >
+                    {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                      <option key={m} value={m}>{m}月</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 3, textAlign: "center", fontSize: 11, color: "#94a3b8", marginBottom: 4 }}>
+                {["日", "月", "火", "水", "木", "金", "土"].map((d) => (
+                  <div key={d}>{d}</div>
+                ))}
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 3 }}>
+                {statsCalendarCells.map((day, idx) => {
+                  if (!day) return <div key={`st_empty_${idx}`} />;
+                  const dStr = `${statsCalYear}-${String(statsCalMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                  const dayStat = dailyAvgMap[dStr];
+                  const hasAdjust =
+                    state.adjustSheets.some((a) => a.date === dStr) ||
+                    (draft.date === dStr && Boolean(draft.center || draft.note));
+                  const isSel = statsSelectedDate === dStr;
+
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      onClick={() => setStatsSelectedDate(dStr)}
+                      style={{
+                        minHeight: 48,
+                        padding: "4px 2px",
+                        borderRadius: 8,
+                        border: isSel ? "1.5px solid #38bdf8" : "1px solid #1b2842",
+                        background: isSel ? "rgba(56,189,248,0.18)" : "#080f1c",
+                        color: "#f8fafc",
+                        cursor: "pointer",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <span style={{ fontSize: 11, fontWeight: 700 }}>
+                        {day}
+                        {hasAdjust ? "📐" : ""}
+                      </span>
+                      <span style={{ fontSize: 10, fontWeight: 800, color: dayStat ? "#38bdf8" : "#475569", lineHeight: 1.1 }}>
+                        {dayStat ? dayStat.avg : "-"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div style={{ ...styles.innerBox, marginTop: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+                  <strong style={{ fontSize: 13, color: "#38bdf8" }}>
+                    {statsSelectedDate} の記録・アジャストシート
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleAdjustDateChange(statsSelectedDate);
+                      setTab("adjust");
+                    }}
+                    style={{ ...styles.pillBtn(true), padding: "4px 9px", fontSize: 11 }}
+                  >
+                    この日のシートを編集 ↗
+                  </button>
+                </div>
+
+                {dailyAvgMap[statsSelectedDate] ? (
+                  <div style={{ fontSize: 12, color: "#e2e8f0", marginBottom: 6 }}>
+                    日別アベレージ: <strong style={{ color: "#38bdf8" }}>{dailyAvgMap[statsSelectedDate].avg}</strong>（{dailyAvgMap[statsSelectedDate].games}G）
+                    {selectedDateSessions.map((s) => (
+                      <div key={s.id} style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>
+                        ・{s.venue}: {s.scores.join(" / ")}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 11, color: "#64748b", marginBottom: 6 }}>この日のスコア記録はありません。</div>
+                )}
+
+                {selectedDateAdjustSheets.length === 0 ? (
+                  <div style={{ fontSize: 11, color: "#64748b" }}>この日のアジャストシートはまだありません。</div>
+                ) : (
+                  <div style={{ display: "grid", gap: 8 }}>
+                    {selectedDateAdjustSheets.map((sheet) => {
+                      const activeRows = ADJUST_ROWS.filter((rk) => {
+                        const r = sheet.entries?.[rk];
+                        return r && (r.ballNo || r.pos || r.spat || r.hook || r.pin || r.note);
+                      });
+                      return (
+                        <div key={sheet.id} style={{ background: "#f8fafc", color: "#0f172a", borderRadius: 10, padding: 8, fontSize: 11 }}>
+                          <div style={{ fontWeight: 800, marginBottom: 4 }}>
+                            📐 Game {sheet.gameNo}（SCORE: {sheet.score}） / {sheet.center || "センター未設定"} ・ {sheet.length}ft {sheet.oilVol}mm ({sheet.ratioLeft}:{sheet.ratioRight})
+                          </div>
+                          {Array.isArray(sheet.balls) && sheet.balls.some(Boolean) && (
+                            <div style={{ marginBottom: 4, color: "#334155" }}>
+                              使用球: {sheet.balls.map((b, i) => (b ? `${["①", "②", "③", "④"][i]}${b}` : "")).filter(Boolean).join(" / ")}
+                            </div>
+                          )}
+                          {activeRows.length > 0 ? (
+                            <div style={{ display: "grid", gap: 2, borderTop: "1px solid #cbd5e1", paddingTop: 4 }}>
+                              {activeRows.map((rk) => {
+                                const r = sheet.entries[rk];
+                                return (
+                                  <div key={rk}>
+                                    <strong>{rk}F:</strong> {r.ballNo} 立ち{r.pos || "-"} / スパット{r.spat || "-"} / フック{r.hook || "-"} {r.pin} {r.note}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div style={{ color: "#64748b" }}>フレーム別数値の入力なし</div>
+                          )}
+                          {sheet.note && <div style={{ marginTop: 4, color: "#0369a1" }}>Note: {sheet.note}</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
             <div style={styles.card}>
               <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8 }}>ゲーム一覧</div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, marginBottom: 8, background: "#080f1c", padding: 4, borderRadius: 10 }}>
@@ -1970,7 +2227,10 @@ export default function App() {
                               <BallAvatar imageUrl={b.imageUrl} label={b.weight} size={48} />
                               <div style={{ flex: 1, minWidth: 0 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                  <strong style={{ fontSize: 14 }}>{b.name}</strong>
+                                  <div>
+                                    <strong style={{ fontSize: 14 }}>{b.name}</strong>
+                                    <span style={{ fontSize: 11, color: "#94a3b8", marginLeft: 6 }}>{b.maker}</span>
+                                  </div>
                                   <button
                                     type="button"
                                     onClick={() => setState((prev) => ({ ...prev, balls: prev.balls.filter((x) => x.id !== b.id) }))}
@@ -2585,7 +2845,7 @@ export default function App() {
                     <option key={n} value={String(n)}>{n}</option>
                   ))}
                 </select>
-                <span>mm&nbsp;&nbsp;</span>
+                <span>mm  </span>
                 <select
                   value={draft.ratioLeft}
                   onChange={(e) => updateAdjustDraft({ ratioLeft: e.target.value })}
