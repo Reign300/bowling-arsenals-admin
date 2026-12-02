@@ -67,7 +67,7 @@ async function callSingleModel(apiKey, model, contents) {
     body: JSON.stringify({
       contents,
       generationConfig: {
-        temperature: 0.2,
+        temperature: 0.15,
         responseMimeType: "application/json",
       },
     }),
@@ -139,7 +139,7 @@ async function callOpenAiCompatible(apiKey, prompt, imageBase64 = "", mimeType =
     },
     body: JSON.stringify({
       model: "gpt-4o-mini",
-      temperature: 0.2,
+      temperature: 0.15,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: "Return valid JSON only." },
@@ -186,8 +186,11 @@ export default async function handler(req, res) {
       if (!imageBase64) {
         return res.status(400).json({ ok: false, error: "画像データが空です。" });
       }
-      const prompt =
-        'ボウリングのスコア画面やシートの画像から各ゲームの合計点数を読み取り、次のJSON形式のみで返してください: {"gamesCount": 1, "scores": [200], "venueHint": ""}';
+      const prompt = [
+        "ボウリングのスコア画面やシートの画像から、各ゲームの合計点数と、もし読み取れる場合は各フレーム(1〜10F)の1投目・2投目の残りピン番号(1〜10の配列)も読み取ってください。",
+        "ストライクの場合は standing1: []、スペアの場合は standing2: [] にしてください。ピン図や残ピン表示が画像にない場合は frames は空配列 [] で構いません。",
+        '次のJSON形式のみで返してください: {"gamesCount": 1, "scores": [200], "venueHint": "", "games": [{"total": 200, "frames": [{"frame": 1, "b1": 9, "b2": 1, "standing1": [10], "standing2": []}]}]}',
+      ].join("\n");
 
       if (provider === "chatgpt" && (userApiKey || "").trim().startsWith("sk-")) {
         const { model, parsed } = await callOpenAiCompatible(userApiKey.trim(), prompt, imageBase64, mimeType);
@@ -207,8 +210,8 @@ export default async function handler(req, res) {
     if (mode === "ball_lookup") {
       prompt = [
         `ボウリングボール検索: ${query}`,
-        "該当または関連モデルを最大4件、JSON配列のみで返してください。",
-        '形式: [{"name":"日本語名","enName":"ENGLISH","maker":"MOTIV","distributor":"ABS系","releaseYm":"2026","type":"対称","coverCategory":"ハイブリッド","coverName":"","surface":"箱出し","rg":2.50,"diff":0.045,"coreStrength":7,"backendCut":7,"imageUrl":""}]',
+        "該当または関連モデルを最大4件、15ポンド基準スペックとポンド別RG/Diffも含めてJSON配列のみで返してください。",
+        '形式: [{"name":"日本語名","enName":"ENGLISH","maker":"MOTIV","distributor":"ABS系","releaseYm":"2026","type":"対称","coverCategory":"ハイブリッド","coverName":"","surface":"箱出し","rg":2.50,"diff":0.045,"weightSpecs":{"15P":{"rg":2.48,"diff":0.050},"14P":{"rg":2.51,"diff":0.045}},"coreStrength":7,"backendCut":7,"imageUrl":""}]',
       ].join("\n");
     } else {
       const trimmedExclude = Array.isArray(excludeNames) ? excludeNames.slice(-20).join(", ") : "";

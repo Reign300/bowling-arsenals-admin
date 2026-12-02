@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-const STORAGE_KEY = "bowling_locker_state_v7";
+const STORAGE_KEY = "bowling_locker_state_v8";
 const IDB_NAME = "bowling_locker_idb";
 const IDB_STORE = "kv";
 
@@ -83,6 +83,59 @@ function inferMakerAndDistributor(name = "", enName = "", currentMaker = "") {
   return { maker, distributor };
 }
 
+function getSpecsForWeight(ball, weightStr = "15P") {
+  const w = String(weightStr || "15P").toUpperCase();
+  if (ball?.weightSpecs && ball.weightSpecs[w]) {
+    const ws = ball.weightSpecs[w];
+    return {
+      rg: Number(ws.rg),
+      diff: Number(ws.diff),
+      coreStrength: Number(ws.coreStrength ?? ball.coreStrength ?? 7.0),
+      backendCut: Number(ws.backendCut ?? ball.backendCut ?? 7.0),
+    };
+  }
+  const baseRg = Number(ball?.rg) || 2.5;
+  const baseDiff = Number(ball?.diff) || 0.045;
+  const baseCore = Number(ball?.coreStrength) || 7.0;
+  const baseCut = Number(ball?.backendCut) || 7.0;
+  const isSpare = ball?.type === "スペア" || ball?.isSpare || ball?.coverCategory === "ポリ";
+
+  if (w === "15P") {
+    return { rg: baseRg, diff: baseDiff, coreStrength: baseCore, backendCut: baseCut };
+  }
+  if (w === "16P") {
+    return {
+      rg: Number(Math.max(2.46, baseRg - 0.01).toFixed(2)),
+      diff: Number(Math.max(0.01, baseDiff - 0.003).toFixed(3)),
+      coreStrength: Number(Math.min(10, baseCore + 0.2).toFixed(1)),
+      backendCut: baseCut,
+    };
+  }
+  if (w === "14P") {
+    return {
+      rg: Number((baseRg + (isSpare ? 0.02 : 0.03)).toFixed(2)),
+      diff: Number(Math.max(0.01, baseDiff - (isSpare ? 0.002 : 0.005)).toFixed(3)),
+      coreStrength: Number(Math.max(1.0, baseCore - 0.4).toFixed(1)),
+      backendCut: Number(Math.min(10, baseCut + 0.2).toFixed(1)),
+    };
+  }
+  if (w === "13P") {
+    return {
+      rg: Number((baseRg + 0.08).toFixed(2)),
+      diff: Number(Math.max(0.01, baseDiff - 0.013).toFixed(3)),
+      coreStrength: Number(Math.max(1.0, baseCore - 1.1).toFixed(1)),
+      backendCut: Number(Math.max(1.0, baseCut - 0.3).toFixed(1)),
+    };
+  }
+  // 12P
+  return {
+    rg: Number((baseRg + 0.14).toFixed(2)),
+    diff: Number(Math.max(0.008, baseDiff - 0.021).toFixed(3)),
+    coreStrength: Number(Math.max(1.0, baseCore - 1.8).toFixed(1)),
+    backendCut: Number(Math.max(1.0, baseCut - 0.7).toFixed(1)),
+  };
+}
+
 const DEFAULT_CATALOG = [
   {
     id: "cat_abs_evoke_1",
@@ -93,10 +146,17 @@ const DEFAULT_CATALOG = [
     releaseYm: "2026",
     type: "非対称",
     coverCategory: "パール",
-    coverName: "Propulsion HVP Pearl",
+    coverName: "Propulsion MXV Pearl",
     surface: "4000番",
     rg: 2.48,
     diff: 0.05,
+    weightSpecs: {
+      "16P": { rg: 2.48, diff: 0.045, coreStrength: 8.7, backendCut: 8.6 },
+      "15P": { rg: 2.48, diff: 0.05, coreStrength: 8.6, backendCut: 8.7 },
+      "14P": { rg: 2.51, diff: 0.045, coreStrength: 8.2, backendCut: 8.8 },
+      "13P": { rg: 2.57, diff: 0.035, coreStrength: 7.4, backendCut: 8.3 },
+      "12P": { rg: 2.64, diff: 0.025, coreStrength: 6.6, backendCut: 7.8 },
+    },
     coreStrength: 8.6,
     backendCut: 8.7,
     imageUrl: "",
@@ -114,6 +174,13 @@ const DEFAULT_CATALOG = [
     surface: "3000番",
     rg: 2.49,
     diff: 0.046,
+    weightSpecs: {
+      "16P": { rg: 2.49, diff: 0.044, coreStrength: 7.0, backendCut: 7.4 },
+      "15P": { rg: 2.49, diff: 0.046, coreStrength: 6.8, backendCut: 7.5 },
+      "14P": { rg: 2.52, diff: 0.042, coreStrength: 6.4, backendCut: 7.7 },
+      "13P": { rg: 2.58, diff: 0.034, coreStrength: 5.7, backendCut: 7.2 },
+      "12P": { rg: 2.65, diff: 0.026, coreStrength: 5.0, backendCut: 6.8 },
+    },
     coreStrength: 6.8,
     backendCut: 7.5,
     imageUrl: "",
@@ -131,6 +198,13 @@ const DEFAULT_CATALOG = [
     surface: "4000番",
     rg: 2.48,
     diff: 0.034,
+    weightSpecs: {
+      "16P": { rg: 2.48, diff: 0.032, coreStrength: 6.4, backendCut: 5.7 },
+      "15P": { rg: 2.48, diff: 0.034, coreStrength: 6.2, backendCut: 5.8 },
+      "14P": { rg: 2.51, diff: 0.031, coreStrength: 5.8, backendCut: 6.0 },
+      "13P": { rg: 2.58, diff: 0.025, coreStrength: 5.1, backendCut: 5.5 },
+      "12P": { rg: 2.65, diff: 0.02, coreStrength: 4.5, backendCut: 5.0 },
+    },
     coreStrength: 6.2,
     backendCut: 5.8,
     imageUrl: "",
@@ -148,6 +222,13 @@ const DEFAULT_CATALOG = [
     surface: "5500番LSP",
     rg: 2.48,
     diff: 0.034,
+    weightSpecs: {
+      "16P": { rg: 2.48, diff: 0.032, coreStrength: 5.9, backendCut: 7.8 },
+      "15P": { rg: 2.48, diff: 0.034, coreStrength: 5.7, backendCut: 7.9 },
+      "14P": { rg: 2.51, diff: 0.031, coreStrength: 5.3, backendCut: 8.1 },
+      "13P": { rg: 2.58, diff: 0.025, coreStrength: 4.7, backendCut: 7.6 },
+      "12P": { rg: 2.65, diff: 0.02, coreStrength: 4.1, backendCut: 7.1 },
+    },
     coreStrength: 5.7,
     backendCut: 7.9,
     imageUrl: "",
@@ -165,6 +246,13 @@ const DEFAULT_CATALOG = [
     surface: "1000番",
     rg: 2.57,
     diff: 0.013,
+    weightSpecs: {
+      "16P": { rg: 2.56, diff: 0.013, coreStrength: 3.8, backendCut: 3.3 },
+      "15P": { rg: 2.57, diff: 0.013, coreStrength: 3.6, backendCut: 3.4 },
+      "14P": { rg: 2.6, diff: 0.012, coreStrength: 3.3, backendCut: 3.5 },
+      "13P": { rg: 2.66, diff: 0.01, coreStrength: 2.9, backendCut: 3.2 },
+      "12P": { rg: 2.71, diff: 0.008, coreStrength: 2.5, backendCut: 3.0 },
+    },
     coreStrength: 3.6,
     backendCut: 3.4,
     imageUrl: "",
@@ -381,7 +469,7 @@ const INITIAL_NEWS = [
     date: "2026-12-02",
     title: "ボウリングニュース＆コンディション情報",
     source: "ホーム",
-    summary: "ABS（MOTIV/900GLOBAL）・HI-SP・サンブリッジのボールデータ搭載。成績カレンダーから日付別のアベレージとアジャストシートを確認できます。",
+    summary: "ゲーム別ボール選択、写真からの残ピン自動読取、ポンド別RG/Diff切替に対応しました。",
   },
 ];
 
@@ -403,10 +491,11 @@ function createEmptyGameEntries() {
   return obj;
 }
 
-function createEmptyGameSlot() {
+function createEmptyGameSlot(defaultBallIds = []) {
   return {
     mode: "total",
     totalScore: "",
+    usedBallIds: [...defaultBallIds],
     frames: Array.from({ length: 10 }, () => ({ b1: "", b2: "", b3: "" })),
     pinFrames: Array.from({ length: 10 }, () => ({
       standing1: [],
@@ -475,30 +564,41 @@ function normalizeTabId(tabId) {
   return TABS.some((t) => t.id === tabId) ? tabId : "stats";
 }
 
-function fixBallMakers(balls = []) {
-  return balls.map((b) => {
-    const inferred = inferMakerAndDistributor(b.name, b.enName, b.maker);
-    return {
-      ...b,
-      maker: inferred.maker,
-      distributor: inferred.distributor,
-    };
-  });
-}
-
 function mergeCatalogWithDefaults(savedCatalog = []) {
   const map = new Map();
   DEFAULT_CATALOG.forEach((item) => map.set(item.name, item));
   savedCatalog.forEach((item) => {
     if (!item?.name) return;
+    const baseDef = map.get(item.name) || {};
     const inferred = inferMakerAndDistributor(item.name, item.enName, item.maker);
     map.set(item.name, {
+      ...baseDef,
       ...item,
+      weightSpecs: item.weightSpecs || baseDef.weightSpecs,
       maker: inferred.maker,
       distributor: inferred.distributor,
     });
   });
   return Array.from(map.values());
+}
+
+function fixBallMakersAndSpecs(balls = [], catalog = DEFAULT_CATALOG) {
+  const catMap = new Map(catalog.map((c) => [c.name, c]));
+  return balls.map((b) => {
+    const inferred = inferMakerAndDistributor(b.name, b.enName, b.maker);
+    const catItem = catMap.get(b.name) || b;
+    const wSpecs = getSpecsForWeight({ ...catItem, ...b }, b.weight || "15P");
+    return {
+      ...b,
+      maker: inferred.maker,
+      distributor: inferred.distributor,
+      weightSpecs: b.weightSpecs || catItem.weightSpecs,
+      rg: wSpecs.rg,
+      diff: wSpecs.diff,
+      coreStrength: wSpecs.coreStrength,
+      backendCut: wSpecs.backendCut,
+    };
+  });
 }
 
 function applyDailyResetIfNeeded(stateObj) {
@@ -520,9 +620,13 @@ function applyDailyResetIfNeeded(stateObj) {
 
 function loadInitialState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("bowling_locker_state_v6");
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ||
+      localStorage.getItem("bowling_locker_state_v7") ||
+      localStorage.getItem("bowling_locker_state_v6");
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw);
+    const mergedCatalog = mergeCatalogWithDefaults(Array.isArray(parsed.catalog) ? parsed.catalog : []);
     const merged = {
       ...DEFAULT_STATE,
       ...parsed,
@@ -537,8 +641,8 @@ function loadInitialState() {
           ...((parsed.dailyAdjustDraft && parsed.dailyAdjustDraft.entries) || {}),
         },
       },
-      balls: fixBallMakers(Array.isArray(parsed.balls) ? parsed.balls : []),
-      catalog: mergeCatalogWithDefaults(Array.isArray(parsed.catalog) ? parsed.catalog : []),
+      catalog: mergedCatalog,
+      balls: fixBallMakersAndSpecs(Array.isArray(parsed.balls) ? parsed.balls : [], mergedCatalog),
       drillSheet: { ...DEFAULT_STATE.drillSheet, ...(parsed.drillSheet || {}) },
     };
     return applyDailyResetIfNeeded(merged);
@@ -592,7 +696,7 @@ function loadFromIndexedDb(onLoaded) {
   }
 }
 
-function compressImageDataUrl(file, maxSize = 900, quality = 0.7) {
+function compressImageDataUrl(file, maxSize = 1000, quality = 0.75) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -867,6 +971,16 @@ const styles = {
     fontSize: 12,
     cursor: "pointer",
   }),
+  dangerBtnSmall: {
+    padding: "4px 9px",
+    borderRadius: 8,
+    border: "1px solid #7f1d1d",
+    background: "rgba(127, 29, 29, 0.28)",
+    color: "#fca5a5",
+    fontWeight: 700,
+    fontSize: 11,
+    cursor: "pointer",
+  },
   primaryGlowBtn: {
     width: "100%",
     padding: "12px 14px",
@@ -946,6 +1060,7 @@ export default function App() {
   const [statsScope, setStatsScope] = useState("all");
   const [showTargetPicker, setShowTargetPicker] = useState(false);
   const [showRecordForm, setShowRecordForm] = useState(false);
+  const [editingSessionId, setEditingSessionId] = useState(null);
   const [listMode, setListMode] = useState("folder");
   const [recType, setRecType] = useState("practice");
   const [recDate, setRecDate] = useState(getTodayStr());
@@ -953,10 +1068,8 @@ export default function App() {
   const [gamesList, setGamesList] = useState([createEmptyGameSlot()]);
   const [activeGameIdx, setActiveGameIdx] = useState(0);
   const [pinThrowStep, setPinThrowStep] = useState(1);
-  const [selectedBallIds, setSelectedBallIds] = useState([]);
   const [recMemo, setRecMemo] = useState("");
 
-  // 成績カレンダー用ステート
   const [statsCalYear, setStatsCalYear] = useState(() => Number(getTodayStr().slice(0, 4)));
   const [statsCalMonth, setStatsCalMonth] = useState(() => Number(getTodayStr().slice(5, 7)));
   const [statsSelectedDate, setStatsSelectedDate] = useState(getTodayStr());
@@ -994,11 +1107,12 @@ export default function App() {
     loadFromIndexedDb((idbState) => {
       setState((prev) => {
         if (prev.balls.length === 0 && prev.sessions.length === 0 && (idbState.balls?.length || idbState.sessions?.length)) {
+          const cat = mergeCatalogWithDefaults(idbState.catalog || []);
           return {
             ...DEFAULT_STATE,
             ...idbState,
-            balls: fixBallMakers(idbState.balls || []),
-            catalog: mergeCatalogWithDefaults(idbState.catalog || []),
+            catalog: cat,
+            balls: fixBallMakersAndSpecs(idbState.balls || [], cat),
             activeTab: normalizeTabId(idbState.activeTab),
           };
         }
@@ -1041,6 +1155,7 @@ export default function App() {
         scores: [scoreNum],
         totalGames: 1,
         usedBallIds: [],
+        gameBallIds: [[]],
         memo: `アジャストシート Game ${gameNumber} 自動連携`,
       };
       const nextSessions =
@@ -1118,6 +1233,22 @@ export default function App() {
     setAiMessage(`Game ${curG} を保存し、成績とカレンダーへ反映しました。`);
   };
 
+  const deleteAdjustSheet = (sheet) => {
+    if (sheet.isDraft) {
+      updateAdjustDraft({
+        center: "",
+        entries: createEmptyGameEntries(),
+        note: "",
+      });
+    } else {
+      setState((prev) => ({
+        ...prev,
+        adjustSheets: prev.adjustSheets.filter((a) => a.id !== sheet.id),
+      }));
+    }
+    setAiMessage("アジャストシートを削除しました。");
+  };
+
   const scopedStats = useMemo(() => {
     const filtered =
       statsScope === "all"
@@ -1133,7 +1264,6 @@ export default function App() {
     return { filtered, allScores, totalGames, avg, high, diffToTarget };
   }, [state.sessions, statsScope, state.targetAverage]);
 
-  // 日別アベレージ集計（成績カレンダー用）
   const dailyAvgMap = useMemo(() => {
     const map = {};
     scopedStats.filtered.forEach((ses) => {
@@ -1163,7 +1293,6 @@ export default function App() {
     return cells;
   }, [statsCalYear, statsCalMonth]);
 
-  // タップした日のアジャストシート一覧（保存済み＋当日編集中のシートも含む）
   const selectedDateAdjustSheets = useMemo(() => {
     const saved = state.adjustSheets.filter((a) => a.date === statsSelectedDate);
     if (draft.date === statsSelectedDate) {
@@ -1191,15 +1320,15 @@ export default function App() {
     });
     state.sessions.forEach((ses) => {
       const validScores = (ses.scores || []).map(Number).filter((n) => !Number.isNaN(n) && n > 0);
-      const sesAvg = validScores.length
-        ? validScores.reduce((a, b) => a + b, 0) / validScores.length
-        : null;
-      (ses.usedBallIds || []).forEach((bId) => {
-        if (!map[bId]) map[bId] = { games: 0, scoreSum: 0, scoredGames: 0 };
-        if (sesAvg !== null && validScores.length) {
-          map[bId].scoreSum += sesAvg * validScores.length;
-          map[bId].scoredGames += validScores.length;
-        }
+      validScores.forEach((sc, idx) => {
+        const gBalls = Array.isArray(ses.gameBallIds?.[idx])
+          ? ses.gameBallIds[idx]
+          : ses.usedBallIds || [];
+        gBalls.forEach((bId) => {
+          if (!map[bId]) map[bId] = { games: 0, scoreSum: 0, scoredGames: 0 };
+          map[bId].scoreSum += sc;
+          map[bId].scoredGames += 1;
+        });
       });
     });
     return map;
@@ -1209,9 +1338,9 @@ export default function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     setAiBusy(true);
-    setAiMessage("画像を圧縮して解析中...");
+    setAiMessage("画像を圧縮してスコア・残ピンを解析中...");
     try {
-      const { base64, mimeType } = await compressImageDataUrl(file, 900, 0.7);
+      const { base64, mimeType } = await compressImageDataUrl(file, 1000, 0.75);
       const res = await fetch("/api/parse-ball", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1237,16 +1366,55 @@ export default function App() {
       }
 
       const d = json.data || {};
-      if (Array.isArray(d.scores) && d.scores.length > 0) {
+      const parsedGames = Array.isArray(d.games) && d.games.length > 0 ? d.games : null;
+      const fallbackScores = Array.isArray(d.scores) ? d.scores : [];
+
+      if (parsedGames) {
+        const nextSlots = parsedGames.map((pg, idx) => {
+          const slot = createEmptyGameSlot();
+          const sc = Number(pg.total ?? fallbackScores[idx]) || 0;
+          slot.totalScore = sc > 0 ? String(sc) : "";
+          const hasFrames = Array.isArray(pg.frames) && pg.frames.length > 0;
+          if (hasFrames) {
+            pg.frames.forEach((fr) => {
+              const fIdx = Number(fr.frame) - 1;
+              if (fIdx >= 0 && fIdx < 10) {
+                const s1 = Array.isArray(fr.standing1) ? fr.standing1.map(Number).filter((n) => n >= 1 && n <= 10) : [];
+                const s2 = Array.isArray(fr.standing2) ? fr.standing2.map(Number).filter((n) => n >= 1 && n <= 10) : [];
+                const b1 = fr.b1 !== undefined ? Number(fr.b1) : 10 - s1.length;
+                const b2 = fr.b2 !== undefined ? Number(fr.b2) : Math.max(0, s1.length - s2.length);
+                slot.frames[fIdx] = {
+                  b1: String(b1),
+                  b2: b1 === 10 && fIdx < 9 ? "" : String(b2),
+                  b3: "",
+                };
+                slot.pinFrames[fIdx] = {
+                  standing1: s1,
+                  standing2: s2,
+                  isStrike: s1.length === 0,
+                  isSpare: s1.length > 0 && s2.length === 0,
+                };
+              }
+            });
+            // 合計点が画像から取れていれば total モードにしつつ、各フレーム・残ピンタブにも反映済み
+            slot.mode = sc > 0 ? "total" : "pins";
+          }
+          return slot;
+        });
+        setGamesList(nextSlots);
+        setActiveGameIdx(0);
+        const scoreSummary = nextSlots.map((g) => g.totalScore || calcGameScore(g)).join(" / ");
+        setAiMessage(`読取完了（${json.model}）：${scoreSummary}（残ピン・フレームも反映済み）`);
+      } else if (fallbackScores.length > 0) {
         setGamesList(
-          d.scores.map((sc) => ({
+          fallbackScores.map((sc) => ({
             ...createEmptyGameSlot(),
             mode: "total",
             totalScore: String(sc),
           }))
         );
         setActiveGameIdx(0);
-        setAiMessage(`読取完了（${json.model}）：${d.scores.join(" / ")}`);
+        setAiMessage(`読取完了（${json.model}）：${fallbackScores.join(" / ")}`);
       } else {
         setAiMessage("数字を読み取れませんでした。直接スコアを入力してください。");
       }
@@ -1261,6 +1429,14 @@ export default function App() {
 
   const updateActiveGame = (updater) => {
     setGamesList((prev) => prev.map((g, idx) => (idx === activeGameIdx ? updater(g) : g)));
+  };
+
+  const toggleBallForActiveGame = (ballId) => {
+    updateActiveGame((g) => {
+      const cur = Array.isArray(g.usedBallIds) ? g.usedBallIds : [];
+      const next = cur.includes(ballId) ? cur.filter((id) => id !== ballId) : [...cur, ballId];
+      return { ...g, usedBallIds: next };
+    });
   };
 
   const toggleStandingPin = (frameIdx, pinNum) => {
@@ -1294,39 +1470,130 @@ export default function App() {
     });
   };
 
+  const startEditSession = (ses) => {
+    setEditingSessionId(ses.id);
+    setRecType(ses.type || "practice");
+    setRecDate(ses.date || getTodayStr());
+    setRecVenue(ses.venue === "センター未設定" ? "" : ses.venue || "");
+    setRecMemo(ses.memo || "");
+    const slots = (ses.scores || [200]).map((sc, idx) => {
+      const savedSlot = ses.rawGames?.[idx];
+      if (savedSlot) return savedSlot;
+      const gBalls = Array.isArray(ses.gameBallIds?.[idx])
+        ? ses.gameBallIds[idx]
+        : ses.usedBallIds || [];
+      return {
+        ...createEmptyGameSlot(gBalls),
+        mode: "total",
+        totalScore: String(sc),
+      };
+    });
+    setGamesList(slots.length ? slots : [createEmptyGameSlot()]);
+    setActiveGameIdx(0);
+    setShowRecordForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const deleteSession = (sesId) => {
+    setState((prev) => {
+      const target = prev.sessions.find((s) => s.id === sesId);
+      if (!target) return prev;
+      const ballDecMap = {};
+      (target.scores || []).forEach((_, idx) => {
+        const gBalls = Array.isArray(target.gameBallIds?.[idx])
+          ? target.gameBallIds[idx]
+          : target.usedBallIds || [];
+        gBalls.forEach((bId) => {
+          ballDecMap[bId] = (ballDecMap[bId] || 0) + 1;
+        });
+      });
+      return {
+        ...prev,
+        sessions: prev.sessions.filter((s) => s.id !== sesId),
+        balls: prev.balls.map((b) => {
+          const dec = ballDecMap[b.id] || 0;
+          if (!dec) return b;
+          return {
+            ...b,
+            gamesSinceMaint: Math.max(0, Number(b.gamesSinceMaint || 0) - dec),
+            totalGames: Math.max(0, Number(b.totalGames || 0) - dec),
+          };
+        }),
+      };
+    });
+    setAiMessage("ゲーム記録を削除しました。");
+  };
+
   const handleSaveSession = (e) => {
     e.preventDefault();
-    const computedScores = gamesList.map((g) => calcGameScore(g)).filter((n) => n > 0 && n <= 300);
-    if (!computedScores.length) return;
-    const gameCount = computedScores.length;
-    const usedIds = [...selectedBallIds];
+    const validSlots = gamesList
+      .map((g) => ({ slot: g, score: calcGameScore(g) }))
+      .filter((x) => x.score > 0 && x.score <= 300);
 
-    const newSession = {
-      id: `ses_${Date.now()}`,
-      date: recDate,
-      type: recType,
-      venue: recVenue.trim() || "センター未設定",
-      scores: computedScores,
-      totalGames: gameCount,
-      usedBallIds: usedIds,
-      memo: recMemo.trim(),
-    };
+    if (!validSlots.length) return;
+    const computedScores = validSlots.map((x) => x.score);
+    const gameBallIds = validSlots.map((x) => [...(x.slot.usedBallIds || [])]);
+    const unionBallIds = Array.from(new Set(gameBallIds.flat()));
 
-    setState((prev) => ({
-      ...prev,
-      sessions: [newSession, ...prev.sessions],
-      balls: prev.balls.map((b) =>
-        usedIds.includes(b.id)
-          ? {
-              ...b,
-              gamesSinceMaint: Number(b.gamesSinceMaint || 0) + gameCount,
-              totalGames: Number(b.totalGames || 0) + gameCount,
-            }
-          : b
-      ),
-    }));
+    const newBallAddMap = {};
+    gameBallIds.forEach((ids) => {
+      ids.forEach((bId) => {
+        newBallAddMap[bId] = (newBallAddMap[bId] || 0) + 1;
+      });
+    });
+
+    setState((prev) => {
+      const oldSession = editingSessionId
+        ? prev.sessions.find((s) => s.id === editingSessionId)
+        : null;
+      const oldBallSubMap = {};
+      if (oldSession) {
+        (oldSession.scores || []).forEach((_, idx) => {
+          const oldIds = Array.isArray(oldSession.gameBallIds?.[idx])
+            ? oldSession.gameBallIds[idx]
+            : oldSession.usedBallIds || [];
+          oldIds.forEach((bId) => {
+            oldBallSubMap[bId] = (oldBallSubMap[bId] || 0) + 1;
+          });
+        });
+      }
+
+      const sessionObj = {
+        id: editingSessionId || `ses_${Date.now()}`,
+        date: recDate,
+        type: recType,
+        venue: recVenue.trim() || "センター未設定",
+        scores: computedScores,
+        totalGames: computedScores.length,
+        usedBallIds: unionBallIds,
+        gameBallIds,
+        rawGames: validSlots.map((x) => x.slot),
+        memo: recMemo.trim(),
+      };
+
+      const nextSessions = editingSessionId
+        ? prev.sessions.map((s) => (s.id === editingSessionId ? sessionObj : s))
+        : [sessionObj, ...prev.sessions];
+
+      const nextBalls = prev.balls.map((b) => {
+        const delta = (newBallAddMap[b.id] || 0) - (oldBallSubMap[b.id] || 0);
+        if (!delta) return b;
+        return {
+          ...b,
+          gamesSinceMaint: Math.max(0, Number(b.gamesSinceMaint || 0) + delta),
+          totalGames: Math.max(0, Number(b.totalGames || 0) + delta),
+        };
+      });
+
+      return {
+        ...prev,
+        sessions: nextSessions,
+        balls: nextBalls,
+      };
+    });
 
     setStatsSelectedDate(recDate);
+    setEditingSessionId(null);
     setGamesList([createEmptyGameSlot()]);
     setActiveGameIdx(0);
     setRecMemo("");
@@ -1358,6 +1625,25 @@ export default function App() {
         },
         ...prev.maintLogs,
       ],
+    }));
+  };
+
+  const handleChangeRegisteredBallWeight = (ballId, newWeight) => {
+    setState((prev) => ({
+      ...prev,
+      balls: prev.balls.map((b) => {
+        if (b.id !== ballId) return b;
+        const catItem = prev.catalog.find((c) => c.name === b.name) || b;
+        const wSpecs = getSpecsForWeight({ ...catItem, ...b, rg: catItem.rg, diff: catItem.diff }, newWeight);
+        return {
+          ...b,
+          weight: newWeight,
+          rg: wSpecs.rg,
+          diff: wSpecs.diff,
+          coreStrength: wSpecs.coreStrength,
+          backendCut: wSpecs.backendCut,
+        };
+      }),
     }));
   };
 
@@ -1444,6 +1730,7 @@ export default function App() {
           surface: b.surface || "箱出し",
           rg: Number(b.rg) || 2.5,
           diff: Number(b.diff) || 0.045,
+          weightSpecs: b.weightSpecs || undefined,
           coreStrength: Number(b.coreStrength) || 7.0,
           backendCut: Number(b.backendCut) || 7.0,
           imageUrl: b.imageUrl || "",
@@ -1515,7 +1802,7 @@ export default function App() {
 
   const copyPromptForExternalAi = async () => {
     const promptText =
-      "ボウリングボール「〇〇」のメーカー、コア種別（対称/非対称/スペア）、カバー種別（ソリッド/ハイブリッド/パール/ウレタン/ポリ）、RG、Diffを日本語で教えてください。";
+      "ボウリングボール「〇〇」のメーカー、コア種別（対称/非対称/スペア）、カバー種別（ソリッド/ハイブリッド/パール/ウレタン/ポリ）、15Pと14PのRG・Diffを日本語で教えてください。";
     try {
       await navigator.clipboard.writeText(promptText);
       setAiMessage("プロンプトをコピーしました。");
@@ -1527,6 +1814,7 @@ export default function App() {
   const confirmAddBallToArsenal = () => {
     if (!pickingBall) return;
     const inferred = inferMakerAndDistributor(pickingBall.name, pickingBall.enName, pickingBall.maker);
+    const wSpecs = getSpecsForWeight(pickingBall, pickWeight);
     setState((prev) => ({
       ...prev,
       balls: [
@@ -1543,15 +1831,16 @@ export default function App() {
           coverCategory: pickingBall.coverCategory || "ハイブリッド",
           coverName: pickingBall.coverName || "",
           surface: pickSurface.trim() || pickingBall.surface || "箱出し",
-          rg: pickingBall.rg ?? 2.5,
-          diff: pickingBall.diff ?? 0.045,
+          rg: wSpecs.rg,
+          diff: wSpecs.diff,
+          weightSpecs: pickingBall.weightSpecs || undefined,
           isSpare: pickingBall.type === "スペア" || pickingBall.coverCategory === "ポリ",
           isSub: pickIsSub,
           gamesSinceMaint: 0,
           totalGames: 0,
           lastMaintType: "新規登録",
-          coreStrength: pickingBall.coreStrength ?? 7.0,
-          backendCut: pickingBall.backendCut ?? 7.0,
+          coreStrength: wSpecs.coreStrength,
+          backendCut: wSpecs.backendCut,
           imageUrl: pickingBall.imageUrl || "",
         },
       ],
@@ -1578,7 +1867,7 @@ export default function App() {
   const sortedBalls = useMemo(() => {
     const list = [...state.balls];
     if (laneSortPreset === "long") return list.sort((a, b) => Number(b.coreStrength || 0) - Number(a.coreStrength || 0));
-    if (laneSortPreset === "short") return list.sort((a, b) => Number(a.coreStrength || 0) - Number(a.coreStrength || 0));
+    if (laneSortPreset === "short") return list.sort((a, b) => Number(a.coreStrength || 0) - Number(b.coreStrength || 0));
     if (laneSortPreset === "medium") {
       return list.sort(
         (a, b) =>
@@ -1624,11 +1913,12 @@ export default function App() {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
+      const cat = mergeCatalogWithDefaults(parsed.catalog || []);
       const next = applyDailyResetIfNeeded({
         ...DEFAULT_STATE,
         ...parsed,
-        balls: fixBallMakers(parsed.balls || []),
-        catalog: mergeCatalogWithDefaults(parsed.catalog || []),
+        catalog: cat,
+        balls: fixBallMakersAndSpecs(parsed.balls || [], cat),
         activeTab: normalizeTabId(parsed.activeTab),
       });
       setState(next);
@@ -1643,6 +1933,8 @@ export default function App() {
   const currentTabTitle = TABS.find((t) => t.id === state.activeTab)?.label || "成績";
   const currentGame = gamesList[activeGameIdx] || createEmptyGameSlot();
   const currentGameScore = calcGameScore(currentGame);
+  const activeBallIdsForGame = Array.isArray(currentGame.usedBallIds) ? currentGame.usedBallIds : [];
+  const previewPickedSpecs = pickingBall ? getSpecsForWeight(pickingBall, pickWeight) : null;
 
   return (
     <div style={styles.appShell}>
@@ -1723,12 +2015,21 @@ export default function App() {
 
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <strong style={{ fontSize: 15 }}>スコア記録</strong>
+                <strong style={{ fontSize: 15 }}>
+                  {editingSessionId ? "スコア記録を再編集中" : "スコア記録"}
+                </strong>
                 <span style={{ fontSize: 12, color: "#94a3b8" }}>HIGH: {scopedStats.high ?? "-"}</span>
               </div>
 
               {!showRecordForm ? (
-                <button type="button" onClick={() => setShowRecordForm(true)} style={styles.primaryGlowBtn}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingSessionId(null);
+                    setShowRecordForm(true);
+                  }}
+                  style={styles.primaryGlowBtn}
+                >
                   ゲームを記録する
                 </button>
               ) : (
@@ -1769,9 +2070,9 @@ export default function App() {
                   <div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
                       <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                        {gamesList.map((_, idx) => (
+                        {gamesList.map((gItem, idx) => (
                           <button key={idx} type="button" onClick={() => setActiveGameIdx(idx)} style={styles.pillBtn(activeGameIdx === idx)}>
-                            {idx + 1}G ({calcGameScore(gamesList[idx])})
+                            {idx + 1}G ({calcGameScore(gItem)})
                           </button>
                         ))}
                       </div>
@@ -1779,7 +2080,8 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => {
-                            setGamesList((prev) => [...prev, createEmptyGameSlot()]);
+                            const prevBalls = currentGame.usedBallIds || [];
+                            setGamesList((prev) => [...prev, createEmptyGameSlot(prevBalls)]);
                             setActiveGameIdx(gamesList.length);
                           }}
                           style={styles.pillBtn(true)}
@@ -1863,7 +2165,7 @@ export default function App() {
                       <div style={styles.innerBox}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
                           <span style={{ fontSize: 12, color: "#cbd5e1", fontWeight: 700 }}>
-                            残ピンをタップ（算出: {currentGameScore}点）
+                            {activeGameIdx + 1}G目 残ピン（算出: {currentGameScore}点）
                           </span>
                           <div style={{ display: "flex", gap: 4 }}>
                             <button type="button" onClick={() => setPinThrowStep(1)} style={styles.pillBtn(pinThrowStep === 1)}>
@@ -1915,20 +2217,16 @@ export default function App() {
 
                   <div>
                     <div style={{ fontSize: 12, color: "#cbd5e1", fontWeight: 700, marginBottom: 6 }}>
-                      使ったボールを選択（累計Gへ加算）
+                      {activeGameIdx + 1}G目で使ったボールを選択（累計Gへ加算）
                     </div>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       {state.balls.map((ball) => {
-                        const active = selectedBallIds.includes(ball.id);
+                        const active = activeBallIdsForGame.includes(ball.id);
                         return (
                           <button
                             key={ball.id}
                             type="button"
-                            onClick={() =>
-                              setSelectedBallIds((prev) =>
-                                prev.includes(ball.id) ? prev.filter((id) => id !== ball.id) : [...prev, ball.id]
-                              )
-                            }
+                            onClick={() => toggleBallForActiveGame(ball.id)}
                             style={{
                               display: "inline-flex",
                               alignItems: "center",
@@ -1958,21 +2256,28 @@ export default function App() {
                   />
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
-                    <button type="button" onClick={() => setShowRecordForm(false)} style={{ ...styles.pillBtn(false), borderRadius: 12 }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowRecordForm(false);
+                        setEditingSessionId(null);
+                      }}
+                      style={{ ...styles.pillBtn(false), borderRadius: 12 }}
+                    >
                       閉じる
                     </button>
                     <button type="submit" style={styles.primaryGlowBtn}>
-                      保存する ✓
+                      {editingSessionId ? "変更を保存する ✓" : "保存する ✓"}
                     </button>
                   </div>
                 </form>
               )}
             </div>
 
-            {/* 成績カレンダー＆日別アジャストシート閲覧 */}
+            {/* 成績カレンダー＆タップ日のゲーム記録（再編集・削除）＋アジャストシート（削除可） */}
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-                <strong style={{ fontSize: 15 }}>📅 成績カレンダー（タップでアジャストシート確認）</strong>
+                <strong style={{ fontSize: 15 }}>📅 成績カレンダー</strong>
                 <div style={{ display: "flex", gap: 6 }}>
                   <select
                     value={statsCalYear}
@@ -2042,10 +2347,74 @@ export default function App() {
                 })}
               </div>
 
+              {/* ① タップした日付のゲーム記録一覧（再編集・削除ボタン付き） */}
               <div style={{ ...styles.innerBox, marginTop: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                  <strong style={{ fontSize: 13, color: "#38bdf8" }}>
+                    🎳 {statsSelectedDate} のゲーム記録
+                    {dailyAvgMap[statsSelectedDate] ? `（AVG ${dailyAvgMap[statsSelectedDate].avg}）` : ""}
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingSessionId(null);
+                      setRecDate(statsSelectedDate);
+                      setGamesList([createEmptyGameSlot()]);
+                      setActiveGameIdx(0);
+                      setShowRecordForm(true);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    style={{ ...styles.pillBtn(true), padding: "3px 8px", fontSize: 11 }}
+                  >
+                    + この日に追加
+                  </button>
+                </div>
+
+                {selectedDateSessions.length === 0 ? (
+                  <div style={{ fontSize: 11, color: "#64748b" }}>この日のスコア記録はありません。</div>
+                ) : (
+                  <div style={{ display: "grid", gap: 6 }}>
+                    {selectedDateSessions.map((ses) => {
+                      const sAvg = (ses.scores.reduce((a, b) => a + b, 0) / ses.scores.length).toFixed(1);
+                      return (
+                        <div key={ses.id} style={{ background: "#060b14", border: "1px solid #1e2d4a", borderRadius: 10, padding: 8 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                            <div style={{ fontSize: 12, fontWeight: 700 }}>
+                              [{ses.type === "tournament" ? "競技会" : "練習"}] {ses.venue} ・ {ses.scores.length}G ・ AVG {sAvg}
+                            </div>
+                            <div style={{ display: "flex", gap: 4 }}>
+                              <button
+                                type="button"
+                                onClick={() => startEditSession(ses)}
+                                style={{ ...styles.pillBtn(true), padding: "4px 9px", fontSize: 11 }}
+                              >
+                                再編集
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteSession(ses.id)}
+                                style={styles.dangerBtnSmall}
+                              >
+                                削除
+                              </button>
+                            </div>
+                          </div>
+                          <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>
+                            スコア: {ses.scores.join(" / ")}
+                          </div>
+                          {ses.memo && <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>メモ: {ses.memo}</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* ② 下部に配置したアジャストシート閲覧・編集・削除セクション */}
+              <div style={{ ...styles.innerBox, marginTop: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
                   <strong style={{ fontSize: 13, color: "#38bdf8" }}>
-                    {statsSelectedDate} の記録・アジャストシート
+                    📐 {statsSelectedDate} のアジャストシート
                   </strong>
                   <button
                     type="button"
@@ -2055,25 +2424,12 @@ export default function App() {
                     }}
                     style={{ ...styles.pillBtn(true), padding: "4px 9px", fontSize: 11 }}
                   >
-                    この日のシートを編集 ↗
+                    シートを編集 ↗
                   </button>
                 </div>
 
-                {dailyAvgMap[statsSelectedDate] ? (
-                  <div style={{ fontSize: 12, color: "#e2e8f0", marginBottom: 6 }}>
-                    日別アベレージ: <strong style={{ color: "#38bdf8" }}>{dailyAvgMap[statsSelectedDate].avg}</strong>（{dailyAvgMap[statsSelectedDate].games}G）
-                    {selectedDateSessions.map((s) => (
-                      <div key={s.id} style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>
-                        ・{s.venue}: {s.scores.join(" / ")}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div style={{ fontSize: 11, color: "#64748b", marginBottom: 6 }}>この日のスコア記録はありません。</div>
-                )}
-
                 {selectedDateAdjustSheets.length === 0 ? (
-                  <div style={{ fontSize: 11, color: "#64748b" }}>この日のアジャストシートはまだありません。</div>
+                  <div style={{ fontSize: 11, color: "#64748b" }}>この日のアジャストシートはありません。</div>
                 ) : (
                   <div style={{ display: "grid", gap: 8 }}>
                     {selectedDateAdjustSheets.map((sheet) => {
@@ -2083,8 +2439,27 @@ export default function App() {
                       });
                       return (
                         <div key={sheet.id} style={{ background: "#f8fafc", color: "#0f172a", borderRadius: 10, padding: 8, fontSize: 11 }}>
-                          <div style={{ fontWeight: 800, marginBottom: 4 }}>
-                            📐 Game {sheet.gameNo}（SCORE: {sheet.score}） / {sheet.center || "センター未設定"} ・ {sheet.length}ft {sheet.oilVol}mm ({sheet.ratioLeft}:{sheet.ratioRight})
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                            <div style={{ fontWeight: 800 }}>
+                              Game {sheet.gameNo}（SCORE: {sheet.score}） / {sheet.center || "センター未設定"} ・ {sheet.length}ft {sheet.oilVol}mm ({sheet.ratioLeft}:{sheet.ratioRight})
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => deleteAdjustSheet(sheet)}
+                              style={{
+                                padding: "3px 8px",
+                                borderRadius: 6,
+                                border: "1px solid #dc2626",
+                                background: "#fee2e2",
+                                color: "#b91c1c",
+                                fontWeight: 700,
+                                fontSize: 10,
+                                cursor: "pointer",
+                                flexShrink: 0,
+                              }}
+                            >
+                              削除
+                            </button>
                           </div>
                           {Array.isArray(sheet.balls) && sheet.balls.some(Boolean) && (
                             <div style={{ marginBottom: 4, color: "#334155" }}>
@@ -2132,8 +2507,18 @@ export default function App() {
                     const sAvg = (ses.scores.reduce((a, b) => a + b, 0) / ses.scores.length).toFixed(1);
                     return (
                       <div key={ses.id} style={styles.innerBox}>
-                        <div style={{ fontSize: 13, fontWeight: 700 }}>
-                          📁 [{ses.type === "tournament" ? "競技会" : "練習"}] {ses.date} {ses.venue} ・ {ses.scores.length}G ・ AVG {sAvg}
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                          <div style={{ fontSize: 13, fontWeight: 700 }}>
+                            📁 [{ses.type === "tournament" ? "競技会" : "練習"}] {ses.date} {ses.venue} ・ {ses.scores.length}G ・ AVG {sAvg}
+                          </div>
+                          <div style={{ display: "flex", gap: 4 }}>
+                            <button type="button" onClick={() => startEditSession(ses)} style={{ ...styles.pillBtn(true), padding: "3px 8px", fontSize: 11 }}>
+                              再編集
+                            </button>
+                            <button type="button" onClick={() => deleteSession(ses.id)} style={styles.dangerBtnSmall}>
+                              削除
+                            </button>
+                          </div>
                         </div>
                         <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4 }}>スコア: {ses.scores.join(" / ")}</div>
                       </div>
@@ -2226,19 +2611,35 @@ export default function App() {
                             <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
                               <BallAvatar imageUrl={b.imageUrl} label={b.weight} size={48} />
                               <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
                                   <div>
                                     <strong style={{ fontSize: 14 }}>{b.name}</strong>
                                     <span style={{ fontSize: 11, color: "#94a3b8", marginLeft: 6 }}>{b.maker}</span>
                                   </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => setState((prev) => ({ ...prev, balls: prev.balls.filter((x) => x.id !== b.id) }))}
-                                    style={{ background: "transparent", border: "none", color: "#64748b", fontSize: 11, cursor: "pointer" }}
-                                  >
-                                    削除
-                                  </button>
+                                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                    <select
+                                      value={b.weight || "15P"}
+                                      onChange={(e) => handleChangeRegisteredBallWeight(b.id, e.target.value)}
+                                      style={{ ...styles.input, width: "auto", padding: "2px 6px", fontSize: 11 }}
+                                    >
+                                      {["12P", "13P", "14P", "15P", "16P"].map((w) => (
+                                        <option key={w} value={w}>{w}</option>
+                                      ))}
+                                    </select>
+                                    <button
+                                      type="button"
+                                      onClick={() => setState((prev) => ({ ...prev, balls: prev.balls.filter((x) => x.id !== b.id) }))}
+                                      style={{ background: "transparent", border: "none", color: "#64748b", fontSize: 11, cursor: "pointer" }}
+                                    >
+                                      削除
+                                    </button>
+                                  </div>
                                 </div>
+
+                                <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>
+                                  {b.weight}スペック: RG {b.rg} / Diff {b.diff} / {b.surface}
+                                </div>
+
                                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 4 }}>
                                   <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 5, background: badge.bg, color: badge.text, border: `1px solid ${badge.border}` }}>
                                     {b.coverCategory}
@@ -2279,7 +2680,7 @@ export default function App() {
                 </div>
 
                 <div style={styles.card}>
-                  <strong style={{ fontSize: 15 }}>強さの地図（2D分析）</strong>
+                  <strong style={{ fontSize: 15 }}>強さの地図（2D分析・ポンド反映）</strong>
                   <div
                     style={{
                       position: "relative",
@@ -2314,7 +2715,7 @@ export default function App() {
                             whiteSpace: "nowrap",
                           }}
                         >
-                          {b.name}
+                          {b.name} ({b.weight})
                         </div>
                       );
                     })}
@@ -3137,7 +3538,9 @@ export default function App() {
                   <BallAvatar imageUrl={pickingBall.imageUrl} label={pickingBall.maker.slice(0, 3)} size={48} />
                   <div>
                     <div style={{ fontWeight: 800, fontSize: 15 }}>{pickingBall.name}</div>
-                    <div style={{ fontSize: 12, color: "#94a3b8" }}>{pickingBall.maker} ・ RG {pickingBall.rg} ・ Diff {pickingBall.diff}</div>
+                    <div style={{ fontSize: 12, color: "#38bdf8", fontWeight: 700 }}>
+                      {pickingBall.maker} ・ {pickWeight}時: RG {previewPickedSpecs?.rg} / Diff {previewPickedSpecs?.diff}
+                    </div>
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -3217,7 +3620,7 @@ export default function App() {
                       </div>
                       <div style={{ fontSize: 13, fontWeight: 800, marginTop: 6 }}>{item.name}</div>
                       <div style={{ fontSize: 11, color: "#94a3b8" }}>{item.maker} ・ {item.coverCategory}</div>
-                      <div style={{ fontSize: 11, color: "#cbd5e1" }}>RG {item.rg} / Diff {item.diff}</div>
+                      <div style={{ fontSize: 11, color: "#cbd5e1" }}>15P: RG {item.rg} / Diff {item.diff}</div>
                     </div>
                   ))}
                 </div>
