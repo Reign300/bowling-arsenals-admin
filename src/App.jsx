@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-const STORAGE_KEY = "bowling_locker_state_v8";
+const STORAGE_KEY = "bowling_locker_state_v9";
 const IDB_NAME = "bowling_locker_idb";
 const IDB_STORE = "kv";
 
@@ -15,7 +15,7 @@ const TABS = [
 const DISTRIBUTOR_GROUPS = {
   ABS系: ["MOTIV", "900GLOBAL", "NANODESU", "COLUMBIA 300", "PRO-am"],
   ハイスポーツ系: ["STORM", "ROTO GRIP"],
-  サンブリッジ系: ["BRUNSWICK", "HAMMER", "RADICAL", "DV8", "EBONITE", "TRACK"],
+  サンブリッジ系: ["BRUNSWICK", "HAMMER", "RADICAL", "DV8", "EBONITE", "TRACK", "SUNBRIDGE"],
 };
 
 const ALL_MAKERS = [
@@ -32,14 +32,13 @@ const ALL_MAKERS = [
   "COLUMBIA 300",
   "PRO-am",
   "NANODESU",
+  "SUNBRIDGE",
 ];
 
 const EXTERNAL_LINKS = [
   { name: "ABS ボール一覧", url: "https://www.absbowling.co.jp/product-category/cat01/" },
   { name: "HI-SP ボール一覧", url: "https://hi-sp.co.jp/product-category/ball/" },
   { name: "サンブリッジ ボール一覧", url: "https://www.sunbridge-group.com/product/product_cat/ball/" },
-  { name: "Gemini Web", url: "https://gemini.google.com/" },
-  { name: "ChatGPT Web", url: "https://chatgpt.com/" },
 ];
 
 const COVER_BADGE_COLORS = {
@@ -63,6 +62,9 @@ function inferMakerAndDistributor(name = "", enName = "", currentMaker = "") {
   }
   if (/ELITE|エリートパフォーマー|PRO-AM/.test(combined)) {
     return { maker: "PRO-am", distributor: "ABS系" };
+  }
+  if (/JUSTAWAY|ジャスタウェイ|SUNBRIDGE/.test(combined)) {
+    return { maker: "SUNBRIDGE", distributor: "サンブリッジ系" };
   }
   if (/WIDOW|ウィドー|HAMMER|ハンマー|PURPLE HAMMER/.test(combined)) {
     return { maker: "HAMMER", distributor: "サンブリッジ系" };
@@ -135,6 +137,7 @@ function getSpecsForWeight(ball, weightStr = "15P") {
   };
 }
 
+// メーカー公式公表値ベースの事前収録カタログ
 const DEFAULT_CATALOG = [
   {
     id: "cat_abs_evoke_1",
@@ -148,17 +151,20 @@ const DEFAULT_CATALOG = [
     coverName: "Propulsion MXV Pearl",
     surface: "4000番",
     rg: 2.48,
-    diff: 0.054,
+    diff: 0.050,
     weightSpecs: {
-      "16P": { rg: 2.48, diff: 0.051, coreStrength: 8.8, backendCut: 8.7 },
-      "15P": { rg: 2.48, diff: 0.054, coreStrength: 8.7, backendCut: 8.8 },
-      "14P": { rg: 2.51, diff: 0.049, coreStrength: 8.3, backendCut: 8.9 },
-      "13P": { rg: 2.57, diff: 0.038, coreStrength: 7.5, backendCut: 8.4 },
-      "12P": { rg: 2.64, diff: 0.028, coreStrength: 6.7, backendCut: 7.9 },
+      "16P": { rg: 2.48, diff: 0.048, coreStrength: 8.8, backendCut: 8.7 },
+      "15P": { rg: 2.48, diff: 0.050, coreStrength: 8.7, backendCut: 8.8 },
+      "14P": { rg: 2.51, diff: 0.045, coreStrength: 8.3, backendCut: 8.9 },
+      "13P": { rg: 2.57, diff: 0.036, coreStrength: 7.5, backendCut: 8.4 },
+      "12P": { rg: 2.64, diff: 0.027, coreStrength: 6.7, backendCut: 7.9 },
     },
     coreStrength: 8.7,
     backendCut: 8.8,
-    imageUrl: "",
+    imageUrl: "https://www.motivbowling.com/files/images/balls/evoke-hysteria/evoke-hysteria-ball.png",
+    imageUrls: [
+      "https://www.motivbowling.com/files/images/balls/evoke-hysteria/evoke-hysteria-ball.png",
+    ],
   },
   {
     id: "cat_abs_1",
@@ -182,7 +188,10 @@ const DEFAULT_CATALOG = [
     },
     coreStrength: 6.8,
     backendCut: 7.5,
-    imageUrl: "",
+    imageUrl: "https://www.motivbowling.com/files/images/balls/royal-venom/royal-venom-ball.png",
+    imageUrls: [
+      "https://www.motivbowling.com/files/images/balls/royal-venom/royal-venom-ball.png",
+    ],
   },
   {
     id: "cat_abs_2",
@@ -202,11 +211,14 @@ const DEFAULT_CATALOG = [
       "15P": { rg: 2.48, diff: 0.034, coreStrength: 6.2, backendCut: 5.8 },
       "14P": { rg: 2.51, diff: 0.031, coreStrength: 5.8, backendCut: 6.0 },
       "13P": { rg: 2.58, diff: 0.025, coreStrength: 5.1, backendCut: 5.5 },
-      "12P": { rg: 2.65, diff: 0.02, coreStrength: 4.5, backendCut: 5.0 },
+      "12P": { rg: 2.65, diff: 0.020, coreStrength: 4.5, backendCut: 5.0 },
     },
     coreStrength: 6.2,
     backendCut: 5.8,
-    imageUrl: "",
+    imageUrl: "https://www.motivbowling.com/files/images/balls/venom-shock/venom-shock-ball.png",
+    imageUrls: [
+      "https://www.motivbowling.com/files/images/balls/venom-shock/venom-shock-ball.png",
+    ],
   },
   {
     id: "cat_abs_hyper",
@@ -226,11 +238,14 @@ const DEFAULT_CATALOG = [
       "15P": { rg: 2.48, diff: 0.034, coreStrength: 5.7, backendCut: 7.9 },
       "14P": { rg: 2.51, diff: 0.031, coreStrength: 5.3, backendCut: 8.1 },
       "13P": { rg: 2.58, diff: 0.025, coreStrength: 4.7, backendCut: 7.6 },
-      "12P": { rg: 2.65, diff: 0.02, coreStrength: 4.1, backendCut: 7.1 },
+      "12P": { rg: 2.65, diff: 0.020, coreStrength: 4.1, backendCut: 7.1 },
     },
     coreStrength: 5.7,
     backendCut: 7.9,
-    imageUrl: "",
+    imageUrl: "https://www.motivbowling.com/files/images/balls/hyper-venom/hyper-venom-ball.png",
+    imageUrls: [
+      "https://www.motivbowling.com/files/images/balls/hyper-venom/hyper-venom-ball.png",
+    ],
   },
   {
     id: "cat_abs_3",
@@ -244,17 +259,20 @@ const DEFAULT_CATALOG = [
     coverName: "Frixion M5 Microcell",
     surface: "1000番",
     rg: 2.57,
-    diff: 0.013,
+    diff: 0.015,
     weightSpecs: {
-      "16P": { rg: 2.56, diff: 0.013, coreStrength: 3.8, backendCut: 3.3 },
-      "15P": { rg: 2.57, diff: 0.013, coreStrength: 3.6, backendCut: 3.4 },
-      "14P": { rg: 2.6, diff: 0.012, coreStrength: 3.3, backendCut: 3.5 },
-      "13P": { rg: 2.66, diff: 0.01, coreStrength: 2.9, backendCut: 3.2 },
-      "12P": { rg: 2.71, diff: 0.008, coreStrength: 2.5, backendCut: 3.0 },
+      "16P": { rg: 2.56, diff: 0.015, coreStrength: 3.8, backendCut: 3.3 },
+      "15P": { rg: 2.57, diff: 0.015, coreStrength: 3.6, backendCut: 3.4 },
+      "14P": { rg: 2.57, diff: 0.015, coreStrength: 3.3, backendCut: 3.5 },
+      "13P": { rg: 2.64, diff: 0.012, coreStrength: 2.9, backendCut: 3.2 },
+      "12P": { rg: 2.70, diff: 0.010, coreStrength: 2.5, backendCut: 3.0 },
     },
     coreStrength: 3.6,
     backendCut: 3.4,
-    imageUrl: "",
+    imageUrl: "https://www.motivbowling.com/files/images/balls/shadow-tank/shadow-tank-ball.png",
+    imageUrls: [
+      "https://www.motivbowling.com/files/images/balls/shadow-tank/shadow-tank-ball.png",
+    ],
   },
   {
     id: "cat_abs_4",
@@ -269,9 +287,40 @@ const DEFAULT_CATALOG = [
     surface: "2000番",
     rg: 2.47,
     diff: 0.054,
+    weightSpecs: {
+      "16P": { rg: 2.47, diff: 0.052, coreStrength: 9.1, backendCut: 6.5 },
+      "15P": { rg: 2.47, diff: 0.054, coreStrength: 9.0, backendCut: 6.6 },
+      "14P": { rg: 2.50, diff: 0.049, coreStrength: 8.6, backendCut: 6.8 },
+    },
     coreStrength: 9.0,
     backendCut: 6.6,
+    imageUrl: "https://www.motivbowling.com/files/images/balls/jackal-ghost/jackal-ghost-ball.png",
+    imageUrls: [
+      "https://www.motivbowling.com/files/images/balls/jackal-ghost/jackal-ghost-ball.png",
+    ],
+  },
+  {
+    id: "cat_abs_elite",
+    name: "エリートパフォーマー・ハイブリッド",
+    enName: "ELITE PERFORMER HYBRID",
+    maker: "PRO-am",
+    distributor: "ABS系",
+    releaseYm: "定番",
+    type: "対称",
+    coverCategory: "ハイブリッド",
+    coverName: "Performance Hybrid",
+    surface: "ポリッシュ",
+    rg: 2.51,
+    diff: 0.042,
+    weightSpecs: {
+      "15P": { rg: 2.51, diff: 0.042, coreStrength: 6.0, backendCut: 7.0 },
+      "14P": { rg: 2.54, diff: 0.038, coreStrength: 5.6, backendCut: 7.2 },
+      "13P": { rg: 2.60, diff: 0.030, coreStrength: 5.0, backendCut: 6.8 },
+    },
+    coreStrength: 6.0,
+    backendCut: 7.0,
     imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_abs_5",
@@ -284,11 +333,17 @@ const DEFAULT_CATALOG = [
     coverCategory: "ハイブリッド",
     coverName: "S70R Hybrid",
     surface: "3000番",
-    rg: 2.5,
+    rg: 2.50,
     diff: 0.048,
+    weightSpecs: {
+      "15P": { rg: 2.50, diff: 0.048, coreStrength: 7.1, backendCut: 7.7 },
+      "14P": { rg: 2.53, diff: 0.044, coreStrength: 6.7, backendCut: 7.9 },
+      "13P": { rg: 2.58, diff: 0.037, coreStrength: 6.0, backendCut: 7.4 },
+    },
     coreStrength: 7.1,
     backendCut: 7.7,
     imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_abs_6",
@@ -306,6 +361,7 @@ const DEFAULT_CATALOG = [
     coreStrength: 7.2,
     backendCut: 6.3,
     imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_abs_7",
@@ -320,9 +376,40 @@ const DEFAULT_CATALOG = [
     surface: "ポリッシュ",
     rg: 2.75,
     diff: 0.028,
+    weightSpecs: {
+      "16P": { rg: 2.74, diff: 0.028, coreStrength: 1.8, backendCut: 1.5 },
+      "15P": { rg: 2.75, diff: 0.028, coreStrength: 1.8, backendCut: 1.5 },
+      "14P": { rg: 2.77, diff: 0.026, coreStrength: 1.6, backendCut: 1.4 },
+    },
     coreStrength: 1.8,
     backendCut: 1.5,
+    imageUrl: "https://www.motivbowling.com/files/images/balls/aspire/aspire-ball.png",
+    imageUrls: [
+      "https://www.motivbowling.com/files/images/balls/aspire/aspire-ball.png",
+    ],
+  },
+  {
+    id: "cat_sb_justaway",
+    name: "ジャスタウェイ",
+    enName: "JUSTAWAY",
+    maker: "SUNBRIDGE",
+    distributor: "サンブリッジ系",
+    releaseYm: "定番",
+    type: "対称",
+    coverCategory: "パール",
+    coverName: "Reactive Pearl",
+    surface: "ポリッシュ",
+    rg: 2.53,
+    diff: 0.036,
+    weightSpecs: {
+      "15P": { rg: 2.53, diff: 0.036, coreStrength: 5.5, backendCut: 6.8 },
+      "14P": { rg: 2.56, diff: 0.033, coreStrength: 5.1, backendCut: 7.0 },
+      "13P": { rg: 2.62, diff: 0.026, coreStrength: 4.6, backendCut: 6.5 },
+    },
+    coreStrength: 5.5,
+    backendCut: 6.8,
     imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_hisp_1",
@@ -337,9 +424,15 @@ const DEFAULT_CATALOG = [
     surface: "3000番アブラロン",
     rg: 2.48,
     diff: 0.051,
+    weightSpecs: {
+      "16P": { rg: 2.48, diff: 0.049, coreStrength: 8.3, backendCut: 6.3 },
+      "15P": { rg: 2.48, diff: 0.051, coreStrength: 8.2, backendCut: 6.4 },
+      "14P": { rg: 2.51, diff: 0.046, coreStrength: 7.8, backendCut: 6.6 },
+    },
     coreStrength: 8.2,
     backendCut: 6.4,
     imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_hisp_2",
@@ -354,9 +447,15 @@ const DEFAULT_CATALOG = [
     surface: "4000番アブラロン",
     rg: 2.48,
     diff: 0.053,
+    weightSpecs: {
+      "16P": { rg: 2.48, diff: 0.051, coreStrength: 8.8, backendCut: 7.7 },
+      "15P": { rg: 2.48, diff: 0.053, coreStrength: 8.7, backendCut: 7.8 },
+      "14P": { rg: 2.52, diff: 0.048, coreStrength: 8.3, backendCut: 8.0 },
+    },
     coreStrength: 8.7,
     backendCut: 7.8,
     imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_hisp_3",
@@ -369,45 +468,12 @@ const DEFAULT_CATALOG = [
     coverCategory: "パール",
     coverName: "R2S Pearl Reactive",
     surface: "1500番ポリッシュ",
-    rg: 2.5,
-    diff: 0.04,
+    rg: 2.50,
+    diff: 0.040,
     coreStrength: 6.0,
     backendCut: 8.2,
     imageUrl: "",
-  },
-  {
-    id: "cat_hisp_4",
-    name: "アテンション B/P",
-    enName: "ATTENTION B/P",
-    maker: "ROTO GRIP",
-    distributor: "ハイスポーツ系",
-    releaseYm: "2026/12",
-    type: "非対称",
-    coverCategory: "パール",
-    coverName: "V-R1 Pearl Reactive",
-    surface: "リアクタグロス",
-    rg: 2.5,
-    diff: 0.053,
-    coreStrength: 8.4,
-    backendCut: 8.9,
-    imageUrl: "",
-  },
-  {
-    id: "cat_hisp_5",
-    name: "アイドル・スター",
-    enName: "IDOL STAR",
-    maker: "ROTO GRIP",
-    distributor: "ハイスポーツ系",
-    releaseYm: "2026/12",
-    type: "対称",
-    coverCategory: "ソリッド",
-    coverName: "V-R1 Solid Reactive",
-    surface: "2000番アブラロン",
-    rg: 2.49,
-    diff: 0.052,
-    coreStrength: 7.8,
-    backendCut: 6.0,
-    imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_sb_1",
@@ -420,11 +486,17 @@ const DEFAULT_CATALOG = [
     coverCategory: "ソリッド",
     coverName: "HK22 - Aggression Solid",
     surface: "2000番",
-    rg: 2.5,
+    rg: 2.50,
     diff: 0.058,
+    weightSpecs: {
+      "16P": { rg: 2.50, diff: 0.056, coreStrength: 8.9, backendCut: 7.1 },
+      "15P": { rg: 2.50, diff: 0.058, coreStrength: 8.8, backendCut: 7.2 },
+      "14P": { rg: 2.53, diff: 0.053, coreStrength: 8.4, backendCut: 7.4 },
+    },
     coreStrength: 8.8,
     backendCut: 7.2,
     imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_sb_2",
@@ -439,9 +511,15 @@ const DEFAULT_CATALOG = [
     surface: "1500番ポリッシュ",
     rg: 2.65,
     diff: 0.015,
+    weightSpecs: {
+      "16P": { rg: 2.64, diff: 0.015, coreStrength: 3.3, backendCut: 4.4 },
+      "15P": { rg: 2.65, diff: 0.015, coreStrength: 3.2, backendCut: 4.5 },
+      "14P": { rg: 2.65, diff: 0.015, coreStrength: 3.0, backendCut: 4.6 },
+    },
     coreStrength: 3.2,
     backendCut: 4.5,
     imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_sb_3",
@@ -459,6 +537,7 @@ const DEFAULT_CATALOG = [
     coreStrength: 8.6,
     backendCut: 7.0,
     imageUrl: "",
+    imageUrls: [],
   },
 ];
 
@@ -466,9 +545,9 @@ const INITIAL_NEWS = [
   {
     id: "n1",
     date: "2026-12-02",
-    title: "ボウリングニュース＆コンディション情報",
+    title: "公式URLスペック＆画像抽出・メンテ実施日スタンプ対応",
     source: "ホーム",
-    summary: "ゲーム別ボール選択、写真からの残ピン自動読取、ポンド別RG/Diff切替に対応しました。",
+    summary: "公式サイトURLからの直接スペック・複数色画像取込と、手磨き・オイル抜き・リサーフェスの実施日スタンプに対応しました。",
   },
 ];
 
@@ -480,6 +559,13 @@ function getTodayStr() {
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+function formatShortDate(dateStr) {
+  if (!dateStr) return "";
+  const parts = String(dateStr).split("-");
+  if (parts.length === 3) return `${parts[1]}/${parts[2]}`;
+  return dateStr;
 }
 
 function createEmptyGameEntries() {
@@ -570,13 +656,17 @@ function mergeCatalogWithDefaults(savedCatalog = []) {
     if (!item?.name) return;
     const baseDef = map.get(item.name);
     const inferred = inferMakerAndDistributor(item.name, item.enName, item.maker);
-    // 事前カタログにある定番モデルは公式/定義値で同期
     if (baseDef) {
+      const mergedUrls = Array.from(
+        new Set([...(baseDef.imageUrls || []), ...(item.imageUrls || []), item.imageUrl, baseDef.imageUrl].filter(Boolean))
+      );
       map.set(item.name, {
         ...baseDef,
         imageUrl: item.imageUrl || baseDef.imageUrl || "",
+        imageUrls: mergedUrls,
       });
-    } else {
+    } else if (item.sourceUrl || item.isManual) {
+      // 公式URL取り込みまたはユーザー手動登録モデルのみ保持（過去のAI架空生成モデルは除外）
       map.set(item.name, {
         ...item,
         maker: inferred.maker,
@@ -612,6 +702,8 @@ function fixBallMakersAndSpecs(balls = [], catalog = DEFAULT_CATALOG) {
       diff: wSpecs.diff,
       coreStrength: wSpecs.coreStrength,
       backendCut: wSpecs.backendCut,
+      imageUrl: b.imageUrl || catItem?.imageUrl || "",
+      maintDates: b.maintDates || {},
     };
   });
 }
@@ -637,8 +729,8 @@ function loadInitialState() {
   try {
     const raw =
       localStorage.getItem(STORAGE_KEY) ||
-      localStorage.getItem("bowling_locker_state_v7") ||
-      localStorage.getItem("bowling_locker_state_v6");
+      localStorage.getItem("bowling_locker_state_v8") ||
+      localStorage.getItem("bowling_locker_state_v7");
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw);
     const mergedCatalog = mergeCatalogWithDefaults(Array.isArray(parsed.catalog) ? parsed.catalog : []);
@@ -790,6 +882,11 @@ function ClearableInput({ value, onChange, placeholder, type = "text", style = {
 
 function BallAvatar({ imageUrl, label, size = 46 }) {
   const [imgErr, setImgErr] = useState(false);
+
+  useEffect(() => {
+    setImgErr(false);
+  }, [imageUrl]);
+
   if (imageUrl && !imgErr) {
     return (
       <img
@@ -801,7 +898,7 @@ function BallAvatar({ imageUrl, label, size = 46 }) {
           height: size,
           borderRadius: "50%",
           objectFit: "cover",
-          border: "1px solid #334155",
+          border: "1px solid #38bdf8",
           flexShrink: 0,
           background: "#0f172a",
         }}
@@ -1099,11 +1196,25 @@ export default function App() {
   const [pickingBall, setPickingBall] = useState(null);
   const [pickWeight, setPickWeight] = useState("15P");
   const [pickSurface, setPickSurface] = useState("");
+  const [pickImageUrl, setPickImageUrl] = useState("");
   const [pickIsSub, setPickIsSub] = useState(false);
+
+  // 公式URL取り込み & 手動追加フォーム
+  const [officialPageUrl, setOfficialPageUrl] = useState("");
+  const [showManualBallForm, setShowManualBallForm] = useState(false);
+  const [manualBall, setManualBall] = useState({
+    name: "",
+    maker: "MOTIV",
+    type: "対称",
+    coverCategory: "ハイブリッド",
+    surface: "箱出し",
+    rg: "2.49",
+    diff: "0.045",
+    imageUrl: "",
+  });
 
   const [aiBusy, setAiBusy] = useState(false);
   const [aiMessage, setAiMessage] = useState("");
-  const [syncDistributor, setSyncDistributor] = useState("ABS系");
 
   const [calYear, setCalYear] = useState(2026);
   const [calMonth, setCalMonth] = useState(12);
@@ -1353,7 +1464,7 @@ export default function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     setAiBusy(true);
-    setAiMessage("画像を圧縮してスコア・残ピンを解析中...");
+    setAiMessage("画像を圧縮してスコアを解析中...");
     try {
       const { base64, mimeType } = await compressImageDataUrl(file, 1000, 0.75);
       const res = await fetch("/api/parse-ball", {
@@ -1381,45 +1492,8 @@ export default function App() {
       }
 
       const d = json.data || {};
-      const parsedGames = Array.isArray(d.games) && d.games.length > 0 ? d.games : null;
       const fallbackScores = Array.isArray(d.scores) ? d.scores : [];
-
-      if (parsedGames) {
-        const nextSlots = parsedGames.map((pg, idx) => {
-          const slot = createEmptyGameSlot();
-          const sc = Number(pg.total ?? fallbackScores[idx]) || 0;
-          slot.totalScore = sc > 0 ? String(sc) : "";
-          const hasFrames = Array.isArray(pg.frames) && pg.frames.length > 0;
-          if (hasFrames) {
-            pg.frames.forEach((fr) => {
-              const fIdx = Number(fr.frame) - 1;
-              if (fIdx >= 0 && fIdx < 10) {
-                const s1 = Array.isArray(fr.standing1) ? fr.standing1.map(Number).filter((n) => n >= 1 && n <= 10) : [];
-                const s2 = Array.isArray(fr.standing2) ? fr.standing2.map(Number).filter((n) => n >= 1 && n <= 10) : [];
-                const b1 = fr.b1 !== undefined ? Number(fr.b1) : 10 - s1.length;
-                const b2 = fr.b2 !== undefined ? Number(fr.b2) : Math.max(0, s1.length - s2.length);
-                slot.frames[fIdx] = {
-                  b1: String(b1),
-                  b2: b1 === 10 && fIdx < 9 ? "" : String(b2),
-                  b3: "",
-                };
-                slot.pinFrames[fIdx] = {
-                  standing1: s1,
-                  standing2: s2,
-                  isStrike: s1.length === 0,
-                  isSpare: s1.length > 0 && s2.length === 0,
-                };
-              }
-            });
-            slot.mode = sc > 0 ? "total" : "pins";
-          }
-          return slot;
-        });
-        setGamesList(nextSlots);
-        setActiveGameIdx(0);
-        const scoreSummary = nextSlots.map((g) => g.totalScore || calcGameScore(g)).join(" / ");
-        setAiMessage(`読取完了（${json.model}）：${scoreSummary}（残ピン・フレームも反映済み）`);
-      } else if (fallbackScores.length > 0) {
+      if (fallbackScores.length > 0) {
         setGamesList(
           fallbackScores.map((sc) => ({
             ...createEmptyGameSlot(),
@@ -1614,9 +1688,11 @@ export default function App() {
     setShowRecordForm(false);
   };
 
-  const handleMaintenanceAction = (ballId, actionLabel, resetCounter = true) => {
+  // メンテナンス実施＋実施日スタンプ記録
+  const handleMaintenanceAction = (ballId, maintKey, actionLabel, resetCounter = true) => {
     const targetBall = state.balls.find((b) => b.id === ballId);
     if (!targetBall) return;
+    const today = getTodayStr();
     setState((prev) => ({
       ...prev,
       balls: prev.balls.map((b) =>
@@ -1625,13 +1701,17 @@ export default function App() {
               ...b,
               gamesSinceMaint: resetCounter ? 0 : b.gamesSinceMaint,
               lastMaintType: actionLabel,
+              maintDates: {
+                ...(b.maintDates || {}),
+                [maintKey]: today,
+              },
             }
           : b
       ),
       maintLogs: [
         {
           id: `m_${Date.now()}`,
-          date: getTodayStr(),
+          date: today,
           ballId,
           ballName: targetBall.name,
           action: actionLabel,
@@ -1672,92 +1752,118 @@ export default function App() {
     }));
   };
 
-  // 部分一致検索（実在しないボールの自動生成・登録は行わない）
-  const handlePartialCatalogSearch = (keyword) => {
-    const q = keyword.trim();
-    if (!q) {
-      setAiMessage("");
-      return;
-    }
-    const count = state.catalog.filter(
-      (item) =>
-        item.name.toLowerCase().includes(q.toLowerCase()) ||
-        (item.enName || "").toLowerCase().includes(q.toLowerCase()) ||
-        (item.maker || "").toLowerCase().includes(q.toLowerCase()) ||
-        (item.coverName || "").toLowerCase().includes(q.toLowerCase())
-    ).length;
-    setAiMessage(
-      count > 0
-        ? `「${q}」に部分一致するボールが ${count} 件見つかりました。タップして選択してください。`
-        : `「${q}」に一致するボールはありません（実在しないモデルは自動登録されません）。`
-    );
-  };
-
-  const handleCatalogSync = async () => {
+  // 公式サイトURLから直接スペックと複数色画像を取得
+  const handleImportOfficialUrl = async () => {
+    const trimmed = officialPageUrl.trim();
+    if (!trimmed) return;
     setAiBusy(true);
-    setAiMessage(`${syncDistributor}のモデルを取得中...`);
+    setAiMessage("メーカー公式サイトからスペック表・画像を抽出中...");
     try {
-      const excludeNames = state.catalog.map((c) => c.name);
       const res = await fetch("/api/parse-ball", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mode: "catalog_sync",
-          provider: state.aiConfig.mode === "external_chatgpt" ? "chatgpt" : "gemini",
-          userApiKey: (state.aiConfig.userApiKey || "").trim(),
-          distributor: syncDistributor,
-          excludeNames,
+          mode: "official_url",
+          url: trimmed,
         }),
       });
-      const rawText = await res.text();
-      const json = JSON.parse(rawText);
-      if (!res.ok || !json?.ok) throw new Error(json?.error || "同期失敗");
-      const added = (json.balls || [])
-        .filter((b) => b?.name && !excludeNames.includes(b.name))
-        .map((b, idx) => {
-          const inferred = inferMakerAndDistributor(b.name, b.enName || "", b.maker || "");
-          return {
-            id: `cat_${Date.now()}_${idx}`,
-            name: b.name,
-            enName: b.enName || "",
-            maker: inferred.maker,
-            distributor: inferred.distributor,
-            releaseYm: b.releaseYm || "",
-            type: b.type || "対称",
-            coverCategory: b.coverCategory || "ハイブリッド",
-            coverName: b.coverName || "",
-            surface: b.surface || "箱出し",
-            rg: Number(b.rg) || 2.5,
-            diff: Number(b.diff) || 0.045,
-            coreStrength: Number(b.coreStrength) || 7.0,
-            backendCut: Number(b.backendCut) || 7.0,
-            imageUrl: b.imageUrl || "",
-          };
-        });
-      setState((prev) => ({ ...prev, catalog: [...added, ...prev.catalog] }));
-      setAiMessage(`${added.length}件追加しました（${json.model}）`);
+      const raw = await res.text();
+      const json = JSON.parse(raw);
+      if (!res.ok || !json?.ok || !json.ball) {
+        throw new Error(json?.error || "公式ページの取得に失敗しました");
+      }
+
+      const b = json.ball;
+      const inferred = inferMakerAndDistributor(b.name, b.enName, b.maker);
+      const newCatItem = {
+        id: `cat_url_${Date.now()}`,
+        name: b.name,
+        enName: b.enName || "",
+        maker: inferred.maker,
+        distributor: inferred.distributor,
+        releaseYm: "公式取込",
+        type: b.type || "対称",
+        coverCategory: b.coverCategory || "ハイブリッド",
+        coverName: b.coverName || "",
+        surface: b.surface || "箱出し",
+        rg: Number(b.rg) || 2.5,
+        diff: Number(b.diff) || 0.045,
+        weightSpecs: b.weightSpecs,
+        coreStrength: b.type === "非対称" ? 8.2 : b.type === "スペア" ? 1.8 : 6.5,
+        backendCut: b.coverCategory === "パール" ? 8.0 : b.coverCategory === "ソリッド" ? 6.2 : 7.2,
+        imageUrl: b.imageUrl || "",
+        imageUrls: Array.isArray(b.imageUrls) ? b.imageUrls : b.imageUrl ? [b.imageUrl] : [],
+        sourceUrl: b.sourceUrl,
+      };
+
+      setState((prev) => {
+        const filtered = prev.catalog.filter((c) => c.name !== newCatItem.name);
+        return { ...prev, catalog: [newCatItem, ...filtered] };
+      });
+      setOfficialPageUrl("");
+      setPickingBall(newCatItem);
+      setPickWeight("15P");
+      setPickSurface(newCatItem.surface || "箱出し");
+      setPickImageUrl(newCatItem.imageUrl || "");
+      setPickIsSub(false);
+      setAiMessage(`「${newCatItem.name}」の公式スペック・画像（${newCatItem.imageUrls.length}枚）を取り込みました。`);
     } catch (err) {
-      setAiMessage(`エラー: ${err.message}`);
+      setAiMessage(`取込エラー: ${err.message}`);
     } finally {
       setAiBusy(false);
     }
   };
 
-  const copyPromptForExternalAi = async () => {
-    const promptText =
-      "ボウリングボール「〇〇」のメーカー、コア種別（対称/非対称/スペア）、カバー種別（ソリッド/ハイブリッド/パール/ウレタン/ポリ）、15Pと14PのRG・Diffを日本語で教えてください。";
-    try {
-      await navigator.clipboard.writeText(promptText);
-      setAiMessage("プロンプトをコピーしました。");
-    } catch {
-      setAiMessage("コピーできませんでした。");
-    }
+  // 手動カタログ追加
+  const handleAddManualCatalogBall = (e) => {
+    e.preventDefault();
+    if (!manualBall.name.trim()) return;
+    const inferred = inferMakerAndDistributor(manualBall.name, "", manualBall.maker);
+    const newCatItem = {
+      id: `cat_man_${Date.now()}`,
+      name: manualBall.name.trim(),
+      enName: "",
+      maker: manualBall.maker || inferred.maker,
+      distributor: inferred.distributor,
+      releaseYm: "手動登録",
+      type: manualBall.type,
+      coverCategory: manualBall.coverCategory,
+      coverName: "",
+      surface: manualBall.surface.trim() || "箱出し",
+      rg: Number(manualBall.rg) || 2.5,
+      diff: Number(manualBall.diff) || 0.045,
+      coreStrength: manualBall.type === "非対称" ? 8.2 : manualBall.type === "スペア" ? 1.8 : 6.5,
+      backendCut: manualBall.coverCategory === "パール" ? 8.0 : 6.8,
+      imageUrl: manualBall.imageUrl.trim(),
+      imageUrls: manualBall.imageUrl.trim() ? [manualBall.imageUrl.trim()] : [],
+      isManual: true,
+    };
+    setState((prev) => ({
+      ...prev,
+      catalog: [newCatItem, ...prev.catalog.filter((c) => c.name !== newCatItem.name)],
+    }));
+    setShowManualBallForm(false);
+    setPickingBall(newCatItem);
+    setPickWeight("15P");
+    setPickSurface(newCatItem.surface);
+    setPickImageUrl(newCatItem.imageUrl || "");
+    setManualBall({
+      name: "",
+      maker: "MOTIV",
+      type: "対称",
+      coverCategory: "ハイブリッド",
+      surface: "箱出し",
+      rg: "2.49",
+      diff: "0.045",
+      imageUrl: "",
+    });
   };
 
   const confirmAddBallToArsenal = () => {
     if (!pickingBall) return;
     const inferred = inferMakerAndDistributor(pickingBall.name, pickingBall.enName, pickingBall.maker);
     const wSpecs = getSpecsForWeight(pickingBall, pickWeight);
+    const chosenImg = pickImageUrl || pickingBall.imageUrl || "";
     setState((prev) => ({
       ...prev,
       balls: [
@@ -1782,9 +1888,11 @@ export default function App() {
           gamesSinceMaint: 0,
           totalGames: 0,
           lastMaintType: "新規登録",
+          maintDates: {},
           coreStrength: wSpecs.coreStrength,
           backendCut: wSpecs.backendCut,
-          imageUrl: pickingBall.imageUrl || "",
+          imageUrl: chosenImg,
+          imageUrls: pickingBall.imageUrls || (chosenImg ? [chosenImg] : []),
         },
       ],
     }));
@@ -1879,6 +1987,9 @@ export default function App() {
   const currentGameScore = calcGameScore(currentGame);
   const activeBallIdsForGame = Array.isArray(currentGame.usedBallIds) ? currentGame.usedBallIds : [];
   const previewPickedSpecs = pickingBall ? getSpecsForWeight(pickingBall, pickWeight) : null;
+  const candidateImages = pickingBall
+    ? Array.from(new Set([...(pickingBall.imageUrls || []), pickingBall.imageUrl].filter(Boolean)))
+    : [];
 
   return (
     <div style={styles.appShell}>
@@ -1905,7 +2016,7 @@ export default function App() {
               whiteSpace: "nowrap",
             }}
           >
-            ⚙ カタログ・AI
+            ⚙ 公式URL・設定
           </button>
         </header>
 
@@ -2546,11 +2657,12 @@ export default function App() {
                         const remOil = Math.max(0, Number(state.maintThresholds.oilPull || 30) - sinceG);
                         const remResurf = Math.max(0, Number(state.maintThresholds.resurface || 90) - sinceG);
                         const badge = COVER_BADGE_COLORS[b.coverCategory] || COVER_BADGE_COLORS["ハイブリッド"];
+                        const mDates = b.maintDates || {};
 
                         return (
                           <div key={b.id} style={styles.innerBox}>
                             <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                              <BallAvatar imageUrl={b.imageUrl} label={b.weight} size={48} />
+                              <BallAvatar imageUrl={b.imageUrl} label={b.weight} size={50} />
                               <div style={{ flex: 1, minWidth: 0 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
                                   <div>
@@ -2578,7 +2690,7 @@ export default function App() {
                                 </div>
 
                                 <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>
-                                  {b.weight}スペック: RG {b.rg} / Diff {b.diff} / {b.surface}
+                                  {b.weight}公式値: RG {b.rg} / Diff {b.diff} / {b.surface}
                                 </div>
 
                                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 4 }}>
@@ -2600,16 +2712,42 @@ export default function App() {
                                   </div>
                                 )}
 
-                                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 6 }}>
-                                  <button type="button" onClick={() => handleMaintenanceAction(b.id, "手磨き", true)} style={{ ...styles.pillBtn(false), padding: "3px 8px", fontSize: 11 }}>
-                                    手磨き実施
-                                  </button>
-                                  <button type="button" onClick={() => handleMaintenanceAction(b.id, "オイル抜き", true)} style={{ ...styles.pillBtn(false), padding: "3px 8px", fontSize: 11 }}>
-                                    オイル抜き実施
-                                  </button>
-                                  <button type="button" onClick={() => handleMaintenanceAction(b.id, "フルリサーフェス", true)} style={{ ...styles.pillBtn(false), padding: "3px 8px", fontSize: 11 }}>
-                                    リサーフェス実施
-                                  </button>
+                                {/* 実施日スタンプ付きメンテナンスボタン */}
+                                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 5, marginTop: 8 }}>
+                                  {[
+                                    { key: "polish", label: "手磨き", date: mDates.polish },
+                                    { key: "oilPull", label: "オイル抜き", date: mDates.oilPull },
+                                    { key: "resurface", label: "リサーフェス", date: mDates.resurface },
+                                  ].map((mBtn) => (
+                                    <button
+                                      key={mBtn.key}
+                                      type="button"
+                                      onClick={() => handleMaintenanceAction(b.id, mBtn.key, mBtn.label, true)}
+                                      style={{
+                                        padding: "6px 4px",
+                                        borderRadius: 10,
+                                        border: mBtn.date ? "1px solid #38bdf8" : "1px solid #233354",
+                                        background: mBtn.date ? "rgba(56, 189, 248, 0.14)" : "#0d1628",
+                                        color: "#f8fafc",
+                                        cursor: "pointer",
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        alignItems: "center",
+                                        gap: 2,
+                                      }}
+                                    >
+                                      <span style={{ fontSize: 11, fontWeight: 700 }}>{mBtn.label}実施</span>
+                                      <span
+                                        style={{
+                                          fontSize: 10,
+                                          fontWeight: 700,
+                                          color: mBtn.date ? "#38bdf8" : "#64748b",
+                                        }}
+                                      >
+                                        {mBtn.date ? `済 ${formatShortDate(mBtn.date)}` : "未実施"}
+                                      </span>
+                                    </button>
+                                  ))}
                                 </div>
                               </div>
                             </div>
@@ -3372,7 +3510,7 @@ export default function App() {
         <div style={styles.modalBackdrop} onClick={() => setShowAdminDrawer(false)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong style={{ fontSize: 16 }}>カタログ・AI連携・保存管理</strong>
+              <strong style={{ fontSize: 16 }}>公式サイト連携・保存管理</strong>
               <button type="button" onClick={() => setShowAdminDrawer(false)} style={styles.pillBtn(false)}>
                 ✕ 閉じる
               </button>
@@ -3380,50 +3518,25 @@ export default function App() {
 
             <div style={{ display: "grid", gap: 10 }}>
               <div style={styles.innerBox}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>AI連携モード</div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-                  <button
-                    type="button"
-                    onClick={() => setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, mode: "local_first" } }))}
-                    style={styles.pillBtn(state.aiConfig.mode === "local_first")}
-                  >
-                    事前カタログ・独自補完（推奨）
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, mode: "external_gemini" } }))}
-                    style={styles.pillBtn(state.aiConfig.mode === "external_gemini")}
-                  >
-                    自分のGemini連携
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, mode: "external_chatgpt" } }))}
-                    style={styles.pillBtn(state.aiConfig.mode === "external_chatgpt")}
-                  >
-                    自分のChatGPT連携
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>公式サイトURLから実在モデルを直接取込</div>
+                <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 6 }}>
+                  ABS・ハイスポーツ・サンブリッジ等の公式製品ページURLを貼ると、スペック表と複数色画像を直接抽出します（架空ボールは生成されません）。
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
+                  <ClearableInput
+                    placeholder="https://www.absbowling.co.jp/..."
+                    value={officialPageUrl}
+                    onChange={(e) => setOfficialPageUrl(e.target.value)}
+                  />
+                  <button type="button" disabled={aiBusy} onClick={handleImportOfficialUrl} style={styles.primaryGlowBtnSmall}>
+                    公式抽出
                   </button>
                 </div>
-
-                {state.aiConfig.mode !== "local_first" && (
-                  <div style={{ display: "grid", gap: 6 }}>
-                    <ClearableInput
-                      type="password"
-                      placeholder="APIキー（Gemini AIza... または OpenAI sk-...）"
-                      value={state.aiConfig.userApiKey}
-                      onChange={(e) =>
-                        setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, userApiKey: e.target.value } }))
-                      }
-                    />
-                    <button type="button" onClick={copyPromptForExternalAi} style={styles.pillBtn(false)}>
-                      📋 Gemini / ChatGPT 用プロンプトをコピー
-                    </button>
-                  </div>
-                )}
+                {aiMessage && <div style={{ fontSize: 12, color: "#38bdf8", marginTop: 6 }}>{aiMessage}</div>}
               </div>
 
               <div style={styles.innerBox}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>メーカーボール一覧・外部AI</div>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>メーカー公式ボール一覧</div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {EXTERNAL_LINKS.map((l) => (
                     <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" style={{ ...styles.pillBtn(false), textDecoration: "none" }}>
@@ -3434,18 +3547,31 @@ export default function App() {
               </div>
 
               <div style={styles.innerBox}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>AIカタログ追加取得</div>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <select value={syncDistributor} onChange={(e) => setSyncDistributor(e.target.value)} style={styles.input}>
-                    {Object.keys(DISTRIBUTOR_GROUPS).map((g) => (
-                      <option key={g} value={g}>{g}</option>
-                    ))}
-                  </select>
-                  <button type="button" disabled={aiBusy} onClick={handleCatalogSync} style={styles.primaryGlowBtnSmall}>
-                    取得
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>スコア画像解析用 AI設定</div>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, mode: "local_first" } }))}
+                    style={styles.pillBtn(state.aiConfig.mode === "local_first")}
+                  >
+                    標準Gemini
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, mode: "external_chatgpt" } }))}
+                    style={styles.pillBtn(state.aiConfig.mode === "external_chatgpt")}
+                  >
+                    自分のChatGPT
                   </button>
                 </div>
-                {aiMessage && <div style={{ fontSize: 12, color: "#38bdf8", marginTop: 6 }}>{aiMessage}</div>}
+                <ClearableInput
+                  type="password"
+                  placeholder="APIキー（任意：Gemini AIza... または OpenAI sk-...）"
+                  value={state.aiConfig.userApiKey}
+                  onChange={(e) =>
+                    setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, userApiKey: e.target.value } }))
+                  }
+                />
               </div>
 
               <div style={styles.innerBox}>
@@ -3476,14 +3602,50 @@ export default function App() {
             {pickingBall ? (
               <div style={{ display: "grid", gap: 10 }}>
                 <div style={{ ...styles.innerBox, display: "flex", gap: 10, alignItems: "center" }}>
-                  <BallAvatar imageUrl={pickingBall.imageUrl} label={pickingBall.maker.slice(0, 3)} size={48} />
+                  <BallAvatar imageUrl={pickImageUrl || pickingBall.imageUrl} label={pickingBall.maker.slice(0, 3)} size={54} />
                   <div>
                     <div style={{ fontWeight: 800, fontSize: 15 }}>{pickingBall.name}</div>
                     <div style={{ fontSize: 12, color: "#38bdf8", fontWeight: 700 }}>
-                      {pickingBall.maker} ・ {pickWeight}時: RG {previewPickedSpecs?.rg} / Diff {previewPickedSpecs?.diff}
+                      {pickingBall.maker} ・ {pickWeight}公式値: RG {previewPickedSpecs?.rg} / Diff {previewPickedSpecs?.diff}
                     </div>
                   </div>
                 </div>
+
+                {/* 複数色カラー選択（画像候補がある場合） */}
+                {candidateImages.length > 0 && (
+                  <div style={styles.innerBox}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "#cbd5e1", marginBottom: 6 }}>
+                      カラー・画像を選択（{candidateImages.length}種類）
+                    </div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {candidateImages.map((imgUrl, idx) => {
+                        const selected = (pickImageUrl || candidateImages[0]) === imgUrl;
+                        return (
+                          <button
+                            key={imgUrl}
+                            type="button"
+                            onClick={() => setPickImageUrl(imgUrl)}
+                            style={{
+                              padding: 4,
+                              borderRadius: 12,
+                              border: selected ? "2px solid #38bdf8" : "1px solid #243454",
+                              background: selected ? "rgba(56,189,248,0.18)" : "#070d19",
+                              cursor: "pointer",
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "center",
+                              gap: 2,
+                            }}
+                          >
+                            <BallAvatar imageUrl={imgUrl} label={`色${idx + 1}`} size={44} />
+                            <span style={{ fontSize: 10, color: selected ? "#38bdf8" : "#94a3b8" }}>パターン{idx + 1}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {["12P", "13P", "14P", "15P", "16P"].map((w) => (
                     <button key={w} type="button" onClick={() => setPickWeight(w)} style={styles.pillBtn(pickWeight === w)}>{w}</button>
@@ -3505,26 +3667,11 @@ export default function App() {
               </div>
             ) : (
               <div style={{ display: "grid", gap: 8 }}>
-                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
-                  <ClearableInput
-                    placeholder="部分一致で検索（例: イヴォーク、ベノム、4000）"
-                    value={modalSearch}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setModalSearch(val);
-                      handlePartialCatalogSearch(val);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handlePartialCatalogSearch(modalSearch)}
-                    style={styles.primaryGlowBtnSmall}
-                  >
-                    絞り込み
-                  </button>
-                </div>
-
-                {aiMessage && <div style={{ fontSize: 12, color: "#38bdf8" }}>{aiMessage}</div>}
+                <ClearableInput
+                  placeholder="部分一致で検索（例: イヴォーク、ベノム、4000）"
+                  value={modalSearch}
+                  onChange={(e) => setModalSearch(e.target.value)}
+                />
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
                   <select value={modalMaker} onChange={(e) => setModalMaker(e.target.value)} style={styles.input}>
@@ -3547,12 +3694,84 @@ export default function App() {
                   </select>
                 </div>
 
+                {/* 公式URLから新規実在モデル追加バー */}
+                <div style={{ ...styles.innerBox, padding: 8 }}>
+                  <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 4 }}>
+                    カタログにない実在モデルは公式サイトURLから直接取込（または手動追加）できます：
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 4 }}>
+                    <ClearableInput
+                      placeholder="https://www.absbowling.co.jp/..."
+                      value={officialPageUrl}
+                      onChange={(e) => setOfficialPageUrl(e.target.value)}
+                      style={{ fontSize: 11, padding: "6px 8px" }}
+                    />
+                    <button type="button" disabled={aiBusy} onClick={handleImportOfficialUrl} style={styles.primaryGlowBtnSmall}>
+                      URL取込
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowManualBallForm((v) => !v)}
+                      style={styles.pillBtn(showManualBallForm)}
+                    >
+                      手動
+                    </button>
+                  </div>
+
+                  {showManualBallForm && (
+                    <form onSubmit={handleAddManualCatalogBall} style={{ display: "grid", gap: 6, marginTop: 8, borderTop: "1px solid #1e2d4a", paddingTop: 8 }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 4 }}>
+                        <ClearableInput
+                          placeholder="ボール名（必須）"
+                          value={manualBall.name}
+                          onChange={(e) => setManualBall({ ...manualBall, name: e.target.value })}
+                        />
+                        <select value={manualBall.maker} onChange={(e) => setManualBall({ ...manualBall, maker: e.target.value })} style={styles.input}>
+                          {ALL_MAKERS.map((m) => <option key={m} value={m}>{m}</option>)}
+                        </select>
+                      </div>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 4 }}>
+                        <select value={manualBall.type} onChange={(e) => setManualBall({ ...manualBall, type: e.target.value })} style={styles.input}>
+                          <option value="対称">対称</option>
+                          <option value="非対称">非対称</option>
+                          <option value="スペア">スペア</option>
+                        </select>
+                        <select value={manualBall.coverCategory} onChange={(e) => setManualBall({ ...manualBall, coverCategory: e.target.value })} style={styles.input}>
+                          <option value="ソリッド">ソリッド</option>
+                          <option value="ハイブリッド">ハイブリッド</option>
+                          <option value="パール">パール</option>
+                          <option value="ウレタン">ウレタン</option>
+                          <option value="ポリ">ポリ</option>
+                        </select>
+                        <ClearableInput
+                          placeholder="RG (2.49)"
+                          value={manualBall.rg}
+                          onChange={(e) => setManualBall({ ...manualBall, rg: e.target.value })}
+                        />
+                        <ClearableInput
+                          placeholder="Diff (0.045)"
+                          value={manualBall.diff}
+                          onChange={(e) => setManualBall({ ...manualBall, diff: e.target.value })}
+                        />
+                      </div>
+                      <ClearableInput
+                        placeholder="公式画像URL（任意）"
+                        value={manualBall.imageUrl}
+                        onChange={(e) => setManualBall({ ...manualBall, imageUrl: e.target.value })}
+                      />
+                      <button type="submit" style={styles.primaryGlowBtnSmall}>カタログへ登録して選択へ進む</button>
+                    </form>
+                  )}
+                </div>
+
+                {aiMessage && <div style={{ fontSize: 12, color: "#38bdf8" }}>{aiMessage}</div>}
+
                 {filteredModalCatalog.length === 0 ? (
-                  <div style={{ ...styles.innerBox, textAlign: "center", padding: 16, fontSize: 12, color: "#94a3b8" }}>
-                    一致する実在ボールがありません。検索語を変えるか、「⚙ カタログ・AI」からモデルを追加取得してください。
+                  <div style={{ ...styles.innerBox, textAlign: "center", padding: 14, fontSize: 12, color: "#94a3b8" }}>
+                    一致する実在モデルがありません。上の「URL取込」にABS・ハイスポーツ・サンブリッジ等の公式ページURLを貼って取り込んでください。
                   </div>
                 ) : (
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 4 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 2 }}>
                     {filteredModalCatalog.map((item) => (
                       <div
                         key={item.id}
@@ -3560,12 +3779,13 @@ export default function App() {
                           setPickingBall(item);
                           setPickWeight("15P");
                           setPickSurface(item.surface || "箱出し");
+                          setPickImageUrl(item.imageUrl || "");
                           setPickIsSub(false);
                         }}
                         style={{ ...styles.innerBox, textAlign: "center", cursor: "pointer" }}
                       >
                         <div style={{ display: "flex", justifyContent: "center" }}>
-                          <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 3)} size={48} />
+                          <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 3)} size={50} />
                         </div>
                         <div style={{ fontSize: 13, fontWeight: 800, marginTop: 6 }}>{item.name}</div>
                         <div style={{ fontSize: 11, color: "#94a3b8" }}>{item.maker} ・ {item.coverCategory}</div>

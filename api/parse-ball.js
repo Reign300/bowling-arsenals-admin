@@ -1,159 +1,170 @@
-const PREFERRED_MODELS = [
-  "gemini-3.8-flash",
-  "gemini-3.5-flash-lite",
-  "gemini-flash-latest",
+export const config = {
+  maxDuration: 30,
+};
+
+const ALLOWED_HOSTS = [
+  "absbowling.co.jp",
+  "www.absbowling.co.jp",
+  "hi-sp.co.jp",
+  "www.hi-sp.co.jp",
+  "sunbridge-group.com",
+  "www.sunbridge-group.com",
+  "motivbowling.com",
+  "www.motivbowling.com",
+  "stormbowling.com",
+  "www.stormbowling.com",
+  "brunswickbowling.com",
+  "www.brunswickbowling.com",
+  "hammerbowling.com",
+  "www.hammerbowling.com",
+  "900global.com",
+  "www.900global.com",
 ];
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function extractJson(text) {
-  if (!text) return null;
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = (fenced ? fenced[1] : text).replace(/^[\uFEFF\s]+/, "").trim();
-
+function isAllowedOfficialUrl(rawUrl) {
   try {
-    return JSON.parse(candidate);
+    const parsed = new URL(rawUrl);
+    if (!["http:", "https:"].includes(parsed.protocol)) return false;
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
   } catch {
-    const start = candidate.indexOf("{");
-    const end = candidate.lastIndexOf("}");
-    if (start !== -1 && end !== -1 && end > start) {
-      try {
-        return JSON.parse(candidate.slice(start, end + 1));
-      } catch {
-        return null;
-      }
-    }
-    const arrStart = candidate.indexOf("[");
-    const arrEnd = candidate.lastIndexOf("]");
-    if (arrStart !== -1 && arrEnd !== -1 && arrEnd > arrStart) {
-      try {
-        return JSON.parse(candidate.slice(arrStart, arrEnd + 1));
-      } catch {
-        return null;
-      }
-    }
-    return null;
+    return false;
   }
 }
 
-async function discoverAvailableModels(apiKey) {
+function decodeHtmlEntities(str = "") {
+  return str
+    .replace(/ /gi, " ")
+    .replace(/&/gi, "&")
+    .replace(/"/gi, '"')
+    .replace(/'/gi, "'")
+    .replace(/</gi, "<")
+    .replace(/>/gi, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function stripTags(html = "") {
+  return decodeHtmlEntities(html.replace(/<[^>]*>/g, " "));
+}
+
+function resolveAbsoluteUrl(baseUrl, candidate) {
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
-    );
-    if (!res.ok) return [];
-    const data = await res.json();
-    const models = Array.isArray(data?.models) ? data.models : [];
-    return models
-      .filter(
-        (m) =>
-          Array.isArray(m.supportedGenerationMethods) &&
-          m.supportedGenerationMethods.includes("generateContent") &&
-          /flash/i.test(m.name || "") &&
-          !/embedding|aqa|imagen|veo|tts|live|transcribe/i.test(m.name || "")
-      )
-      .map((m) => String(m.name || "").replace(/^models\//, ""))
-      .reverse();
+    return new URL(candidate, baseUrl).href;
   } catch {
-    return [];
+    return "";
   }
 }
 
-async function callSingleModel(apiKey, model, contents) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents,
-      generationConfig: {
-        temperature: 0.15,
-        responseMimeType: "application/json",
-      },
-    }),
-  });
+function extractBallFromOfficialHtml(html, pageUrl) {
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  const ogTitleMatch = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i);
 
-  if (!res.ok) {
-    const errText = await res.text();
-    const err = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 140)}`);
-    err.status = res.status;
-    throw err;
+  let rawName =
+    (h1Match && stripTags(h1Match[1])) ||
+    (ogTitleMatch && decodeHtmlEntities(ogTitleMatch[1])) ||
+    (titleMatch && stripTags(titleMatch[1])) ||
+    "";
+  rawName = rawName.split("|")[0].split("–")[0].split("—")[0].trim();
+
+  // 画像URL抽出（og:image + 本文内製品画像）
+  const imageSet = new Set();
+  const ogImgMatch = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i);
+  if (ogImgMatch?.[1]) {
+    const abs = resolveAbsoluteUrl(pageUrl, ogImgMatch[1]);
+    if (abs) imageSet.add(abs);
   }
 
-  const data = await res.json();
-  const text =
-    data?.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text || "")
-      .join("") || "";
-  return { model, parsed: extractJson(text) };
-}
+  const imgRegex = /<img[^>]+src=["']([^"']+)["'][^>]*>/gi;
+  let m;
+  while ((m = imgRegex.exec(html)) !== null) {
+    const src = m[1];
+    if (!src || /logo|icon|banner|btn|button|arrow|spacer|spinner|svg|gif/i.test(src)) continue;
+    const abs = resolveAbsoluteUrl(pageUrl, src);
+    if (abs && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(abs)) {
+      imageSet.add(abs);
+    }
+  }
+  const imageUrls = Array.from(imageSet).slice(0, 10);
 
-async function callGeminiWithFallback(apiKey, contents) {
-  let lastError = null;
-  const tried = new Set();
+  // テーブル・テキストからRG / Diff / カバー / コア抽出
+  const plainText = stripTags(html);
 
-  for (const model of PREFERRED_MODELS) {
-    tried.add(model);
-    try {
-      return await callSingleModel(apiKey, model, contents);
-    } catch (err) {
-      lastError = err;
-      if (err.status === 503 || err.status === 429) {
-        await sleep(600);
-        try {
-          return await callSingleModel(apiKey, model, contents);
-        } catch (retryErr) {
-          lastError = retryErr;
-        }
+  const rgMatches = Array.from(plainText.matchAll(/\b(2\.[4-7]\d)\b/g)).map((x) => Number(x[1]));
+  const diffMatches = Array.from(plainText.matchAll(/\b(0\.0[0-6]\d)\b/g)).map((x) => Number(x[1]));
+
+  // ポンド別テーブル解析
+  const weightSpecs = {};
+  const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+  let trMatch;
+  while ((trMatch = trRegex.exec(html)) !== null) {
+    const rowText = stripTags(trMatch[1]);
+    const wMatch = rowText.match(/\b(1[2-6])\s*(?:P|LB|ポンド)\b/i);
+    if (wMatch) {
+      const wKey = `${wMatch[1]}P`;
+      const rM = rowText.match(/\b(2\.[4-7]\d)\b/);
+      const dM = rowText.match(/\b(0\.0[0-6]\d)\b/);
+      if (rM || dM) {
+        weightSpecs[wKey] = {
+          rg: rM ? Number(rM[1]) : 2.5,
+          diff: dM ? Number(dM[1]) : 0.045,
+        };
       }
     }
   }
 
-  const discovered = await discoverAvailableModels(apiKey);
-  for (const model of discovered) {
-    if (tried.has(model)) continue;
-    tried.add(model);
-    try {
-      return await callSingleModel(apiKey, model, contents);
-    } catch (err) {
-      lastError = err;
-    }
+  const defaultRg = weightSpecs["15P"]?.rg || rgMatches[0] || 2.5;
+  const defaultDiff = weightSpecs["15P"]?.diff || diffMatches[0] || 0.045;
+
+  let type = "対称";
+  if (/非対称|Asymmetric/i.test(plainText)) type = "非対称";
+  else if (/スペア|Spare|Polyester|ポリエステル/i.test(plainText)) type = "スペア";
+
+  let coverCategory = "ハイブリッド";
+  if (/ウレタン|Urethane/i.test(plainText)) coverCategory = "ウレタン";
+  else if (/ポリ|Polyester/i.test(plainText)) coverCategory = "ポリ";
+  else if (/ハイブリッド|Hybrid/i.test(plainText)) coverCategory = "ハイブリッド";
+  else if (/パール|Pearl/i.test(plainText)) coverCategory = "パール";
+  else if (/ソリッド|Solid/i.test(plainText)) coverCategory = "ソリッド";
+
+  const surfaceMatch = plainText.match(/(\d{3,4}\s*(?:番|Grit|LSP|アブラロン|ポリッシュ)|ポリッシュ|リアクタグロス|箱出し)/i);
+  const surface = surfaceMatch ? surfaceMatch[1].replace(/\s+/g, "") : "箱出し";
+
+  const coverNameMatch = plainText.match(/(?:カバーストック|Coverstock)[：:\s]*([A-Za-z0-9\s\-+./]+?)(?:コア|Core|RG|表面|カラー|$)/i);
+  const coverName = coverNameMatch ? coverNameMatch[1].trim().slice(0, 48) : "";
+
+  const host = new URL(pageUrl).hostname.toLowerCase();
+  let distributor = "ABS系";
+  let maker = "MOTIV";
+  if (host.includes("hi-sp") || host.includes("storm")) {
+    distributor = "ハイスポーツ系";
+    maker = /ROTO|ロト/i.test(plainText) ? "ROTO GRIP" : "STORM";
+  } else if (host.includes("sunbridge") || host.includes("brunswick") || host.includes("hammer")) {
+    distributor = "サンブリッジ系";
+    maker = /HAMMER|ハンマー/i.test(plainText) ? "HAMMER" : "BRUNSWICK";
+  } else {
+    if (/900GLOBAL|ハニーバジャー/i.test(plainText)) maker = "900GLOBAL";
+    else if (/NANODESU|ナノデス/i.test(plainText)) maker = "NANODESU";
+    else if (/PRO-AM|エリートパフォーマー/i.test(plainText)) maker = "PRO-am";
   }
 
-  throw lastError || new Error("利用可能なGeminiモデルが見つかりませんでした。");
-}
-
-async function callOpenAiCompatible(apiKey, prompt, imageBase64 = "", mimeType = "image/jpeg") {
-  const userContent = imageBase64
-    ? [
-        { type: "text", text: prompt },
-        { type: "image_url", image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
-      ]
-    : prompt;
-
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: "gpt-4o-mini",
-      temperature: 0.15,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: "Return valid JSON only." },
-        { role: "user", content: userContent },
-      ],
-    }),
-  });
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`OpenAI HTTP ${res.status}: ${txt.slice(0, 160)}`);
-  }
-  const json = await res.json();
-  const content = json?.choices?.[0]?.message?.content || "{}";
-  return { model: "gpt-4o-mini", parsed: extractJson(content) };
+  return {
+    name: rawName || "名称未取得ボール",
+    enName: "",
+    maker,
+    distributor,
+    type,
+    coverCategory,
+    coverName,
+    surface,
+    rg: defaultRg,
+    diff: defaultDiff,
+    weightSpecs: Object.keys(weightSpecs).length > 0 ? weightSpecs : undefined,
+    imageUrl: imageUrls[0] || "",
+    imageUrls,
+    sourceUrl: pageUrl,
+  };
 }
 
 export default async function handler(req, res) {
@@ -161,83 +172,96 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: "Method Not Allowed" });
   }
 
-  const {
-    mode = "catalog_sync",
-    provider = "gemini",
-    userApiKey = "",
-    distributor = "",
-    excludeNames = [],
-    query = "",
-    imageBase64 = "",
-    mimeType = "image/jpeg",
-  } = req.body || {};
-
-  const effectiveKey = (userApiKey || "").trim() || (process.env.GEMINI_API_KEY || "").trim();
-
-  if (!effectiveKey) {
-    return res.status(400).json({
-      ok: false,
-      error: "APIキーが未設定です。「⚙ カタログ・AI」でAPIキーを設定してください。",
-    });
-  }
-
   try {
-    if (mode === "score_image") {
-      if (!imageBase64) {
-        return res.status(400).json({ ok: false, error: "画像データが空です。" });
-      }
-      const prompt = [
-        "ボウリングのスコア画面やシートの画像から、各ゲームの合計点数と、もし読み取れる場合は各フレーム(1〜10F)の1投目・2投目の残りピン番号(1〜10の配列)も読み取ってください。",
-        "ストライクの場合は standing1: []、スペアの場合は standing2: [] にしてください。ピン図や残ピン表示が画像にない場合は frames は空配列 [] で構いません。",
-        '次のJSON形式のみで返してください: {"gamesCount": 1, "scores": [200], "venueHint": "", "games": [{"total": 200, "frames": [{"frame": 1, "b1": 9, "b2": 1, "standing1": [10], "standing2": []}]}]}',
-      ].join("\n");
+    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+    const { mode } = body;
 
-      if (provider === "chatgpt" && (userApiKey || "").trim().startsWith("sk-")) {
-        const { model, parsed } = await callOpenAiCompatible(userApiKey.trim(), prompt, imageBase64, mimeType);
-        return res.status(200).json({ ok: true, model, data: parsed || { scores: [] } });
+    // 1. メーカー公式サイトURLからの直接スペック・複数色画像抽出
+    if (mode === "official_url") {
+      const targetUrl = String(body.url || "").trim();
+      if (!isAllowedOfficialUrl(targetUrl)) {
+        return res.status(400).json({
+          ok: false,
+          error: "ABS（absbowling.co.jp）・ハイスポーツ（hi-sp.co.jp）・サンブリッジ（sunbridge-group.com）等の公式サイトURLを指定してください。",
+        });
       }
 
-      const { model, parsed } = await callGeminiWithFallback(effectiveKey, [
-        {
-          role: "user",
-          parts: [{ text: prompt }, { inlineData: { mimeType, data: imageBase64 } }],
+      const pageRes = await fetch(targetUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; BowlingLockerBot/1.0)",
+          Accept: "text/html,application/xhtml+xml",
         },
-      ]);
-      return res.status(200).json({ ok: true, model, data: parsed || { scores: [] } });
+      });
+      if (!pageRes.ok) {
+        return res.status(502).json({ ok: false, error: `公式ページの取得に失敗しました (${pageRes.status})` });
+      }
+      const html = await pageRes.text();
+      const ball = extractBallFromOfficialHtml(html, targetUrl);
+      return res.status(200).json({ ok: true, ball });
     }
 
-    let prompt = "";
-    if (mode === "ball_lookup") {
-      prompt = [
-        `ボウリングボール検索: ${query}`,
-        "該当または関連モデルを最大4件、15ポンド基準スペックとポンド別RG/Diffも含めてJSON配列のみで返してください。",
-        '形式: [{"name":"日本語名","enName":"ENGLISH","maker":"MOTIV","distributor":"ABS系","releaseYm":"2026","type":"対称","coverCategory":"ハイブリッド","coverName":"","surface":"箱出し","rg":2.50,"diff":0.045,"weightSpecs":{"15P":{"rg":2.48,"diff":0.050},"14P":{"rg":2.51,"diff":0.045}},"coreStrength":7,"backendCut":7,"imageUrl":""}]',
-      ].join("\n");
-    } else {
-      const trimmedExclude = Array.isArray(excludeNames) ? excludeNames.slice(-20).join(", ") : "";
-      prompt = [
-        `代理店: ${distributor || "主要メーカー"}`,
-        "代表的なボウリングボールを最大4件、JSON配列のみで返してください。",
-        trimmedExclude ? `除外: ${trimmedExclude}` : "",
-        '形式: [{"name":"日本語名","enName":"ENGLISH","maker":"","distributor":"","releaseYm":"2026","type":"対称","coverCategory":"ハイブリッド","coverName":"","surface":"箱出し","rg":2.50,"diff":0.045,"coreStrength":7,"backendCut":7,"imageUrl":""}]',
-      ]
-        .filter(Boolean)
-        .join("\n");
+    // 2. スコアシート画像解析（Gemini / OpenAI）
+    if (mode === "score_image") {
+      const { provider = "gemini", userApiKey = "", imageBase64 = "", mimeType = "image/jpeg" } = body;
+      const apiKey = userApiKey || (provider === "chatgpt" ? process.env.OPENAI_API_KEY : process.env.GEMINI_API_KEY);
+      if (!apiKey) {
+        return res.status(400).json({ ok: false, error: "APIキーが未設定です。設定画面で入力するか直接スコアを入力してください。" });
+      }
+
+      const prompt =
+        'ボウリングスコア画面の画像から各ゲームの合計スコア配列 "scores" と、可能ならセンター名 "venueHint" をJSONのみで返してください。例: {"scores":[210,195],"venueHint":""}';
+
+      if (provider === "chatgpt") {
+        const oaRes = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            messages: [
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: prompt },
+                  { type: "image_url", image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
+                ],
+              },
+            ],
+            response_format: { type: "json_object" },
+          }),
+        });
+        const oaJson = await oaRes.json();
+        const text = oaJson?.choices?.[0]?.message?.content || "{}";
+        return res.status(200).json({ ok: true, model: "gpt-4o-mini", data: JSON.parse(text) });
+      }
+
+      const gemRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: mimeType, data: imageBase64 } },
+                ],
+              },
+            ],
+            generationConfig: { responseMimeType: "application/json" },
+          }),
+        }
+      );
+      const gemJson = await gemRes.json();
+      const raw = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      return res.status(200).json({ ok: true, model: "gemini-2.5-flash", data: JSON.parse(raw) });
     }
 
-    let result;
-    if (provider === "chatgpt" && (userApiKey || "").trim().startsWith("sk-")) {
-      result = await callOpenAiCompatible(userApiKey.trim(), prompt);
-    } else {
-      result = await callGeminiWithFallback(effectiveKey, [{ role: "user", parts: [{ text: prompt }] }]);
-    }
-
-    const balls = Array.isArray(result.parsed) ? result.parsed : result.parsed?.balls || [];
-    return res.status(200).json({ ok: true, model: result.model, balls: balls.slice(0, 4) });
+    return res.status(400).json({ ok: false, error: "未対応のモードです。" });
   } catch (err) {
-    return res.status(502).json({
-      ok: false,
-      error: err.message || "AI通信エラー",
-    });
+    return res.status(500).json({ ok: false, error: err.message || "サーバーエラー" });
   }
 }
