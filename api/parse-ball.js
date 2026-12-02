@@ -68,7 +68,6 @@ function extractBallFromOfficialHtml(html, pageUrl) {
     "";
   rawName = rawName.split("|")[0].split("–")[0].split("—")[0].trim();
 
-  // 画像URL抽出（og:image + 本文内製品画像）
   const imageSet = new Set();
   const ogImgMatch = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i);
   if (ogImgMatch?.[1]) {
@@ -88,13 +87,10 @@ function extractBallFromOfficialHtml(html, pageUrl) {
   }
   const imageUrls = Array.from(imageSet).slice(0, 10);
 
-  // テーブル・テキストからRG / Diff / カバー / コア抽出
   const plainText = stripTags(html);
-
   const rgMatches = Array.from(plainText.matchAll(/\b(2\.[4-7]\d)\b/g)).map((x) => Number(x[1]));
   const diffMatches = Array.from(plainText.matchAll(/\b(0\.0[0-6]\d)\b/g)).map((x) => Number(x[1]));
 
-  // ポンド別テーブル解析
   const weightSpecs = {};
   const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
   let trMatch;
@@ -131,9 +127,6 @@ function extractBallFromOfficialHtml(html, pageUrl) {
   const surfaceMatch = plainText.match(/(\d{3,4}\s*(?:番|Grit|LSP|アブラロン|ポリッシュ)|ポリッシュ|リアクタグロス|箱出し)/i);
   const surface = surfaceMatch ? surfaceMatch[1].replace(/\s+/g, "") : "箱出し";
 
-  const coverNameMatch = plainText.match(/(?:カバーストック|Coverstock)[：:\s]*([A-Za-z0-9\s\-+./]+?)(?:コア|Core|RG|表面|カラー|$)/i);
-  const coverName = coverNameMatch ? coverNameMatch[1].trim().slice(0, 48) : "";
-
   const host = new URL(pageUrl).hostname.toLowerCase();
   let distributor = "ABS系";
   let maker = "MOTIV";
@@ -156,7 +149,6 @@ function extractBallFromOfficialHtml(html, pageUrl) {
     distributor,
     type,
     coverCategory,
-    coverName,
     surface,
     rg: defaultRg,
     diff: defaultDiff,
@@ -164,6 +156,58 @@ function extractBallFromOfficialHtml(html, pageUrl) {
     imageUrl: imageUrls[0] || "",
     imageUrls,
     sourceUrl: pageUrl,
+  };
+}
+
+function normalizeScorePayload(rawData = {}) {
+  const gamesInput = Array.isArray(rawData.games) ? rawData.games : [];
+  const rawScores = Array.isArray(rawData.scores) ? rawData.scores : [];
+  const count = Math.max(gamesInput.length, rawScores.length, 1);
+
+  const normalizedGames = [];
+  for (let i = 0; i < count; i++) {
+    const g = gamesInput[i] || {};
+    const frames = Array.from({ length: 10 }, (_, fIdx) => {
+      const fObj = Array.isArray(g.frames) ? g.frames[fIdx] || {} : {};
+      const b1 = fObj.b1 !== undefined && fObj.b1 !== null ? String(fObj.b1) : "";
+      const b2 = fObj.b2 !== undefined && fObj.b2 !== null ? String(fObj.b2) : "";
+      const fScore =
+        fObj.score !== undefined && fObj.score !== null && fObj.score !== ""
+          ? String(fObj.score)
+          : "";
+      return { b1, b2, fScore };
+    });
+
+    const standingPins = Array.from({ length: 10 }, (_, fIdx) => {
+      const srcPins = Array.isArray(g.standingPins)
+        ? g.standingPins[fIdx]
+        : Array.isArray(g.pinFrames)
+        ? g.pinFrames[fIdx]?.standing
+        : [];
+      if (!Array.isArray(srcPins)) return [];
+      return srcPins
+        .map((p) => Number(p))
+        .filter((p) => Number.isInteger(p) && p >= 1 && p <= 10);
+    });
+
+    const totalNum =
+      Number(g.totalScore) ||
+      Number(rawScores[i]) ||
+      0;
+
+    if (totalNum > 0 || frames.some((f) => f.fScore || f.b1 || f.b2) || standingPins.some((p) => p.length > 0)) {
+      normalizedGames.push({
+        totalScore: totalNum > 0 ? String(totalNum) : "",
+        frames,
+        standingPins,
+      });
+    }
+  }
+
+  return {
+    games: normalizedGames,
+    scores: normalizedGames.map((g) => Number(g.totalScore) || 0).filter((n) => n > 0),
+    venueHint: String(rawData.venueHint || ""),
   };
 }
 
@@ -176,16 +220,14 @@ export default async function handler(req, res) {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
     const { mode } = body;
 
-    // 1. メーカー公式サイトURLからの直接スペック・複数色画像抽出
     if (mode === "official_url") {
       const targetUrl = String(body.url || "").trim();
       if (!isAllowedOfficialUrl(targetUrl)) {
         return res.status(400).json({
           ok: false,
-          error: "ABS（absbowling.co.jp）・ハイスポーツ（hi-sp.co.jp）・サンブリッジ（sunbridge-group.com）等の公式サイトURLを指定してください。",
+          error: "ABS・ハイスポーツ・サンブリッジ等の公式サイトURLを指定してください。",
         });
       }
-
       const pageRes = await fetch(targetUrl, {
         headers: {
           "User-Agent": "Mozilla/5.0 (compatible; BowlingLockerBot/1.0)",
@@ -200,16 +242,28 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, ball });
     }
 
-    // 2. スコアシート画像解析（Gemini / OpenAI）
     if (mode === "score_image") {
       const { provider = "gemini", userApiKey = "", imageBase64 = "", mimeType = "image/jpeg" } = body;
-      const apiKey = userApiKey || (provider === "chatgpt" ? process.env.OPENAI_API_KEY : process.env.GEMINI_API_KEY);
+      const apiKey =
+        (userApiKey && userApiKey.trim()) ||
+        (provider === "chatgpt"
+          ? process.env.OPENAI_API_KEY
+          : process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
+
       if (!apiKey) {
-        return res.status(400).json({ ok: false, error: "APIキーが未設定です。設定画面で入力するか直接スコアを入力してください。" });
+        return res.status(400).json({
+          ok: false,
+          error: "APIキーが未設定です（環境変数 GEMINI_API_KEY または設定画面のAPIキーを確認してください）。",
+        });
       }
 
-      const prompt =
-        'ボウリングスコア画面の画像から各ゲームの合計スコア配列 "scores" と、可能ならセンター名 "venueHint" をJSONのみで返してください。例: {"scores":[210,195],"venueHint":""}';
+      const prompt = [
+        "ボウリングのスコアシート・モニター写真を解析し、以下のJSON形式のみで返してください。",
+        '各ゲームごとに "totalScore"（合計スコア数値）、"frames"（1〜10フレームの配列。各要素は {"b1":"","b2":"","score":""}。フレームごとの累計/確定スコアがあれば score に入れる）、',
+        '"standingPins"（1〜10フレームの配列。画像に残りピン図や残ピン番号が明記されている場合のみ残っているピン番号[1..10]の配列を入れ、画像に残りピン表記が一切ない場合は [] 空配列にする。推測で埋めないこと）、',
+        'さらに "venueHint"（写っていればセンター名）を返してください。',
+        '出力例: {"venueHint":"コロナキャットボウル","games":[{"totalScore":214,"frames":[{"b1":"X","b2":"","score":"20"},{"b1":"9","b2":"/","score":"39"}],"standingPins":[[],[10],[]]}]}',
+      ].join("");
 
       if (provider === "chatgpt") {
         const oaRes = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -233,8 +287,12 @@ export default async function handler(req, res) {
           }),
         });
         const oaJson = await oaRes.json();
+        if (!oaRes.ok) {
+          throw new Error(oaJson?.error?.message || `OpenAI API エラー (${oaRes.status})`);
+        }
         const text = oaJson?.choices?.[0]?.message?.content || "{}";
-        return res.status(200).json({ ok: true, model: "gpt-4o-mini", data: JSON.parse(text) });
+        const parsed = JSON.parse(text);
+        return res.status(200).json({ ok: true, model: "gpt-4o-mini", data: normalizeScorePayload(parsed) });
       }
 
       const gemRes = await fetch(
@@ -256,8 +314,12 @@ export default async function handler(req, res) {
         }
       );
       const gemJson = await gemRes.json();
-      const raw = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      return res.status(200).json({ ok: true, model: "gemini-2.5-flash", data: JSON.parse(raw) });
+      if (!gemRes.ok) {
+        throw new Error(gemJson?.error?.message || `Gemini API エラー (${gemRes.status})`);
+      }
+      const rawText = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      const parsed = JSON.parse(rawText);
+      return res.status(200).json({ ok: true, model: "gemini-2.5-flash", data: normalizeScorePayload(parsed) });
     }
 
     return res.status(400).json({ ok: false, error: "未対応のモードです。" });

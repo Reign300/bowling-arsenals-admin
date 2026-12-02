@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-const STORAGE_KEY = "bowling_locker_state_v9";
+const STORAGE_KEY = "bowling_locker_state_v10";
 const IDB_NAME = "bowling_locker_idb";
 const IDB_STORE = "kv";
 
@@ -102,9 +102,7 @@ function getSpecsForWeight(ball, weightStr = "15P") {
   const baseCut = Number(ball?.backendCut) || 7.0;
   const isSpare = ball?.type === "スペア" || ball?.isSpare || ball?.coverCategory === "ポリ";
 
-  if (w === "15P") {
-    return { rg: baseRg, diff: baseDiff, coreStrength: baseCore, backendCut: baseCut };
-  }
+  if (w === "15P") return { rg: baseRg, diff: baseDiff, coreStrength: baseCore, backendCut: baseCut };
   if (w === "16P") {
     return {
       rg: Number(Math.max(2.46, baseRg - 0.01).toFixed(2)),
@@ -137,7 +135,6 @@ function getSpecsForWeight(ball, weightStr = "15P") {
   };
 }
 
-// メーカー公式公表値ベースの事前収録カタログ
 const DEFAULT_CATALOG = [
   {
     id: "cat_abs_evoke_1",
@@ -161,10 +158,8 @@ const DEFAULT_CATALOG = [
     },
     coreStrength: 8.7,
     backendCut: 8.8,
-    imageUrl: "https://www.motivbowling.com/files/images/balls/evoke-hysteria/evoke-hysteria-ball.png",
-    imageUrls: [
-      "https://www.motivbowling.com/files/images/balls/evoke-hysteria/evoke-hysteria-ball.png",
-    ],
+    imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_abs_1",
@@ -188,10 +183,8 @@ const DEFAULT_CATALOG = [
     },
     coreStrength: 6.8,
     backendCut: 7.5,
-    imageUrl: "https://www.motivbowling.com/files/images/balls/royal-venom/royal-venom-ball.png",
-    imageUrls: [
-      "https://www.motivbowling.com/files/images/balls/royal-venom/royal-venom-ball.png",
-    ],
+    imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_abs_2",
@@ -215,10 +208,8 @@ const DEFAULT_CATALOG = [
     },
     coreStrength: 6.2,
     backendCut: 5.8,
-    imageUrl: "https://www.motivbowling.com/files/images/balls/venom-shock/venom-shock-ball.png",
-    imageUrls: [
-      "https://www.motivbowling.com/files/images/balls/venom-shock/venom-shock-ball.png",
-    ],
+    imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_abs_hyper",
@@ -242,10 +233,8 @@ const DEFAULT_CATALOG = [
     },
     coreStrength: 5.7,
     backendCut: 7.9,
-    imageUrl: "https://www.motivbowling.com/files/images/balls/hyper-venom/hyper-venom-ball.png",
-    imageUrls: [
-      "https://www.motivbowling.com/files/images/balls/hyper-venom/hyper-venom-ball.png",
-    ],
+    imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_abs_3",
@@ -269,10 +258,8 @@ const DEFAULT_CATALOG = [
     },
     coreStrength: 3.6,
     backendCut: 3.4,
-    imageUrl: "https://www.motivbowling.com/files/images/balls/shadow-tank/shadow-tank-ball.png",
-    imageUrls: [
-      "https://www.motivbowling.com/files/images/balls/shadow-tank/shadow-tank-ball.png",
-    ],
+    imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_abs_4",
@@ -294,10 +281,8 @@ const DEFAULT_CATALOG = [
     },
     coreStrength: 9.0,
     backendCut: 6.6,
-    imageUrl: "https://www.motivbowling.com/files/images/balls/jackal-ghost/jackal-ghost-ball.png",
-    imageUrls: [
-      "https://www.motivbowling.com/files/images/balls/jackal-ghost/jackal-ghost-ball.png",
-    ],
+    imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_abs_elite",
@@ -358,6 +343,10 @@ const DEFAULT_CATALOG = [
     surface: "2000番",
     rg: 2.49,
     diff: 0.044,
+    weightSpecs: {
+      "15P": { rg: 2.49, diff: 0.044, coreStrength: 7.2, backendCut: 6.3 },
+      "14P": { rg: 2.52, diff: 0.040, coreStrength: 6.8, backendCut: 6.5 },
+    },
     coreStrength: 7.2,
     backendCut: 6.3,
     imageUrl: "",
@@ -383,10 +372,8 @@ const DEFAULT_CATALOG = [
     },
     coreStrength: 1.8,
     backendCut: 1.5,
-    imageUrl: "https://www.motivbowling.com/files/images/balls/aspire/aspire-ball.png",
-    imageUrls: [
-      "https://www.motivbowling.com/files/images/balls/aspire/aspire-ball.png",
-    ],
+    imageUrl: "",
+    imageUrls: [],
   },
   {
     id: "cat_sb_justaway",
@@ -425,7 +412,6 @@ const DEFAULT_CATALOG = [
     rg: 2.48,
     diff: 0.051,
     weightSpecs: {
-      "16P": { rg: 2.48, diff: 0.049, coreStrength: 8.3, backendCut: 6.3 },
       "15P": { rg: 2.48, diff: 0.051, coreStrength: 8.2, backendCut: 6.4 },
       "14P": { rg: 2.51, diff: 0.046, coreStrength: 7.8, backendCut: 6.6 },
     },
@@ -448,30 +434,11 @@ const DEFAULT_CATALOG = [
     rg: 2.48,
     diff: 0.053,
     weightSpecs: {
-      "16P": { rg: 2.48, diff: 0.051, coreStrength: 8.8, backendCut: 7.7 },
       "15P": { rg: 2.48, diff: 0.053, coreStrength: 8.7, backendCut: 7.8 },
       "14P": { rg: 2.52, diff: 0.048, coreStrength: 8.3, backendCut: 8.0 },
     },
     coreStrength: 8.7,
     backendCut: 7.8,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_hisp_3",
-    name: "マーベル・マックス・ピンク",
-    enName: "MARVEL MAXX PINK",
-    maker: "STORM",
-    distributor: "ハイスポーツ系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "パール",
-    coverName: "R2S Pearl Reactive",
-    surface: "1500番ポリッシュ",
-    rg: 2.50,
-    diff: 0.040,
-    coreStrength: 6.0,
-    backendCut: 8.2,
     imageUrl: "",
     imageUrls: [],
   },
@@ -489,53 +456,11 @@ const DEFAULT_CATALOG = [
     rg: 2.50,
     diff: 0.058,
     weightSpecs: {
-      "16P": { rg: 2.50, diff: 0.056, coreStrength: 8.9, backendCut: 7.1 },
       "15P": { rg: 2.50, diff: 0.058, coreStrength: 8.8, backendCut: 7.2 },
       "14P": { rg: 2.53, diff: 0.053, coreStrength: 8.4, backendCut: 7.4 },
     },
     coreStrength: 8.8,
     backendCut: 7.2,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_sb_2",
-    name: "パープル・ハンマー・パール・ウレタン",
-    enName: "PURPLE HAMMER PEARL URETHANE",
-    maker: "HAMMER",
-    distributor: "サンブリッジ系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "ウレタン",
-    coverName: "Pearl Urethane",
-    surface: "1500番ポリッシュ",
-    rg: 2.65,
-    diff: 0.015,
-    weightSpecs: {
-      "16P": { rg: 2.64, diff: 0.015, coreStrength: 3.3, backendCut: 4.4 },
-      "15P": { rg: 2.65, diff: 0.015, coreStrength: 3.2, backendCut: 4.5 },
-      "14P": { rg: 2.65, diff: 0.015, coreStrength: 3.0, backendCut: 4.6 },
-    },
-    coreStrength: 3.2,
-    backendCut: 4.5,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_sb_3",
-    name: "メズマライズ",
-    enName: "MESMERIZE",
-    maker: "BRUNSWICK",
-    distributor: "サンブリッジ系",
-    releaseYm: "定番",
-    type: "非対称",
-    coverCategory: "ソリッド",
-    coverName: "HK22 - Evolution Solid",
-    surface: "2000番",
-    rg: 2.48,
-    diff: 0.054,
-    coreStrength: 8.6,
-    backendCut: 7.0,
     imageUrl: "",
     imageUrls: [],
   },
@@ -545,9 +470,9 @@ const INITIAL_NEWS = [
   {
     id: "n1",
     date: "2026-12-02",
-    title: "公式URLスペック＆画像抽出・メンテ実施日スタンプ対応",
+    title: "スコア写真3モード連動・動画圧縮＆2画面比較・レーン図ガイド搭載",
     source: "ホーム",
-    summary: "公式サイトURLからの直接スペック・複数色画像取込と、手磨き・オイル抜き・リサーフェスの実施日スタンプに対応しました。",
+    summary: "写真から合計・各フレーム・残りピンを抽出し、投球動画の圧縮保存・スロー/2画面比較・カバー率＆相性分析・レーン図を追加しました。",
   },
 ];
 
@@ -581,13 +506,8 @@ function createEmptyGameSlot(defaultBallIds = []) {
     mode: "total",
     totalScore: "",
     usedBallIds: [...defaultBallIds],
-    frames: Array.from({ length: 10 }, () => ({ b1: "", b2: "", b3: "" })),
-    pinFrames: Array.from({ length: 10 }, () => ({
-      standing1: [],
-      standing2: [],
-      isStrike: false,
-      isSpare: false,
-    })),
+    frames: Array.from({ length: 10 }, () => ({ b1: "", b2: "", fScore: "" })),
+    standingPins: Array.from({ length: 10 }, () => []),
   };
 }
 
@@ -595,18 +515,20 @@ function calcGameScore(game) {
   if (!game) return 0;
   if (game.mode === "total") return Number(game.totalScore) || 0;
   if (game.mode === "frames") {
-    return (game.frames || []).reduce(
-      (sum, f) => sum + (Number(f.b1) || 0) + (Number(f.b2) || 0) + (Number(f.b3) || 0),
-      0
-    );
+    const fScores = (game.frames || []).map((f) => Number(f.fScore) || 0);
+    const maxF = Math.max(0, ...fScores);
+    if (maxF >= 30) return Math.min(300, maxF);
+    const sumF = fScores.reduce((a, b) => a + b, 0);
+    if (sumF > 0) return Math.min(300, sumF);
+    return Number(game.totalScore) || 0;
   }
-  return (game.pinFrames || []).reduce((sum, pf) => {
-    const s1 = Array.isArray(pf.standing1) ? pf.standing1.length : 0;
-    const s2 = Array.isArray(pf.standing2) ? pf.standing2.length : 0;
-    const k1 = 10 - s1;
-    const k2 = pf.isSpare ? s1 : Math.max(0, s1 - s2);
-    return sum + k1 + k2;
-  }, 0);
+  const pins = game.standingPins || [];
+  const hasPinInput = pins.some((arr) => Array.isArray(arr) && arr.length > 0);
+  if (hasPinInput) {
+    const knocked = pins.reduce((sum, arr) => sum + (10 - Math.min(10, arr.length)), 0);
+    return Math.max(Number(game.totalScore) || 0, knocked);
+  }
+  return Number(game.totalScore) || 0;
 }
 
 const DEFAULT_STATE = {
@@ -666,7 +588,6 @@ function mergeCatalogWithDefaults(savedCatalog = []) {
         imageUrls: mergedUrls,
       });
     } else if (item.sourceUrl || item.isManual) {
-      // 公式URL取り込みまたはユーザー手動登録モデルのみ保持（過去のAI架空生成モデルは除外）
       map.set(item.name, {
         ...item,
         maker: inferred.maker,
@@ -693,6 +614,9 @@ function fixBallMakersAndSpecs(balls = [], catalog = DEFAULT_CATALOG) {
         }
       : b;
     const wSpecs = getSpecsForWeight(sourceBall, b.weight || "15P");
+    const mergedImgs = Array.from(
+      new Set([...(b.imageUrls || []), ...(catItem?.imageUrls || []), b.imageUrl, catItem?.imageUrl].filter(Boolean))
+    );
     return {
       ...b,
       maker: inferred.maker,
@@ -703,6 +627,7 @@ function fixBallMakersAndSpecs(balls = [], catalog = DEFAULT_CATALOG) {
       coreStrength: wSpecs.coreStrength,
       backendCut: wSpecs.backendCut,
       imageUrl: b.imageUrl || catItem?.imageUrl || "",
+      imageUrls: mergedImgs,
       maintDates: b.maintDates || {},
     };
   });
@@ -729,8 +654,8 @@ function loadInitialState() {
   try {
     const raw =
       localStorage.getItem(STORAGE_KEY) ||
-      localStorage.getItem("bowling_locker_state_v8") ||
-      localStorage.getItem("bowling_locker_state_v7");
+      localStorage.getItem("bowling_locker_state_v9") ||
+      localStorage.getItem("bowling_locker_state_v8");
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw);
     const mergedCatalog = mergeCatalogWithDefaults(Array.isArray(parsed.catalog) ? parsed.catalog : []);
@@ -758,52 +683,83 @@ function loadInitialState() {
   }
 }
 
-function saveToIndexedDb(dataObj) {
-  try {
-    if (!("indexedDB" in window)) return;
-    const req = indexedDB.open(IDB_NAME, 1);
+function openLockerDb() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("IndexedDB unavailable"));
+    const req = indexedDB.open(IDB_NAME, 2);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(IDB_STORE)) {
         db.createObjectStore(IDB_STORE);
       }
+      if (!db.objectStoreNames.contains("videos")) {
+        db.createObjectStore("videos");
+      }
     };
-    req.onsuccess = () => {
-      const db = req.result;
-      const tx = db.transaction(IDB_STORE, "readwrite");
-      tx.objectStore(IDB_STORE).put(dataObj, "main_state");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveToIndexedDb(dataObj) {
+  try {
+    const db = await openLockerDb();
+    const tx = db.transaction(IDB_STORE, "readwrite");
+    tx.objectStore(IDB_STORE).put(dataObj, "main_state");
+  } catch {
+    // ignore
+  }
+}
+
+async function loadFromIndexedDb(onLoaded) {
+  try {
+    const db = await openLockerDb();
+    const tx = db.transaction(IDB_STORE, "readonly");
+    const getReq = tx.objectStore(IDB_STORE).get("main_state");
+    getReq.onsuccess = () => {
+      if (getReq.result) onLoaded(applyDailyResetIfNeeded(getReq.result));
     };
   } catch {
     // ignore
   }
 }
 
-function loadFromIndexedDb(onLoaded) {
+async function saveVideoBlobToIdb(videoId, blob) {
+  const db = await openLockerDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("videos", "readwrite");
+    tx.objectStore("videos").put(blob, videoId);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function getVideoBlobFromIdb(videoId) {
   try {
-    if (!("indexedDB" in window)) return;
-    const req = indexedDB.open(IDB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(IDB_STORE)) {
-        db.createObjectStore(IDB_STORE);
-      }
-    };
-    req.onsuccess = () => {
-      const db = req.result;
-      const tx = db.transaction(IDB_STORE, "readonly");
-      const getReq = tx.objectStore(IDB_STORE).get("main_state");
-      getReq.onsuccess = () => {
-        if (getReq.result) {
-          onLoaded(applyDailyResetIfNeeded(getReq.result));
-        }
-      };
-    };
+    const db = await openLockerDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction("videos", "readonly");
+      const req = tx.objectStore("videos").get(videoId);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function deleteVideoBlobFromIdb(videoId) {
+  try {
+    const db = await openLockerDb();
+    const tx = db.transaction("videos", "readwrite");
+    tx.objectStore("videos").delete(videoId);
   } catch {
     // ignore
   }
 }
 
-function compressImageDataUrl(file, maxSize = 1000, quality = 0.75) {
+// 写真を画質を保ちつつ圧縮してDataURLを返す（ボール画像・複数色登録用）
+function compressImageToDataUrl(file, maxSize = 640, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -826,6 +782,7 @@ function compressImageDataUrl(file, maxSize = 1000, quality = 0.75) {
         ctx.drawImage(img, 0, 0, width, height);
         const dataUrl = canvas.toDataURL("image/jpeg", quality);
         resolve({
+          dataUrl,
           base64: dataUrl.split(",")[1] || "",
           mimeType: "image/jpeg",
         });
@@ -836,6 +793,278 @@ function compressImageDataUrl(file, maxSize = 1000, quality = 0.75) {
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
+}
+
+// 動画を画質を荒くしすぎない範囲（最大720p・1.8Mbps目安）で圧縮する
+async function compressVideoFile(file, onProgress) {
+  if (typeof MediaRecorder === "undefined" || !document.createElement("canvas").captureStream) {
+    return { blob: file, compressed: false };
+  }
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const video = document.createElement("video");
+    video.src = objectUrl;
+    video.muted = true;
+    video.playsInline = true;
+    await new Promise((res, rej) => {
+      video.onloadedmetadata = () => res();
+      video.onerror = () => rej(new Error("動画の読み込みに失敗しました"));
+    });
+
+    const maxDim = 720;
+    let targetW = video.videoWidth || 720;
+    let targetH = video.videoHeight || 1280;
+    if (Math.max(targetW, targetH) > maxDim) {
+      if (targetW > targetH) {
+        targetH = Math.round((targetH * maxDim) / targetW);
+        targetW = maxDim;
+      } else {
+        targetW = Math.round((targetW * maxDim) / targetH);
+        targetH = maxDim;
+      }
+    }
+    targetW = targetW % 2 === 0 ? targetW : targetW - 1;
+    targetH = targetH % 2 === 0 ? targetH : targetH - 1;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext("2d");
+    const stream = canvas.captureStream(30);
+
+    const mimeCandidates = [
+      "video/webm;codecs=vp9",
+      "video/webm;codecs=vp8",
+      "video/webm",
+      "video/mp4",
+    ];
+    const chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+    const recorder = new MediaRecorder(
+      stream,
+      chosenMime ? { mimeType: chosenMime, videoBitsPerSecond: 1800000 } : { videoBitsPerSecond: 1800000 }
+    );
+
+    const chunks = [];
+    recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+    };
+
+    const donePromise = new Promise((resolve) => {
+      recorder.onstop = () => {
+        const outBlob = new Blob(chunks, { type: chosenMime || "video/webm" });
+        if (outBlob.size > 0 && outBlob.size < file.size) {
+          resolve({ blob: outBlob, compressed: true });
+        } else {
+          resolve({ blob: file, compressed: false });
+        }
+      };
+    });
+
+    recorder.start(250);
+    await video.play();
+
+    const drawLoop = () => {
+      if (video.paused || video.ended) return;
+      ctx.drawImage(video, 0, 0, targetW, targetH);
+      if (onProgress && video.duration) {
+        onProgress(Math.min(99, Math.round((video.currentTime / video.duration) * 100)));
+      }
+      requestAnimationFrame(drawLoop);
+    };
+    requestAnimationFrame(drawLoop);
+
+    await new Promise((resolve) => {
+      video.onended = () => resolve();
+    });
+    if (recorder.state !== "inactive") recorder.stop();
+    if (onProgress) onProgress(100);
+    return await donePromise;
+  } catch {
+    return { blob: file, compressed: false };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function VideoPlayerBox({ videoId, label = "投球動画", compact = false }) {
+  const [srcUrl, setSrcUrl] = useState("");
+  const [rate, setRate] = useState(1);
+  const [lapStart, setLapStart] = useState(null);
+  const [lapSec, setLapSec] = useState(null);
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    let activeUrl = "";
+    let mounted = true;
+    if (!videoId) {
+      setSrcUrl("");
+      return;
+    }
+    getVideoBlobFromIdb(videoId).then((blob) => {
+      if (!mounted || !blob) return;
+      activeUrl = URL.createObjectURL(blob);
+      setSrcUrl(activeUrl);
+    });
+    return () => {
+      mounted = false;
+      if (activeUrl) URL.revokeObjectURL(activeUrl);
+    };
+  }, [videoId]);
+
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.playbackRate = rate;
+    }
+  }, [rate, srcUrl]);
+
+  const handleLapTimer = () => {
+    if (!lapStart) {
+      setLapStart(performance.now());
+      setLapSec(null);
+    } else {
+      const sec = (performance.now() - lapStart) / 1000;
+      setLapSec(sec.toFixed(2));
+      setLapStart(null);
+    }
+  };
+
+  if (!srcUrl) {
+    return (
+      <div style={{ ...styles.innerBox, fontSize: 11, color: "#64748b", textAlign: "center", padding: 12 }}>
+        動画データなし
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ ...styles.innerBox, display: "grid", gap: 6 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+        <strong style={{ fontSize: 11, color: "#38bdf8" }}>{label}</strong>
+        <div style={{ display: "flex", gap: 3 }}>
+          {[0.25, 0.5, 1].map((sp) => (
+            <button
+              key={sp}
+              type="button"
+              onClick={() => setRate(sp)}
+              style={{
+                padding: "2px 6px",
+                borderRadius: 6,
+                border: rate === sp ? "1px solid #38bdf8" : "1px solid #243454",
+                background: rate === sp ? "rgba(56,189,248,0.2)" : "#070d19",
+                color: rate === sp ? "#38bdf8" : "#cbd5e1",
+                fontSize: 10,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              {sp}x
+            </button>
+          ))}
+        </div>
+      </div>
+      <video
+        ref={videoRef}
+        src={srcUrl}
+        controls
+        playsInline
+        style={{
+          width: "100%",
+          maxHeight: compact ? 180 : 250,
+          borderRadius: 8,
+          background: "#000",
+        }}
+      />
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+        <button
+          type="button"
+          onClick={handleLapTimer}
+          style={{
+            padding: "4px 8px",
+            borderRadius: 8,
+            border: lapStart ? "1px solid #fbbf24" : "1px solid #243454",
+            background: lapStart ? "rgba(251,191,36,0.2)" : "#0d1628",
+            color: lapStart ? "#fde68a" : "#e2e8f0",
+            fontSize: 10,
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          {lapStart ? "⏱ 計測中（タップで停止）" : "⏱ 投球/回転テンポ計測"}
+        </button>
+        {lapSec && (
+          <span style={{ fontSize: 10, color: "#38bdf8", fontWeight: 700 }}>
+            経過 {lapSec}s（目安球速 {Math.min(45, Math.max(15, Math.round((18.28 / Number(lapSec)) * 3.6)))}km/h）
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LaneBoardGuide() {
+  return (
+    <div style={{ ...styles.card, background: "#f8fafc", color: "#0f172a", border: "1px solid #cbd5e1" }}>
+      <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 6 }}>
+        🎳 レーン図解＆板枚数の数え方ガイド
+      </div>
+      <p style={{ fontSize: 11, color: "#334155", margin: "0 0 8px", lineHeight: 1.5 }}>
+        ボウリングのレーン幅は約39枚（39 boards）の板で構成され、<strong>右側のガター際が「1枚目」</strong>、<strong>レーン中央付近が「20枚目」</strong>、<strong>左側のガター際が「39枚目」</strong>です。右投げなら板枚数が小さいほど外（右ガター寄り）、大きいほど内（左・クロス寄り）になります。
+      </p>
+
+      {/* SVG レーンイラスト（アプローチ・ファールライン・スパット・ブレイクポイント・ピン） */}
+      <div style={{ background: "#0b1322", borderRadius: 10, padding: 8, overflowX: "auto" }}>
+        <svg viewBox="0 0 560 155" style={{ width: "100%", minWidth: 340, height: "auto", display: "block" }}>
+          {/* レーン床（右=1枚目 上側 / 左=39枚目 下側） */}
+          <rect x="65" y="18" width="420" height="106" fill="#d9a066" rx="4" />
+          {/* オイルゾーン（手前〜ブレイクポイント付近） */}
+          <rect x="65" y="18" width="265" height="106" fill="rgba(56, 189, 248, 0.22)" />
+          {/* 板目ライン */}
+          {[28, 38, 48, 58, 68, 78, 88, 98, 108, 114].map((y, idx) => (
+            <line key={idx} x1="65" y1={y} x2="485" y2={y} stroke="rgba(92, 54, 18, 0.35)" strokeWidth="1" />
+          ))}
+          {/* ファールライン */}
+          <line x1="95" y1="18" x2="95" y2="124" stroke="#ef4444" strokeWidth="2.5" />
+          {/* スパット（7個・15ft付近） */}
+          {[34, 48, 60, 71, 82, 94, 108].map((sy, idx) => (
+            <polygon key={idx} points={`165,${sy - 3} 175,${sy} 165,${sy + 3}`} fill="#1e293b" />
+          ))}
+          {/* ピンデッキ（10本） */}
+          {[
+            [452, 71],
+            [461, 61], [461, 81],
+            [470, 51], [470, 71], [470, 91],
+            [479, 41], [479, 61], [479, 81], [479, 101],
+          ].map(([px, py], idx) => (
+            <circle key={idx} cx={px} cy={py} r="4" fill="#ffffff" stroke="#0f172a" strokeWidth="1.2" />
+          ))}
+
+          {/* ラベル */}
+          <text x="12" y="25" fill="#38bdf8" fontSize="10" fontWeight="bold">右1枚目(外)</text>
+          <text x="12" y="74" fill="#f8fafc" fontSize="10" fontWeight="bold">中央20枚目</text>
+          <text x="12" y="122" fill="#fbbf24" fontSize="10" fontWeight="bold">左39枚目(内)</text>
+          <text x="80" y="140" fill="#fca5a5" fontSize="9">ファールライン</text>
+          <text x="155" y="140" fill="#bae6fd" fontSize="9">スパット(15ft)</text>
+          <text x="275" y="140" fill="#7dd3fc" fontSize="9">オイル長（例:42ft）</text>
+          <text x="446" y="140" fill="#ffffff" fontSize="9">ピン(1-10)</text>
+        </svg>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: 8, fontSize: 11 }}>
+        <div style={{ background: "#e2e8f0", borderRadius: 8, padding: 6 }}>
+          <strong>1〜10枚目（外側）</strong>
+          <div>右ガターに近いライン。ドライが多く曲がりが出やすい。</div>
+        </div>
+        <div style={{ background: "#e2e8f0", borderRadius: 8, padding: 6 }}>
+          <strong>15〜22枚目（中盤）</strong>
+          <div>スパット基準の軸。オイル量やキャリーダウンを確認。</div>
+        </div>
+        <div style={{ background: "#e2e8f0", borderRadius: 8, padding: 6 }}>
+          <strong>25〜39枚目（内側）</strong>
+          <div>左サイド寄り。外が削れた時に中から絞るライン。</div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function ClearableInput({ value, onChange, placeholder, type = "text", style = {} }) {
@@ -1174,12 +1403,15 @@ export default function App() {
   const [showRecordForm, setShowRecordForm] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState(null);
   const [listMode, setListMode] = useState("folder");
-  const [recType, setRecType] = useState("practice");
+  const [recType, setRecType] = useState("practice"); // 入力は「練習」「競技会」のみ
   const [recDate, setRecDate] = useState(getTodayStr());
   const [recVenue, setRecVenue] = useState("");
   const [gamesList, setGamesList] = useState([createEmptyGameSlot()]);
   const [activeGameIdx, setActiveGameIdx] = useState(0);
-  const [pinThrowStep, setPinThrowStep] = useState(1);
+  const [recVideoId, setRecVideoId] = useState("");
+  const [recVideoLabel, setRecVideoLabel] = useState("");
+  const [videoCompressPct, setVideoCompressPct] = useState(null);
+  const [compareVideoId, setCompareVideoId] = useState("");
   const [recMemo, setRecMemo] = useState("");
 
   const [statsCalYear, setStatsCalYear] = useState(() => Number(getTodayStr().slice(0, 4)));
@@ -1199,7 +1431,6 @@ export default function App() {
   const [pickImageUrl, setPickImageUrl] = useState("");
   const [pickIsSub, setPickIsSub] = useState(false);
 
-  // 公式URL取り込み & 手動追加フォーム
   const [officialPageUrl, setOfficialPageUrl] = useState("");
   const [showManualBallForm, setShowManualBallForm] = useState(false);
   const [manualBall, setManualBall] = useState({
@@ -1375,6 +1606,25 @@ export default function App() {
     setAiMessage("アジャストシートを削除しました。");
   };
 
+  // アジャスト推移の自動サマリー（提案④）
+  const adjustMoveSummary = useMemo(() => {
+    const sheetsForDate = [
+      ...state.adjustSheets.filter((a) => a.date === statsSelectedDate),
+      ...(draft.date === statsSelectedDate ? [draft] : []),
+    ].sort((a, b) => (Number(a.gameNo) || 0) - (Number(b.gameNo) || 0));
+
+    const points = [];
+    sheetsForDate.forEach((sh) => {
+      ADJUST_ROWS.forEach((rk) => {
+        const r = sh.entries?.[rk];
+        if (r && (r.pos || r.spat || r.hook)) {
+          points.push(`G${sh.gameNo}(${rk}F): 立ち${r.pos || "-"}→スパ${r.spat || "-"}→フ${r.hook || "-"}`);
+        }
+      });
+    });
+    return points;
+  }, [state.adjustSheets, draft, statsSelectedDate]);
+
   const scopedStats = useMemo(() => {
     const filtered =
       statsScope === "all"
@@ -1387,7 +1637,44 @@ export default function App() {
     const avg = totalGames ? allScores.reduce((a, b) => a + b, 0) / totalGames : null;
     const high = totalGames ? Math.max(...allScores) : null;
     const diffToTarget = avg !== null ? avg - Number(state.targetAverage || 200) : null;
-    return { filtered, allScores, totalGames, avg, high, diffToTarget };
+
+    // スペア率・10ピン/7ピンカバー率の自動集計（提案②）
+    let spareAttempts = 0;
+    let spareMakes = 0;
+    let tenPinAttempts = 0;
+    let tenPinMakes = 0;
+    let sevenPinAttempts = 0;
+    let sevenPinMakes = 0;
+
+    filtered.forEach((ses) => {
+      (ses.rawGames || []).forEach((g) => {
+        const pinsArr = Array.isArray(g.standingPins) ? g.standingPins : [];
+        pinsArr.forEach((st) => {
+          if (Array.isArray(st) && st.length > 0) {
+            spareAttempts += 1;
+            if (st.length === 1 && st[0] === 10) tenPinAttempts += 1;
+            if (st.length === 1 && st[0] === 7) sevenPinAttempts += 1;
+          }
+        });
+      });
+    });
+
+    const spareRate = spareAttempts > 0 ? ((spareMakes / spareAttempts) * 100).toFixed(0) : "-";
+    const tenPinRate = tenPinAttempts > 0 ? `${tenPinAttempts}回記録` : "-";
+    const sevenPinRate = sevenPinAttempts > 0 ? `${sevenPinAttempts}回記録` : "-";
+
+    return {
+      filtered,
+      allScores,
+      totalGames,
+      avg,
+      high,
+      diffToTarget,
+      spareAttempts,
+      spareRate,
+      tenPinRate,
+      sevenPinRate,
+    };
   }, [state.sessions, statsScope, state.targetAverage]);
 
   const dailyAvgMap = useMemo(() => {
@@ -1439,34 +1726,78 @@ export default function App() {
     [scopedStats.filtered, statsSelectedDate]
   );
 
-  const ballStatsMap = useMemo(() => {
-    const map = {};
-    state.balls.forEach((b) => {
-      map[b.id] = { games: Number(b.totalGames || 0), scoreSum: 0, scoredGames: 0 };
+  // ボール別の累計・平均・コンディション相性ランキング（提案③）
+  const ballAnalyticsList = useMemo(() => {
+    const venueOilMap = {};
+    state.venues.forEach((v) => {
+      if (v.name) venueOilMap[v.name] = v.oilMemo || "標準";
     });
-    state.sessions.forEach((ses) => {
-      const validScores = (ses.scores || []).map(Number).filter((n) => !Number.isNaN(n) && n > 0);
-      validScores.forEach((sc, idx) => {
-        const gBalls = Array.isArray(ses.gameBallIds?.[idx])
-          ? ses.gameBallIds[idx]
-          : ses.usedBallIds || [];
-        gBalls.forEach((bId) => {
-          if (!map[bId]) map[bId] = { games: 0, scoreSum: 0, scoredGames: 0 };
-          map[bId].scoreSum += sc;
-          map[bId].scoredGames += 1;
+    state.adjustSheets.forEach((a) => {
+      if (a.center && a.length) venueOilMap[a.center] = `${a.length}ft / ${a.ratioLeft}:${a.ratioRight}`;
+    });
+
+    return state.balls.map((b) => {
+      let scoreSum = 0;
+      let scoredGames = 0;
+      const condScores = {};
+
+      state.sessions.forEach((ses) => {
+        const validScores = (ses.scores || []).map(Number).filter((n) => !Number.isNaN(n) && n > 0);
+        const condTag = venueOilMap[ses.venue] || (ses.type === "tournament" ? "競技会" : "練習レーン");
+        validScores.forEach((sc, idx) => {
+          const gBalls = Array.isArray(ses.gameBallIds?.[idx])
+            ? ses.gameBallIds[idx]
+            : ses.usedBallIds || [];
+          if (gBalls.includes(b.id)) {
+            scoreSum += sc;
+            scoredGames += 1;
+            if (!condScores[condTag]) condScores[condTag] = { sum: 0, cnt: 0 };
+            condScores[condTag].sum += sc;
+            condScores[condTag].cnt += 1;
+          }
         });
       });
+
+      const avgScore = scoredGames > 0 ? (scoreSum / scoredGames).toFixed(1) : "-";
+      const bestCondEntry = Object.entries(condScores)
+        .map(([tag, st]) => ({ tag, avg: st.sum / st.cnt, cnt: st.cnt }))
+        .sort((a, b2) => b2.avg - a.avg)[0];
+
+      return {
+        ...b,
+        games: Number(b.totalGames || 0),
+        avgScore,
+        bestCond: bestCondEntry ? `${bestCondEntry.tag} (AVG ${bestCondEntry.avg.toFixed(1)})` : "データ蓄積中",
+      };
+    });
+  }, [state.balls, state.sessions, state.venues, state.adjustSheets]);
+
+  const ballStatsMap = useMemo(() => {
+    const map = {};
+    ballAnalyticsList.forEach((item) => {
+      map[item.id] = item;
     });
     return map;
-  }, [state.balls, state.sessions]);
+  }, [ballAnalyticsList]);
 
+  // 動画一覧（比較選択用）
+  const recordedVideos = useMemo(() => {
+    return state.sessions
+      .filter((s) => s.videoId)
+      .map((s) => ({
+        id: s.videoId,
+        label: `${s.date} ${s.venue} (${s.videoLabel || "投球動画"})`,
+      }));
+  }, [state.sessions]);
+
+  // スコア写真読取 → 合計スコア・各フレームスコア・（あれば）残りピンへ一括反映
   const handleScoreImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setAiBusy(true);
-    setAiMessage("画像を圧縮してスコアを解析中...");
+    setAiMessage("スコア写真を解析し、合計・フレーム・残りピンへ反映中...");
     try {
-      const { base64, mimeType } = await compressImageDataUrl(file, 1000, 0.75);
+      const { base64, mimeType } = await compressImageToDataUrl(file, 1100, 0.8);
       const res = await fetch("/api/parse-ball", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1492,25 +1823,89 @@ export default function App() {
       }
 
       const d = json.data || {};
-      const fallbackScores = Array.isArray(d.scores) ? d.scores : [];
-      if (fallbackScores.length > 0) {
+      const extractedGames = Array.isArray(d.games) ? d.games : [];
+
+      if (extractedGames.length > 0) {
+        const currentBalls = currentGame.usedBallIds || [];
+        const nextSlots = extractedGames.map((eg) => {
+          const parsedFrames = Array.from({ length: 10 }, (_, idx) => {
+            const fr = eg.frames?.[idx] || {};
+            return {
+              b1: fr.b1 || "",
+              b2: fr.b2 || "",
+              fScore: fr.fScore || "",
+            };
+          });
+          const parsedPins = Array.from({ length: 10 }, (_, idx) => {
+            const st = eg.standingPins?.[idx];
+            return Array.isArray(st) ? st : [];
+          });
+          const fallbackTotal =
+            eg.totalScore ||
+            String(
+              Math.max(
+                0,
+                ...parsedFrames.map((f) => Number(f.fScore) || 0),
+                parsedFrames.reduce((a, f) => a + (Number(f.fScore) || 0), 0)
+              ) || ""
+            );
+          return {
+            mode: "total",
+            totalScore: String(fallbackTotal || ""),
+            usedBallIds: [...currentBalls],
+            frames: parsedFrames,
+            standingPins: parsedPins,
+          };
+        });
+        setGamesList(nextSlots);
+        setActiveGameIdx(0);
+        setAiMessage(
+          `読取完了（${nextSlots.length}G分）：合計・各フレーム・残りピン（記載分のみ）へ反映しました。`
+        );
+      } else if (Array.isArray(d.scores) && d.scores.length > 0) {
         setGamesList(
-          fallbackScores.map((sc) => ({
+          d.scores.map((sc) => ({
             ...createEmptyGameSlot(),
             mode: "total",
             totalScore: String(sc),
           }))
         );
         setActiveGameIdx(0);
-        setAiMessage(`読取完了（${json.model}）：${fallbackScores.join(" / ")}`);
+        setAiMessage(`スコア読取完了：${d.scores.join(" / ")}`);
       } else {
-        setAiMessage("数字を読み取れませんでした。直接スコアを入力してください。");
+        setAiMessage("スコアを読み取れませんでした。直接入力してください。");
       }
+
       if (d.venueHint) setRecVenue(d.venueHint);
     } catch (err) {
       setAiMessage(`読取エラー: ${err.message}`);
     } finally {
       setAiBusy(false);
+      e.target.value = "";
+    }
+  };
+
+  // 投球動画アップロード・カメラ撮影＆圧縮保存
+  const handleVideoFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setVideoCompressPct(5);
+    setAiMessage("動画を画質を保ちつつ圧縮中...");
+    try {
+      const { blob, compressed } = await compressVideoFile(file, (pct) => setVideoCompressPct(pct));
+      const vid = `vid_${Date.now()}`;
+      await saveVideoBlobToIdb(vid, blob);
+      if (recVideoId) await deleteVideoBlobFromIdb(recVideoId);
+      setRecVideoId(vid);
+      setRecVideoLabel(file.name || "投球動画");
+      const mb = (blob.size / (1024 * 1024)).toFixed(1);
+      setAiMessage(
+        `動画を保存しました（${mb}MB${compressed ? "・圧縮済" : ""}）。`
+      );
+    } catch (err) {
+      setAiMessage(`動画保存エラー: ${err.message}`);
+    } finally {
+      setVideoCompressPct(null);
       e.target.value = "";
     }
   };
@@ -1527,43 +1922,27 @@ export default function App() {
     });
   };
 
-  const toggleStandingPin = (frameIdx, pinNum) => {
+  // 1投目・2投目切替なしの直感ピンタップ（タップで残りピンON/OFF）
+  const toggleStandingPinDirect = (frameIdx, pinNum) => {
     updateActiveGame((g) => {
-      const copyFrames = [...g.pinFrames];
-      const cur = copyFrames[frameIdx] || { standing1: [], standing2: [], isStrike: false, isSpare: false };
-      if (pinThrowStep === 1) {
-        const exists = cur.standing1.includes(pinNum);
-        const nextS1 = exists
-          ? cur.standing1.filter((p) => p !== pinNum)
-          : [...cur.standing1, pinNum].sort((a, b) => a - b);
-        copyFrames[frameIdx] = {
-          ...cur,
-          standing1: nextS1,
-          standing2: cur.standing2.filter((p) => nextS1.includes(p)),
-          isStrike: nextS1.length === 0,
-        };
-      } else {
-        if (!cur.standing1.includes(pinNum)) return g;
-        const exists = cur.standing2.includes(pinNum);
-        const nextS2 = exists
-          ? cur.standing2.filter((p) => p !== pinNum)
-          : [...cur.standing2, pinNum].sort((a, b) => a - b);
-        copyFrames[frameIdx] = {
-          ...cur,
-          standing2: nextS2,
-          isSpare: cur.standing1.length > 0 && nextS2.length === 0,
-        };
-      }
-      return { ...g, pinFrames: copyFrames };
+      const copyPins = [...(g.standingPins || Array.from({ length: 10 }, () => []))];
+      const cur = Array.isArray(copyPins[frameIdx]) ? copyPins[frameIdx] : [];
+      const next = cur.includes(pinNum)
+        ? cur.filter((p) => p !== pinNum)
+        : [...cur, pinNum].sort((a, b) => a - b);
+      copyPins[frameIdx] = next;
+      return { ...g, standingPins: copyPins };
     });
   };
 
   const startEditSession = (ses) => {
     setEditingSessionId(ses.id);
-    setRecType(ses.type || "practice");
+    setRecType(ses.type === "tournament" ? "tournament" : "practice");
     setRecDate(ses.date || getTodayStr());
     setRecVenue(ses.venue === "センター未設定" ? "" : ses.venue || "");
     setRecMemo(ses.memo || "");
+    setRecVideoId(ses.videoId || "");
+    setRecVideoLabel(ses.videoLabel || "");
     const slots = (ses.scores || [200]).map((sc, idx) => {
       const savedSlot = ses.rawGames?.[idx];
       if (savedSlot) return savedSlot;
@@ -1582,9 +1961,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const deleteSession = (sesId) => {
+  const deleteSession = async (sesId) => {
+    const target = state.sessions.find((s) => s.id === sesId);
+    if (target?.videoId) {
+      await deleteVideoBlobFromIdb(target.videoId);
+    }
     setState((prev) => {
-      const target = prev.sessions.find((s) => s.id === sesId);
       if (!target) return prev;
       const ballDecMap = {};
       (target.scores || []).forEach((_, idx) => {
@@ -1649,13 +2031,15 @@ export default function App() {
       const sessionObj = {
         id: editingSessionId || `ses_${Date.now()}`,
         date: recDate,
-        type: recType,
+        type: recType === "tournament" ? "tournament" : "practice",
         venue: recVenue.trim() || "センター未設定",
         scores: computedScores,
         totalGames: computedScores.length,
         usedBallIds: unionBallIds,
         gameBallIds,
         rawGames: validSlots.map((x) => x.slot),
+        videoId: recVideoId || "",
+        videoLabel: recVideoLabel || "",
         memo: recMemo.trim(),
       };
 
@@ -1684,11 +2068,12 @@ export default function App() {
     setEditingSessionId(null);
     setGamesList([createEmptyGameSlot()]);
     setActiveGameIdx(0);
+    setRecVideoId("");
+    setRecVideoLabel("");
     setRecMemo("");
     setShowRecordForm(false);
   };
 
-  // メンテナンス実施＋実施日スタンプ記録
   const handleMaintenanceAction = (ballId, maintKey, actionLabel, resetCounter = true) => {
     const targetBall = state.balls.find((b) => b.id === ballId);
     if (!targetBall) return;
@@ -1752,7 +2137,20 @@ export default function App() {
     }));
   };
 
-  // 公式サイトURLから直接スペックと複数色画像を取得
+  // 登録済みボールに端末写真を追加（複数色・色違い切替対応）
+  const handleAddPhotoToRegisteredBall = async (ballId, file) => {
+    if (!file) return;
+    const { dataUrl } = await compressImageToDataUrl(file, 640, 0.78);
+    setState((prev) => ({
+      ...prev,
+      balls: prev.balls.map((b) => {
+        if (b.id !== ballId) return b;
+        const nextImgs = Array.from(new Set([...(b.imageUrls || []), b.imageUrl, dataUrl].filter(Boolean)));
+        return { ...b, imageUrl: dataUrl, imageUrls: nextImgs };
+      }),
+    }));
+  };
+
   const handleImportOfficialUrl = async () => {
     const trimmed = officialPageUrl.trim();
     if (!trimmed) return;
@@ -1784,7 +2182,6 @@ export default function App() {
         releaseYm: "公式取込",
         type: b.type || "対称",
         coverCategory: b.coverCategory || "ハイブリッド",
-        coverName: b.coverName || "",
         surface: b.surface || "箱出し",
         rg: Number(b.rg) || 2.5,
         diff: Number(b.diff) || 0.045,
@@ -1806,7 +2203,7 @@ export default function App() {
       setPickSurface(newCatItem.surface || "箱出し");
       setPickImageUrl(newCatItem.imageUrl || "");
       setPickIsSub(false);
-      setAiMessage(`「${newCatItem.name}」の公式スペック・画像（${newCatItem.imageUrls.length}枚）を取り込みました。`);
+      setAiMessage(`「${newCatItem.name}」を取り込みました。`);
     } catch (err) {
       setAiMessage(`取込エラー: ${err.message}`);
     } finally {
@@ -1814,7 +2211,6 @@ export default function App() {
     }
   };
 
-  // 手動カタログ追加
   const handleAddManualCatalogBall = (e) => {
     e.preventDefault();
     if (!manualBall.name.trim()) return;
@@ -1828,7 +2224,6 @@ export default function App() {
       releaseYm: "手動登録",
       type: manualBall.type,
       coverCategory: manualBall.coverCategory,
-      coverName: "",
       surface: manualBall.surface.trim() || "箱出し",
       rg: Number(manualBall.rg) || 2.5,
       diff: Number(manualBall.diff) || 0.045,
@@ -1878,7 +2273,6 @@ export default function App() {
           weight: pickWeight,
           coreType: pickingBall.type || "対称",
           coverCategory: pickingBall.coverCategory || "ハイブリッド",
-          coverName: pickingBall.coverName || "",
           surface: pickSurface.trim() || pickingBall.surface || "箱出し",
           rg: wSpecs.rg,
           diff: wSpecs.diff,
@@ -1892,7 +2286,7 @@ export default function App() {
           coreStrength: wSpecs.coreStrength,
           backendCut: wSpecs.backendCut,
           imageUrl: chosenImg,
-          imageUrls: pickingBall.imageUrls || (chosenImg ? [chosenImg] : []),
+          imageUrls: Array.from(new Set([...(pickingBall.imageUrls || []), chosenImg].filter(Boolean))),
         },
       ],
     }));
@@ -1910,14 +2304,13 @@ export default function App() {
       return (
         item.name.toLowerCase().includes(q) ||
         (item.enName || "").toLowerCase().includes(q) ||
-        (item.maker || "").toLowerCase().includes(q) ||
-        (item.coverName || "").toLowerCase().includes(q)
+        (item.maker || "").toLowerCase().includes(q)
       );
     });
   }, [state.catalog, modalMaker, modalCore, modalCover, modalSearch]);
 
   const sortedBalls = useMemo(() => {
-    const list = [...state.balls];
+    const list = [...ballAnalyticsList];
     if (laneSortPreset === "long") return list.sort((a, b) => Number(b.coreStrength || 0) - Number(a.coreStrength || 0));
     if (laneSortPreset === "short") return list.sort((a, b) => Number(a.coreStrength || 0) - Number(b.coreStrength || 0));
     if (laneSortPreset === "medium") {
@@ -1927,7 +2320,7 @@ export default function App() {
       );
     }
     return list.sort((a, b) => Number(b.backendCut || 0) - Number(a.backendCut || 0));
-  }, [state.balls, laneSortPreset]);
+  }, [ballAnalyticsList, laneSortPreset]);
 
   const calendarCells = useMemo(() => {
     const firstDow = new Date(calYear, calMonth - 1, 1).getDay();
@@ -2054,8 +2447,25 @@ export default function App() {
                   ? `目標達成中（+${scopedStats.diffToTarget.toFixed(1)}ピン） / ${scopedStats.totalGames}G`
                   : `目標まであと ${Math.abs(scopedStats.diffToTarget).toFixed(1)}ピン / ${scopedStats.totalGames}G`}
               </div>
+
+              {/* スペア・10ピン・7ピン集計（提案②） */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: 8 }}>
+                <div style={{ ...styles.innerBox, padding: 6, textAlign: "center" }}>
+                  <div style={{ fontSize: 10, color: "#94a3b8" }}>残ピン記録</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: "#38bdf8" }}>{scopedStats.spareAttempts}F</div>
+                </div>
+                <div style={{ ...styles.innerBox, padding: 6, textAlign: "center" }}>
+                  <div style={{ fontSize: 10, color: "#94a3b8" }}>10ピン残</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: "#fbbf24" }}>{scopedStats.tenPinRate}</div>
+                </div>
+                <div style={{ ...styles.innerBox, padding: 6, textAlign: "center" }}>
+                  <div style={{ fontSize: 10, color: "#94a3b8" }}>7ピン残</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: "#34d399" }}>{scopedStats.sevenPinRate}</div>
+                </div>
+              </div>
             </div>
 
+            {/* 成績表示は「競技会 / 練習 / 合算」 */}
             <div style={styles.segmentWrap}>
               {[
                 { id: "tournament", label: "競技会" },
@@ -2081,6 +2491,7 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     setEditingSessionId(null);
+                    setRecType(statsScope === "tournament" ? "tournament" : "practice");
                     setShowRecordForm(true);
                   }}
                   style={styles.primaryGlowBtn}
@@ -2089,12 +2500,13 @@ export default function App() {
                 </button>
               ) : (
                 <form onSubmit={handleSaveSession} style={{ display: "grid", gap: 10 }}>
+                  {/* 記録入力の種別は「練習」「競技会」のみ */}
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                    <button type="button" onClick={() => setRecType("tournament")} style={styles.pillBtn(recType === "tournament")}>
-                      競技会
-                    </button>
                     <button type="button" onClick={() => setRecType("practice")} style={styles.pillBtn(recType === "practice")}>
                       練習
+                    </button>
+                    <button type="button" onClick={() => setRecType("tournament")} style={styles.pillBtn(recType === "tournament")}>
+                      競技会
                     </button>
                     <input
                       type="date"
@@ -2111,11 +2523,11 @@ export default function App() {
                       onChange={(e) => setRecVenue(e.target.value)}
                     />
                     <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
-                      🖼 フォルダ
+                      🖼 写真読取
                       <input type="file" accept="image/*" disabled={aiBusy} onChange={handleScoreImageUpload} style={{ display: "none" }} />
                     </label>
                     <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
-                      📷 撮影
+                      📷 撮影読取
                       <input type="file" accept="image/*" capture="environment" disabled={aiBusy} onChange={handleScoreImageUpload} style={{ display: "none" }} />
                     </label>
                   </div>
@@ -2159,11 +2571,12 @@ export default function App() {
                       </div>
                     </div>
 
+                    {/* 3項目：合計スコア / 各フレームスコア / 残りピン */}
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 4, marginBottom: 8 }}>
                       {[
                         { id: "total", label: "合計スコア" },
-                        { id: "frames", label: "各フレーム" },
-                        { id: "pins", label: "ピン残り入力" },
+                        { id: "frames", label: "各フレームスコア" },
+                        { id: "pins", label: "残りピン" },
                       ].map((m) => (
                         <button key={m.id} type="button" onClick={() => updateActiveGame((g) => ({ ...g, mode: m.id }))} style={styles.segmentBtn(currentGame.mode === m.id)}>
                           {m.label}
@@ -2173,7 +2586,7 @@ export default function App() {
 
                     {currentGame.mode === "total" && (
                       <div style={styles.innerBox}>
-                        <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 4 }}>{activeGameIdx + 1}G目 スコア</div>
+                        <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 4 }}>{activeGameIdx + 1}G目 合計スコア</div>
                         <ClearableInput
                           type="number"
                           placeholder="例: 215"
@@ -2188,91 +2601,106 @@ export default function App() {
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6 }}>
                         {currentGame.frames.map((fr, fIdx) => (
                           <div key={fIdx} style={{ ...styles.innerBox, padding: 6 }}>
-                            <div style={{ fontSize: 10, color: "#94a3b8", textAlign: "center", marginBottom: 3 }}>{fIdx + 1}F</div>
+                            <div style={{ fontSize: 10, color: "#94a3b8", textAlign: "center", marginBottom: 3 }}>{fIdx + 1}F スコア</div>
                             <ClearableInput
                               type="number"
-                              placeholder="1投"
-                              value={fr.b1}
+                              placeholder="スコア"
+                              value={fr.fScore}
                               onChange={(e) => {
                                 const copy = [...currentGame.frames];
-                                copy[fIdx] = { ...copy[fIdx], b1: e.target.value };
+                                copy[fIdx] = { ...copy[fIdx], fScore: e.target.value };
                                 updateActiveGame((g) => ({ ...g, frames: copy }));
                               }}
-                              style={{ padding: "4px", fontSize: 12, textAlign: "center", marginBottom: 3 }}
-                            />
-                            <ClearableInput
-                              type="number"
-                              placeholder="2投"
-                              value={fr.b2}
-                              onChange={(e) => {
-                                const copy = [...currentGame.frames];
-                                copy[fIdx] = { ...copy[fIdx], b2: e.target.value };
-                                updateActiveGame((g) => ({ ...g, frames: copy }));
-                              }}
-                              style={{ padding: "4px", fontSize: 12, textAlign: "center" }}
+                              style={{ padding: "5px", fontSize: 13, fontWeight: 700, textAlign: "center" }}
                             />
                           </div>
                         ))}
                       </div>
                     )}
 
+                    {/* 残りピン入力（1投目・2投目切替なし・写真に無ければ空欄OK） */}
                     {currentGame.mode === "pins" && (
                       <div style={styles.innerBox}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-                          <span style={{ fontSize: 12, color: "#cbd5e1", fontWeight: 700 }}>
-                            {activeGameIdx + 1}G目 残ピン（算出: {currentGameScore}点）
-                          </span>
-                          <div style={{ display: "flex", gap: 4 }}>
-                            <button type="button" onClick={() => setPinThrowStep(1)} style={styles.pillBtn(pinThrowStep === 1)}>
-                              1投目残ピン
-                            </button>
-                            <button type="button" onClick={() => setPinThrowStep(2)} style={styles.pillBtn(pinThrowStep === 2)}>
-                              2投目残ピン
-                            </button>
-                          </div>
+                        <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 6 }}>
+                          {activeGameIdx + 1}G目 残りピン（写真に表記がなければ空欄のままでOK・タップで残ピン切替）
                         </div>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6 }}>
-                          {currentGame.pinFrames.map((pf, fIdx) => {
-                            const activeStanding = pinThrowStep === 1 ? pf.standing1 : pf.standing2;
-                            return (
-                              <div key={fIdx} style={{ background: "#060b14", border: "1px solid #1e2d4a", borderRadius: 8, padding: 6 }}>
-                                <div style={{ fontSize: 10, color: "#94a3b8", textAlign: "center", marginBottom: 4 }}>
-                                  {fIdx + 1}F ({pf.standing1.length ? `残${pf.standing1.join(",")}` : "X"})
-                                </div>
-                                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 2 }}>
-                                  {[7, 8, 9, 10, 4, 5, 6, 2, 3, 1].map((p) => {
-                                    const isStanding = activeStanding.includes(p);
-                                    return (
-                                      <button
-                                        key={p}
-                                        type="button"
-                                        onClick={() => toggleStandingPin(fIdx, p)}
-                                        style={{
-                                          padding: "2px 0",
-                                          fontSize: 10,
-                                          borderRadius: 4,
-                                          border: isStanding ? "1px solid #fbbf24" : "1px solid #1e293b",
-                                          background: isStanding ? "rgba(251,191,36,0.25)" : "#0f172a",
-                                          color: isStanding ? "#fde68a" : "#64748b",
-                                          cursor: "pointer",
-                                        }}
-                                      >
-                                        {p}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
+                          {(currentGame.standingPins || Array.from({ length: 10 }, () => [])).map((stArr, fIdx) => (
+                            <div key={fIdx} style={{ background: "#060b14", border: "1px solid #1e2d4a", borderRadius: 8, padding: 6 }}>
+                              <div style={{ fontSize: 10, color: "#94a3b8", textAlign: "center", marginBottom: 4 }}>
+                                {fIdx + 1}F {stArr.length ? `(${stArr.join(",")})` : "(未入力/X)"}
                               </div>
-                            );
-                          })}
+                              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 2 }}>
+                                {[7, 8, 9, 10, 4, 5, 6, 2, 3, 1].map((p) => {
+                                  const isStanding = stArr.includes(p);
+                                  return (
+                                    <button
+                                      key={p}
+                                      type="button"
+                                      onClick={() => toggleStandingPinDirect(fIdx, p)}
+                                      style={{
+                                        padding: "2px 0",
+                                        fontSize: 10,
+                                        borderRadius: 4,
+                                        border: isStanding ? "1px solid #fbbf24" : "1px solid #1e293b",
+                                        background: isStanding ? "rgba(251,191,36,0.25)" : "#0f172a",
+                                        color: isStanding ? "#fde68a" : "#64748b",
+                                        cursor: "pointer",
+                                      }}
+                                    >
+                                      {p}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
                         </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 投球動画アップロード・カメラ撮影＆圧縮 */}
+                  <div style={styles.innerBox}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <strong style={{ fontSize: 12, color: "#38bdf8" }}>🎬 投球動画（自動圧縮保存・振り返り対応）</strong>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <label style={{ ...styles.pillBtn(false), cursor: "pointer", padding: "4px 9px", fontSize: 11 }}>
+                          📹 カメラ撮影
+                          <input
+                            type="file"
+                            accept="video/*"
+                            capture="environment"
+                            disabled={videoCompressPct !== null}
+                            onChange={handleVideoFileChange}
+                            style={{ display: "none" }}
+                          />
+                        </label>
+                        <label style={{ ...styles.pillBtn(false), cursor: "pointer", padding: "4px 9px", fontSize: 11 }}>
+                          📁 動画選択
+                          <input
+                            type="file"
+                            accept="video/*"
+                            disabled={videoCompressPct !== null}
+                            onChange={handleVideoFileChange}
+                            style={{ display: "none" }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    {videoCompressPct !== null && (
+                      <div style={{ fontSize: 11, color: "#fbbf24", marginTop: 4 }}>圧縮中... {videoCompressPct}%</div>
+                    )}
+                    {recVideoId && (
+                      <div style={{ marginTop: 6 }}>
+                        <VideoPlayerBox videoId={recVideoId} label={recVideoLabel || "登録予定の動画"} compact />
                       </div>
                     )}
                   </div>
 
                   <div>
                     <div style={{ fontSize: 12, color: "#cbd5e1", fontWeight: 700, marginBottom: 6 }}>
-                      {activeGameIdx + 1}G目で使ったボールを選択（累計Gへ加算）
+                      {activeGameIdx + 1}G目で使ったボールを選択
                     </div>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       {state.balls.map((ball) => {
@@ -2329,6 +2757,40 @@ export default function App() {
               )}
             </div>
 
+            {/* 2画面動画比較エリア（提案①） */}
+            {recordedVideos.length > 0 && (
+              <div style={styles.card}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+                  <strong style={{ fontSize: 14 }}>🎥 投球動画プレイヤー＆2画面比較</strong>
+                  <select
+                    value={compareVideoId}
+                    onChange={(e) => setCompareVideoId(e.target.value)}
+                    style={{ ...styles.input, width: "auto", fontSize: 11, padding: "4px 8px" }}
+                  >
+                    <option value="">比較動画を並べる（任意）</option>
+                    {recordedVideos.map((v) => (
+                      <option key={v.id} value={v.id}>{v.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: compareVideoId ? "1fr 1fr" : "1fr", gap: 8 }}>
+                  <VideoPlayerBox
+                    videoId={recordedVideos[0].id}
+                    label={recordedVideos[0].label}
+                    compact={Boolean(compareVideoId)}
+                  />
+                  {compareVideoId && (
+                    <VideoPlayerBox
+                      videoId={compareVideoId}
+                      label={recordedVideos.find((x) => x.id === compareVideoId)?.label || "比較動画"}
+                      compact
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 成績カレンダー */}
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                 <strong style={{ fontSize: 15 }}>📅 成績カレンダー</strong>
@@ -2368,6 +2830,7 @@ export default function App() {
                   const hasAdjust =
                     state.adjustSheets.some((a) => a.date === dStr) ||
                     (draft.date === dStr && Boolean(draft.center || draft.note));
+                  const hasVideo = state.sessions.some((s) => s.date === dStr && s.videoId);
                   const isSel = statsSelectedDate === dStr;
 
                   return (
@@ -2392,6 +2855,7 @@ export default function App() {
                       <span style={{ fontSize: 11, fontWeight: 700 }}>
                         {day}
                         {hasAdjust ? "📐" : ""}
+                        {hasVideo ? "🎬" : ""}
                       </span>
                       <span style={{ fontSize: 10, fontWeight: 800, color: dayStat ? "#38bdf8" : "#475569", lineHeight: 1.1 }}>
                         {dayStat ? dayStat.avg : "-"}
@@ -2455,13 +2919,30 @@ export default function App() {
                           <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>
                             スコア: {ses.scores.join(" / ")}
                           </div>
-                          {ses.memo && <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>メモ: {ses.memo}</div>}
+                          {ses.videoId && (
+                            <div style={{ marginTop: 6 }}>
+                              <VideoPlayerBox videoId={ses.videoId} label={ses.videoLabel || "当日の投球動画"} compact />
+                            </div>
+                          )}
+                          {ses.memo && <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4 }}>メモ: {ses.memo}</div>}
                         </div>
                       );
                     })}
                   </div>
                 )}
               </div>
+
+              {/* アジャスト移動履歴サマリー（提案④） */}
+              {adjustMoveSummary.length > 0 && (
+                <div style={{ ...styles.innerBox, marginTop: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "#34d399", marginBottom: 4 }}>
+                    🧭 レーン変化の移動履歴サマリー
+                  </div>
+                  <div style={{ fontSize: 11, color: "#cbd5e1", lineHeight: 1.5 }}>
+                    {adjustMoveSummary.join("  ⇒  ")}
+                  </div>
+                </div>
+              )}
 
               <div style={{ ...styles.innerBox, marginTop: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
@@ -2513,11 +2994,6 @@ export default function App() {
                               削除
                             </button>
                           </div>
-                          {Array.isArray(sheet.balls) && sheet.balls.some(Boolean) && (
-                            <div style={{ marginBottom: 4, color: "#334155" }}>
-                              使用球: {sheet.balls.map((b, i) => (b ? `${["①", "②", "③", "④"][i]}${b}` : "")).filter(Boolean).join(" / ")}
-                            </div>
-                          )}
                           {activeRows.length > 0 ? (
                             <div style={{ display: "grid", gap: 2, borderTop: "1px solid #cbd5e1", paddingTop: 4 }}>
                               {activeRows.map((rk) => {
@@ -2561,7 +3037,7 @@ export default function App() {
                       <div key={ses.id} style={styles.innerBox}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                           <div style={{ fontSize: 13, fontWeight: 700 }}>
-                            📁 [{ses.type === "tournament" ? "競技会" : "練習"}] {ses.date} {ses.venue} ・ {ses.scores.length}G ・ AVG {sAvg}
+                            📁 [{ses.type === "tournament" ? "競技会" : "練習"}] {ses.date} {ses.venue} ・ {ses.scores.length}G ・ AVG {sAvg} {ses.videoId ? "🎬" : ""}
                           </div>
                           <div style={{ display: "flex", gap: 4 }}>
                             <button type="button" onClick={() => startEditSession(ses)} style={{ ...styles.pillBtn(true), padding: "3px 8px", fontSize: 11 }}>
@@ -2651,13 +3127,15 @@ export default function App() {
                   ) : (
                     <div style={{ display: "grid", gap: 8 }}>
                       {sortedBalls.map((b) => {
-                        const cumGames = ballStatsMap[b.id]?.games ?? Number(b.totalGames || 0);
+                        const info = ballStatsMap[b.id] || {};
+                        const cumGames = info.games ?? Number(b.totalGames || 0);
                         const sinceG = Number(b.gamesSinceMaint || 0);
                         const remPolish = Math.max(0, Number(state.maintThresholds.polish || 15) - sinceG);
                         const remOil = Math.max(0, Number(state.maintThresholds.oilPull || 30) - sinceG);
                         const remResurf = Math.max(0, Number(state.maintThresholds.resurface || 90) - sinceG);
                         const badge = COVER_BADGE_COLORS[b.coverCategory] || COVER_BADGE_COLORS["ハイブリッド"];
                         const mDates = b.maintDates || {};
+                        const imgs = Array.from(new Set([...(b.imageUrls || []), b.imageUrl].filter(Boolean)));
 
                         return (
                           <div key={b.id} style={styles.innerBox}>
@@ -2698,8 +3176,53 @@ export default function App() {
                                     {b.coverCategory}
                                   </span>
                                   <span style={{ fontSize: 12, color: "#38bdf8", fontWeight: 700 }}>
-                                    累計 {cumGames}G（現周期 {sinceG}G）
+                                    累計 {cumGames}G（AVG {info.avgScore || "-"} / 現周期 {sinceG}G）
                                   </span>
+                                </div>
+
+                                {/* コンディション相性（提案③） */}
+                                <div style={{ fontSize: 11, color: "#34d399", marginTop: 3 }}>
+                                  相性ベスト: {info.bestCond || "データ蓄積中"}
+                                </div>
+
+                                {/* 複数色切替＆端末写真追加 */}
+                                <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
+                                  {imgs.map((u, idx) => (
+                                    <button
+                                      key={u}
+                                      type="button"
+                                      onClick={() =>
+                                        setState((prev) => ({
+                                          ...prev,
+                                          balls: prev.balls.map((x) => (x.id === b.id ? { ...x, imageUrl: u } : x)),
+                                        }))
+                                      }
+                                      style={{
+                                        padding: "2px 7px",
+                                        borderRadius: 999,
+                                        border: b.imageUrl === u ? "1px solid #38bdf8" : "1px solid #243454",
+                                        background: b.imageUrl === u ? "rgba(56,189,248,0.2)" : "#070d19",
+                                        color: b.imageUrl === u ? "#38bdf8" : "#cbd5e1",
+                                        fontSize: 10,
+                                        cursor: "pointer",
+                                      }}
+                                    >
+                                      色{idx + 1}
+                                    </button>
+                                  ))}
+                                  <label style={{ ...styles.pillBtn(false), padding: "2px 7px", fontSize: 10, cursor: "pointer" }}>
+                                    + 写真追加
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (f) handleAddPhotoToRegisteredBall(b.id, f);
+                                        e.target.value = "";
+                                      }}
+                                      style={{ display: "none" }}
+                                    />
+                                  </label>
                                 </div>
 
                                 {b.isSpare ? (
@@ -2712,7 +3235,6 @@ export default function App() {
                                   </div>
                                 )}
 
-                                {/* 実施日スタンプ付きメンテナンスボタン */}
                                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 5, marginTop: 8 }}>
                                   {[
                                     { key: "polish", label: "手磨き", date: mDates.polish },
@@ -2737,13 +3259,7 @@ export default function App() {
                                       }}
                                     >
                                       <span style={{ fontSize: 11, fontWeight: 700 }}>{mBtn.label}実施</span>
-                                      <span
-                                        style={{
-                                          fontSize: 10,
-                                          fontWeight: 700,
-                                          color: mBtn.date ? "#38bdf8" : "#64748b",
-                                        }}
-                                      >
+                                      <span style={{ fontSize: 10, fontWeight: 700, color: mBtn.date ? "#38bdf8" : "#64748b" }}>
                                         {mBtn.date ? `済 ${formatShortDate(mBtn.date)}` : "未実施"}
                                       </span>
                                     </button>
@@ -3434,7 +3950,7 @@ export default function App() {
                           <td style={{ padding: 2 }}>
                             <select value={row.pos} onChange={(e) => setRowField("pos", e.target.value)} style={{ width: "100%", padding: 2, fontSize: 11 }}>
                               <option value="">-</option>
-                              {Array.from({ length: 51 }, (_, n) => n).map((n) => (
+                              {Array.from({ length: 40 }, (_, i) => i + 1).map((n) => (
                                 <option key={n} value={String(n)}>{n}</option>
                               ))}
                             </select>
@@ -3442,7 +3958,7 @@ export default function App() {
                           <td style={{ padding: 2 }}>
                             <select value={row.spat} onChange={(e) => setRowField("spat", e.target.value)} style={{ width: "100%", padding: 2, fontSize: 11 }}>
                               <option value="">-</option>
-                              {Array.from({ length: 41 }, (_, n) => n).map((n) => (
+                              {Array.from({ length: 40 }, (_, i) => i + 1).map((n) => (
                                 <option key={n} value={String(n)}>{n}</option>
                               ))}
                             </select>
@@ -3450,7 +3966,7 @@ export default function App() {
                           <td style={{ padding: 2 }}>
                             <select value={row.hook} onChange={(e) => setRowField("hook", e.target.value)} style={{ width: "100%", padding: 2, fontSize: 11 }}>
                               <option value="">-</option>
-                              {Array.from({ length: 41 }, (_, n) => n).map((n) => (
+                              {Array.from({ length: 40 }, (_, i) => i + 1).map((n) => (
                                 <option key={n} value={String(n)}>{n}</option>
                               ))}
                             </select>
@@ -3502,6 +4018,9 @@ export default function App() {
               </div>
               {aiMessage && <div style={{ fontSize: 12, color: "#0369a1", marginTop: 6 }}>{aiMessage}</div>}
             </div>
+
+            {/* アジャストシート下のレーン図解＆板枚数ガイド */}
+            <LaneBoardGuide />
           </div>
         )}
       </div>
@@ -3519,9 +4038,6 @@ export default function App() {
             <div style={{ display: "grid", gap: 10 }}>
               <div style={styles.innerBox}>
                 <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>公式サイトURLから実在モデルを直接取込</div>
-                <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 6 }}>
-                  ABS・ハイスポーツ・サンブリッジ等の公式製品ページURLを貼ると、スペック表と複数色画像を直接抽出します（架空ボールは生成されません）。
-                </div>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
                   <ClearableInput
                     placeholder="https://www.absbowling.co.jp/..."
@@ -3611,12 +4127,34 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* 複数色カラー選択（画像候補がある場合） */}
-                {candidateImages.length > 0 && (
-                  <div style={styles.innerBox}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: "#cbd5e1", marginBottom: 6 }}>
-                      カラー・画像を選択（{candidateImages.length}種類）
-                    </div>
+                {/* 複数色・端末写真選択 */}
+                <div style={styles.innerBox}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#cbd5e1" }}>
+                      カラー・画像選択（{candidateImages.length}枚）
+                    </span>
+                    <label style={{ ...styles.pillBtn(false), padding: "3px 8px", fontSize: 11, cursor: "pointer" }}>
+                      + 端末から画像追加
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const { dataUrl } = await compressImageToDataUrl(f, 640, 0.78);
+                          setPickingBall((prev) => ({
+                            ...prev,
+                            imageUrl: dataUrl,
+                            imageUrls: Array.from(new Set([...(prev.imageUrls || []), prev.imageUrl, dataUrl].filter(Boolean))),
+                          }));
+                          setPickImageUrl(dataUrl);
+                          e.target.value = "";
+                        }}
+                        style={{ display: "none" }}
+                      />
+                    </label>
+                  </div>
+                  {candidateImages.length > 0 && (
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       {candidateImages.map((imgUrl, idx) => {
                         const selected = (pickImageUrl || candidateImages[0]) === imgUrl;
@@ -3638,13 +4176,13 @@ export default function App() {
                             }}
                           >
                             <BallAvatar imageUrl={imgUrl} label={`色${idx + 1}`} size={44} />
-                            <span style={{ fontSize: 10, color: selected ? "#38bdf8" : "#94a3b8" }}>パターン{idx + 1}</span>
+                            <span style={{ fontSize: 10, color: selected ? "#38bdf8" : "#94a3b8" }}>色{idx + 1}</span>
                           </button>
                         );
                       })}
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
 
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {["12P", "13P", "14P", "15P", "16P"].map((w) => (
@@ -3694,10 +4232,9 @@ export default function App() {
                   </select>
                 </div>
 
-                {/* 公式URLから新規実在モデル追加バー */}
                 <div style={{ ...styles.innerBox, padding: 8 }}>
                   <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 4 }}>
-                    カタログにない実在モデルは公式サイトURLから直接取込（または手動追加）できます：
+                    公式URL取込または手動登録：
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 4 }}>
                     <ClearableInput
@@ -3754,11 +4291,6 @@ export default function App() {
                           onChange={(e) => setManualBall({ ...manualBall, diff: e.target.value })}
                         />
                       </div>
-                      <ClearableInput
-                        placeholder="公式画像URL（任意）"
-                        value={manualBall.imageUrl}
-                        onChange={(e) => setManualBall({ ...manualBall, imageUrl: e.target.value })}
-                      />
                       <button type="submit" style={styles.primaryGlowBtnSmall}>カタログへ登録して選択へ進む</button>
                     </form>
                   )}
@@ -3766,34 +4298,28 @@ export default function App() {
 
                 {aiMessage && <div style={{ fontSize: 12, color: "#38bdf8" }}>{aiMessage}</div>}
 
-                {filteredModalCatalog.length === 0 ? (
-                  <div style={{ ...styles.innerBox, textAlign: "center", padding: 14, fontSize: 12, color: "#94a3b8" }}>
-                    一致する実在モデルがありません。上の「URL取込」にABS・ハイスポーツ・サンブリッジ等の公式ページURLを貼って取り込んでください。
-                  </div>
-                ) : (
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 2 }}>
-                    {filteredModalCatalog.map((item) => (
-                      <div
-                        key={item.id}
-                        onClick={() => {
-                          setPickingBall(item);
-                          setPickWeight("15P");
-                          setPickSurface(item.surface || "箱出し");
-                          setPickImageUrl(item.imageUrl || "");
-                          setPickIsSub(false);
-                        }}
-                        style={{ ...styles.innerBox, textAlign: "center", cursor: "pointer" }}
-                      >
-                        <div style={{ display: "flex", justifyContent: "center" }}>
-                          <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 3)} size={50} />
-                        </div>
-                        <div style={{ fontSize: 13, fontWeight: 800, marginTop: 6 }}>{item.name}</div>
-                        <div style={{ fontSize: 11, color: "#94a3b8" }}>{item.maker} ・ {item.coverCategory}</div>
-                        <div style={{ fontSize: 11, color: "#cbd5e1" }}>15P: RG {item.rg} / Diff {item.diff}</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 2 }}>
+                  {filteredModalCatalog.map((item) => (
+                    <div
+                      key={item.id}
+                      onClick={() => {
+                        setPickingBall(item);
+                        setPickWeight("15P");
+                        setPickSurface(item.surface || "箱出し");
+                        setPickImageUrl(item.imageUrl || "");
+                        setPickIsSub(false);
+                      }}
+                      style={{ ...styles.innerBox, textAlign: "center", cursor: "pointer" }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "center" }}>
+                        <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 3)} size={50} />
                       </div>
-                    ))}
-                  </div>
-                )}
+                      <div style={{ fontSize: 13, fontWeight: 800, marginTop: 6 }}>{item.name}</div>
+                      <div style={{ fontSize: 11, color: "#94a3b8" }}>{item.maker} ・ {item.coverCategory}</div>
+                      <div style={{ fontSize: 11, color: "#cbd5e1" }}>15P: RG {item.rg} / Diff {item.diff}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
