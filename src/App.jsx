@@ -127,7 +127,6 @@ function getSpecsForWeight(ball, weightStr = "15P") {
       backendCut: Number(Math.max(1.0, baseCut - 0.3).toFixed(1)),
     };
   }
-  // 12P
   return {
     rg: Number((baseRg + 0.14).toFixed(2)),
     diff: Number(Math.max(0.008, baseDiff - 0.021).toFixed(3)),
@@ -149,16 +148,16 @@ const DEFAULT_CATALOG = [
     coverName: "Propulsion MXV Pearl",
     surface: "4000番",
     rg: 2.48,
-    diff: 0.05,
+    diff: 0.054,
     weightSpecs: {
-      "16P": { rg: 2.48, diff: 0.045, coreStrength: 8.7, backendCut: 8.6 },
-      "15P": { rg: 2.48, diff: 0.05, coreStrength: 8.6, backendCut: 8.7 },
-      "14P": { rg: 2.51, diff: 0.045, coreStrength: 8.2, backendCut: 8.8 },
-      "13P": { rg: 2.57, diff: 0.035, coreStrength: 7.4, backendCut: 8.3 },
-      "12P": { rg: 2.64, diff: 0.025, coreStrength: 6.6, backendCut: 7.8 },
+      "16P": { rg: 2.48, diff: 0.051, coreStrength: 8.8, backendCut: 8.7 },
+      "15P": { rg: 2.48, diff: 0.054, coreStrength: 8.7, backendCut: 8.8 },
+      "14P": { rg: 2.51, diff: 0.049, coreStrength: 8.3, backendCut: 8.9 },
+      "13P": { rg: 2.57, diff: 0.038, coreStrength: 7.5, backendCut: 8.4 },
+      "12P": { rg: 2.64, diff: 0.028, coreStrength: 6.7, backendCut: 7.9 },
     },
-    coreStrength: 8.6,
-    backendCut: 8.7,
+    coreStrength: 8.7,
+    backendCut: 8.8,
     imageUrl: "",
   },
   {
@@ -569,15 +568,21 @@ function mergeCatalogWithDefaults(savedCatalog = []) {
   DEFAULT_CATALOG.forEach((item) => map.set(item.name, item));
   savedCatalog.forEach((item) => {
     if (!item?.name) return;
-    const baseDef = map.get(item.name) || {};
+    const baseDef = map.get(item.name);
     const inferred = inferMakerAndDistributor(item.name, item.enName, item.maker);
-    map.set(item.name, {
-      ...baseDef,
-      ...item,
-      weightSpecs: item.weightSpecs || baseDef.weightSpecs,
-      maker: inferred.maker,
-      distributor: inferred.distributor,
-    });
+    // 事前カタログにある定番モデルは公式/定義値で同期
+    if (baseDef) {
+      map.set(item.name, {
+        ...baseDef,
+        imageUrl: item.imageUrl || baseDef.imageUrl || "",
+      });
+    } else {
+      map.set(item.name, {
+        ...item,
+        maker: inferred.maker,
+        distributor: inferred.distributor,
+      });
+    }
   });
   return Array.from(map.values());
 }
@@ -586,13 +591,23 @@ function fixBallMakersAndSpecs(balls = [], catalog = DEFAULT_CATALOG) {
   const catMap = new Map(catalog.map((c) => [c.name, c]));
   return balls.map((b) => {
     const inferred = inferMakerAndDistributor(b.name, b.enName, b.maker);
-    const catItem = catMap.get(b.name) || b;
-    const wSpecs = getSpecsForWeight({ ...catItem, ...b }, b.weight || "15P");
+    const catItem = catMap.get(b.name);
+    const sourceBall = catItem
+      ? {
+          ...catItem,
+          weightSpecs: catItem.weightSpecs,
+          rg: catItem.rg,
+          diff: catItem.diff,
+          coreStrength: catItem.coreStrength,
+          backendCut: catItem.backendCut,
+        }
+      : b;
+    const wSpecs = getSpecsForWeight(sourceBall, b.weight || "15P");
     return {
       ...b,
       maker: inferred.maker,
       distributor: inferred.distributor,
-      weightSpecs: b.weightSpecs || catItem.weightSpecs,
+      weightSpecs: sourceBall.weightSpecs,
       rg: wSpecs.rg,
       diff: wSpecs.diff,
       coreStrength: wSpecs.coreStrength,
@@ -1396,7 +1411,6 @@ export default function App() {
                 };
               }
             });
-            // 合計点が画像から取れていれば total モードにしつつ、各フレーム・残ピンタブにも反映済み
             slot.mode = sc > 0 ? "total" : "pins";
           }
           return slot;
@@ -1633,11 +1647,22 @@ export default function App() {
       ...prev,
       balls: prev.balls.map((b) => {
         if (b.id !== ballId) return b;
-        const catItem = prev.catalog.find((c) => c.name === b.name) || b;
-        const wSpecs = getSpecsForWeight({ ...catItem, ...b, rg: catItem.rg, diff: catItem.diff }, newWeight);
+        const catItem = prev.catalog.find((c) => c.name === b.name);
+        const sourceBall = catItem
+          ? {
+              ...catItem,
+              weightSpecs: catItem.weightSpecs,
+              rg: catItem.rg,
+              diff: catItem.diff,
+              coreStrength: catItem.coreStrength,
+              backendCut: catItem.backendCut,
+            }
+          : b;
+        const wSpecs = getSpecsForWeight(sourceBall, newWeight);
         return {
           ...b,
           weight: newWeight,
+          weightSpecs: sourceBall.weightSpecs,
           rg: wSpecs.rg,
           diff: wSpecs.diff,
           coreStrength: wSpecs.coreStrength,
@@ -1647,107 +1672,25 @@ export default function App() {
     }));
   };
 
-  const createLocalFallbackBalls = (q) => {
-    const clean = q.trim();
-    const upper = clean.toUpperCase();
-    const inferred = inferMakerAndDistributor(clean, upper, "");
-    const isAsym = /EVOKE|イヴォーク|JACKAL|ジャッカル|WIDOW|ウィドー|MESMERIZE|PHYSIX|ATTENTION/.test(upper);
-    const isPearl = /HYSTERIA|ヒステリア|HYPER|ハイパー|PEARL|パール|MARVEL/.test(upper);
-    const isSolid = /SHOCK|ショック|GHOST|ゴースト|SOLID|ソリッド|PHAZE|IDOL/.test(upper);
-    const isUrethane = /TANK|タンク|URETHANE|ウレタン/.test(upper);
-    const isSpare = /ASPIRE|アスパイア|SPARE|スペア|HARD/.test(upper);
-
-    return [
-      {
-        id: `cat_loc_${Date.now()}`,
-        name: clean,
-        enName: upper,
-        maker: inferred.maker,
-        distributor: inferred.distributor,
-        releaseYm: "2026",
-        type: isSpare ? "スペア" : isAsym ? "非対称" : "対称",
-        coverCategory: isSpare ? "ポリ" : isUrethane ? "ウレタン" : isPearl ? "パール" : isSolid ? "ソリッド" : "ハイブリッド",
-        coverName: "",
-        surface: "箱出し",
-        rg: 2.49,
-        diff: 0.048,
-        coreStrength: isAsym ? 8.3 : 6.8,
-        backendCut: isPearl ? 8.4 : 6.8,
-        imageUrl: "",
-      },
-    ];
-  };
-
-  const searchBallWithFallback = async (keyword) => {
+  // 部分一致検索（実在しないボールの自動生成・登録は行わない）
+  const handlePartialCatalogSearch = (keyword) => {
     const q = keyword.trim();
-    if (!q) return;
-
-    const hits = state.catalog.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q.toLowerCase()) ||
-        (c.enName || "").toLowerCase().includes(q.toLowerCase()) ||
-        (c.maker || "").toLowerCase().includes(q.toLowerCase())
-    );
-    if (state.aiConfig.mode === "local_first") {
-      if (hits.length > 0) {
-        setAiMessage(`事前カタログから${hits.length}件ヒットしました`);
-        return;
-      }
-      const fallback = createLocalFallbackBalls(q);
-      setState((prev) => ({ ...prev, catalog: [...fallback, ...prev.catalog] }));
-      setAiMessage(`「${q}」（${fallback[0].maker}）を候補に追加しました。`);
+    if (!q) {
+      setAiMessage("");
       return;
     }
-
-    setAiBusy(true);
-    setAiMessage(`外部AIで「${q}」を検索中...`);
-    try {
-      const res = await fetch("/api/parse-ball", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "ball_lookup",
-          provider: state.aiConfig.mode === "external_chatgpt" ? "chatgpt" : "gemini",
-          userApiKey: (state.aiConfig.userApiKey || "").trim(),
-          query: q,
-        }),
-      });
-      const rawText = await res.text();
-      const json = JSON.parse(rawText);
-      if (!res.ok || !json?.ok) throw new Error(json?.error || "APIエラー");
-      const fetched = (json.balls || []).map((b, idx) => {
-        const inferred = inferMakerAndDistributor(b.name || q, b.enName || "", b.maker || "");
-        return {
-          id: `cat_${Date.now()}_${idx}`,
-          name: b.name || q,
-          enName: b.enName || "",
-          maker: inferred.maker,
-          distributor: inferred.distributor,
-          releaseYm: b.releaseYm || "",
-          type: b.type || "対称",
-          coverCategory: b.coverCategory || "ハイブリッド",
-          coverName: b.coverName || "",
-          surface: b.surface || "箱出し",
-          rg: Number(b.rg) || 2.5,
-          diff: Number(b.diff) || 0.045,
-          weightSpecs: b.weightSpecs || undefined,
-          coreStrength: Number(b.coreStrength) || 7.0,
-          backendCut: Number(b.backendCut) || 7.0,
-          imageUrl: b.imageUrl || "",
-        };
-      });
-      setState((prev) => {
-        const names = new Set(prev.catalog.map((x) => x.name));
-        return { ...prev, catalog: [...fetched.filter((x) => !names.has(x.name)), ...prev.catalog] };
-      });
-      setAiMessage(`取得完了（${json.model}）`);
-    } catch {
-      const fallback = createLocalFallbackBalls(q);
-      setState((prev) => ({ ...prev, catalog: [...fallback, ...prev.catalog] }));
-      setAiMessage(`ローカル候補（${fallback[0].maker}）を追加しました。`);
-    } finally {
-      setAiBusy(false);
-    }
+    const count = state.catalog.filter(
+      (item) =>
+        item.name.toLowerCase().includes(q.toLowerCase()) ||
+        (item.enName || "").toLowerCase().includes(q.toLowerCase()) ||
+        (item.maker || "").toLowerCase().includes(q.toLowerCase()) ||
+        (item.coverName || "").toLowerCase().includes(q.toLowerCase())
+    ).length;
+    setAiMessage(
+      count > 0
+        ? `「${q}」に部分一致するボールが ${count} 件見つかりました。タップして選択してください。`
+        : `「${q}」に一致するボールはありません（実在しないモデルは自動登録されません）。`
+    );
   };
 
   const handleCatalogSync = async () => {
@@ -1859,7 +1802,8 @@ export default function App() {
       return (
         item.name.toLowerCase().includes(q) ||
         (item.enName || "").toLowerCase().includes(q) ||
-        (item.maker || "").toLowerCase().includes(q)
+        (item.maker || "").toLowerCase().includes(q) ||
+        (item.coverName || "").toLowerCase().includes(q)
       );
     });
   }, [state.catalog, modalMaker, modalCore, modalCover, modalSearch]);
@@ -2274,7 +2218,6 @@ export default function App() {
               )}
             </div>
 
-            {/* 成績カレンダー＆タップ日のゲーム記録（再編集・削除）＋アジャストシート（削除可） */}
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                 <strong style={{ fontSize: 15 }}>📅 成績カレンダー</strong>
@@ -2347,7 +2290,6 @@ export default function App() {
                 })}
               </div>
 
-              {/* ① タップした日付のゲーム記録一覧（再編集・削除ボタン付き） */}
               <div style={{ ...styles.innerBox, marginTop: 10 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                   <strong style={{ fontSize: 13, color: "#38bdf8" }}>
@@ -2410,7 +2352,6 @@ export default function App() {
                 )}
               </div>
 
-              {/* ② 下部に配置したアジャストシート閲覧・編集・削除セクション */}
               <div style={{ ...styles.innerBox, marginTop: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
                   <strong style={{ fontSize: 13, color: "#38bdf8" }}>
@@ -3246,7 +3187,7 @@ export default function App() {
                     <option key={n} value={String(n)}>{n}</option>
                   ))}
                 </select>
-                <span>mm  </span>
+                <span>mm&nbsp;&nbsp;</span>
                 <select
                   value={draft.ratioLeft}
                   onChange={(e) => updateAdjustDraft({ ratioLeft: e.target.value })}
@@ -3566,17 +3507,20 @@ export default function App() {
               <div style={{ display: "grid", gap: 8 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
                   <ClearableInput
-                    placeholder="ボール名・メーカーで検索"
+                    placeholder="部分一致で検索（例: イヴォーク、ベノム、4000）"
                     value={modalSearch}
-                    onChange={(e) => setModalSearch(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setModalSearch(val);
+                      handlePartialCatalogSearch(val);
+                    }}
                   />
                   <button
                     type="button"
-                    disabled={aiBusy || !modalSearch.trim()}
-                    onClick={() => searchBallWithFallback(modalSearch)}
+                    onClick={() => handlePartialCatalogSearch(modalSearch)}
                     style={styles.primaryGlowBtnSmall}
                   >
-                    検索・補完
+                    絞り込み
                   </button>
                 </div>
 
@@ -3603,27 +3547,33 @@ export default function App() {
                   </select>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 4 }}>
-                  {filteredModalCatalog.map((item) => (
-                    <div
-                      key={item.id}
-                      onClick={() => {
-                        setPickingBall(item);
-                        setPickWeight("15P");
-                        setPickSurface(item.surface || "箱出し");
-                        setPickIsSub(false);
-                      }}
-                      style={{ ...styles.innerBox, textAlign: "center", cursor: "pointer" }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "center" }}>
-                        <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 3)} size={48} />
+                {filteredModalCatalog.length === 0 ? (
+                  <div style={{ ...styles.innerBox, textAlign: "center", padding: 16, fontSize: 12, color: "#94a3b8" }}>
+                    一致する実在ボールがありません。検索語を変えるか、「⚙ カタログ・AI」からモデルを追加取得してください。
+                  </div>
+                ) : (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 4 }}>
+                    {filteredModalCatalog.map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => {
+                          setPickingBall(item);
+                          setPickWeight("15P");
+                          setPickSurface(item.surface || "箱出し");
+                          setPickIsSub(false);
+                        }}
+                        style={{ ...styles.innerBox, textAlign: "center", cursor: "pointer" }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "center" }}>
+                          <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 3)} size={48} />
+                        </div>
+                        <div style={{ fontSize: 13, fontWeight: 800, marginTop: 6 }}>{item.name}</div>
+                        <div style={{ fontSize: 11, color: "#94a3b8" }}>{item.maker} ・ {item.coverCategory}</div>
+                        <div style={{ fontSize: 11, color: "#cbd5e1" }}>15P: RG {item.rg} / Diff {item.diff}</div>
                       </div>
-                      <div style={{ fontSize: 13, fontWeight: 800, marginTop: 6 }}>{item.name}</div>
-                      <div style={{ fontSize: 11, color: "#94a3b8" }}>{item.maker} ・ {item.coverCategory}</div>
-                      <div style={{ fontSize: 11, color: "#cbd5e1" }}>15P: RG {item.rg} / Diff {item.diff}</div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
