@@ -289,16 +289,13 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, ball });
     }
 
-    const apiKey =
-      (userApiKey && userApiKey.trim()) ||
-      (provider === "chatgpt"
-        ? process.env.OPENAI_API_KEY
-        : process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
+    // 自分のAPIキーが入力されている場合のみAI機能を実行（サーバー環境変数にはフォールバックしない）
+    const apiKey = String(userApiKey || "").trim();
 
     if (!apiKey) {
       return res.status(400).json({
         ok: false,
-        error: "APIキーが未設定です（環境変数 GEMINI_API_KEY または設定画面のAPIキーを確認してください）。",
+        error: "AI機能を使うには、右上の「⚙ 公式URL・設定」からご自身のAPIキーを入力してください。",
       });
     }
 
