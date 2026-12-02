@@ -1,7 +1,7 @@
-const MODEL_CANDIDATES = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
+const PREFERRED_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-flash-latest",
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -36,57 +36,101 @@ function extractJson(text) {
   }
 }
 
+async function discoverAvailableModels(apiKey) {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    const models = Array.isArray(data?.models) ? data.models : [];
+    return models
+      .filter(
+        (m) =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes("generateContent") &&
+          /flash/i.test(m.name || "") &&
+          !/embedding|aqa|imagen|veo|tts|live|transcribe/i.test(m.name || "")
+      )
+      .map((m) => String(m.name || "").replace(/^models\//, ""))
+      .reverse();
+  } catch {
+    return [];
+  }
+}
+
+async function callSingleModel(apiKey, model, contents) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents,
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: "application/json",
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    const err = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 140)}`);
+    err.status = res.status;
+    throw err;
+  }
+
+  const data = await res.json();
+  const text =
+    data?.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text || "")
+      .join("") || "";
+  return { model, parsed: extractJson(text) };
+}
+
 async function callGeminiWithFallback(apiKey, contents) {
   let lastError = null;
+  const tried = new Set();
 
-  for (let i = 0; i < MODEL_CANDIDATES.length; i++) {
-    const model = MODEL_CANDIDATES[i];
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents,
-            generationConfig: {
-              temperature: 0.2,
-              responseMimeType: "application/json",
-            },
-          }),
-        });
-
-        if (res.status === 503 || res.status === 429) {
-          lastError = new Error(`Model ${model} busy (${res.status})`);
-          await sleep(700 * (attempt + 1));
-          continue;
+  for (const model of PREFERRED_MODELS) {
+    tried.add(model);
+    try {
+      return await callSingleModel(apiKey, model, contents);
+    } catch (err) {
+      lastError = err;
+      if (err.status === 503 || err.status === 429) {
+        await sleep(600);
+        try {
+          return await callSingleModel(apiKey, model, contents);
+        } catch (retryErr) {
+          lastError = retryErr;
         }
-
-        if (!res.ok) {
-          const errText = await res.text();
-          lastError = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 160)}`);
-          break;
-        }
-
-        const data = await res.json();
-        const text =
-          data?.candidates?.[0]?.content?.parts
-            ?.map((p) => p.text || "")
-            .join("") || "";
-        const parsed = extractJson(text);
-        return { model, parsed };
-      } catch (err) {
-        lastError = err;
-        await sleep(400);
       }
     }
   }
 
-  throw lastError || new Error("Gemini request failed.");
+  const discovered = await discoverAvailableModels(apiKey);
+  for (const model of discovered) {
+    if (tried.has(model)) continue;
+    tried.add(model);
+    try {
+      return await callSingleModel(apiKey, model, contents);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  throw lastError || new Error("利用可能なGeminiモデルが見つかりませんでした。");
 }
 
-async function callOpenAiCompatible(apiKey, prompt) {
+async function callOpenAiCompatible(apiKey, prompt, imageBase64 = "", mimeType = "image/jpeg") {
+  const userContent = imageBase64
+    ? [
+        { type: "text", text: prompt },
+        { type: "image_url", image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
+      ]
+    : prompt;
+
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -99,7 +143,7 @@ async function callOpenAiCompatible(apiKey, prompt) {
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: "Return valid JSON only." },
-        { role: "user", content: prompt },
+        { role: "user", content: userContent },
       ],
     }),
   });
@@ -133,7 +177,7 @@ export default async function handler(req, res) {
   if (!effectiveKey) {
     return res.status(400).json({
       ok: false,
-      error: "APIキーが未設定です。「⚙ カタログ・AI」でAPIキーを設定するか、手動入力をご利用ください。",
+      error: "APIキーが未設定です。「⚙ カタログ・AI」でAPIキーを設定してください。",
     });
   }
 
@@ -143,10 +187,10 @@ export default async function handler(req, res) {
         return res.status(400).json({ ok: false, error: "画像データが空です。" });
       }
       const prompt =
-        'ボウリングのスコア画像から各ゲームの点数を読み取り、次のJSON形式のみで返してください: {"gamesCount": 1, "scores": [200], "venueHint": ""}';
+        'ボウリングのスコア画面やシートの画像から各ゲームの合計点数を読み取り、次のJSON形式のみで返してください: {"gamesCount": 1, "scores": [200], "venueHint": ""}';
 
       if (provider === "chatgpt" && (userApiKey || "").trim().startsWith("sk-")) {
-        const { model, parsed } = await callOpenAiCompatible(userApiKey.trim(), prompt);
+        const { model, parsed } = await callOpenAiCompatible(userApiKey.trim(), prompt, imageBase64, mimeType);
         return res.status(200).json({ ok: true, model, data: parsed || { scores: [] } });
       }
 
@@ -164,7 +208,7 @@ export default async function handler(req, res) {
       prompt = [
         `ボウリングボール検索: ${query}`,
         "該当または関連モデルを最大4件、JSON配列のみで返してください。",
-        '形式: [{"name":"日本語名","enName":"ENGLISH","maker":"STORM","distributor":"ハイスポーツ系","releaseYm":"2026","type":"対称","coverCategory":"ハイブリッド","coverName":"","surface":"箱出し","rg":2.50,"diff":0.045,"coreStrength":7,"backendCut":7,"imageUrl":""}]',
+        '形式: [{"name":"日本語名","enName":"ENGLISH","maker":"MOTIV","distributor":"ABS系","releaseYm":"2026","type":"対称","coverCategory":"ハイブリッド","coverName":"","surface":"箱出し","rg":2.50,"diff":0.045,"coreStrength":7,"backendCut":7,"imageUrl":""}]',
       ].join("\n");
     } else {
       const trimmedExclude = Array.isArray(excludeNames) ? excludeNames.slice(-20).join(", ") : "";
