@@ -1,14 +1,14 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 const STORAGE_KEY = "bowling_arsenal_app_v1";
 const LEGACY_KEYS = ["bowling_app_state", "bowling_arsenal_state", "arsenal_data"];
 
 const TABS = [
-  { id: "home", label: "ホーム" },
-  { id: "stats", label: "成績" },
-  { id: "arsenal", label: "アーセナル" },
-  { id: "tools", label: "ツール" },
-  { id: "catalog_ai_logs", label: "カタログ・AI・履歴" },
+  { id: "stats", label: "成績", icon: "📊" },
+  { id: "arsenal", label: "アーセナル", icon: "🎳" },
+  { id: "home", label: "ホーム", icon: "🏠" },
+  { id: "tools", label: "ツール", icon: "🧰" },
+  { id: "catalog_ai_logs", label: "カタログ・AI", icon: "✨" },
 ];
 
 const DISTRIBUTOR_GROUPS = {
@@ -23,6 +23,14 @@ const EXTERNAL_LINKS = [
   { name: "サンブリッジ（SUNBRIDGE）", url: "https://www.sunbridge-group.com/" },
 ];
 
+const COVER_BADGE_COLORS = {
+  ポリ: { bg: "#1e3a5f", text: "#93c5fd", border: "#3b82f6" },
+  ウレタン: { bg: "#422006", text: "#fcd34d", border: "#f59e0b" },
+  ソリッド: { bg: "#451a1a", text: "#fca5a5", border: "#ef4444" },
+  ハイブリッド: { bg: "#064e3b", text: "#6ee7b7", border: "#10b981" },
+  パール: { bg: "#311042", text: "#d8b4fe", border: "#a855f7" },
+};
+
 const INITIAL_BALLS = [
   {
     id: "b1",
@@ -31,16 +39,19 @@ const INITIAL_BALLS = [
     maker: "MOTIV",
     distributor: "ABS系",
     weight: "15P",
-    coreType: "対称HB",
+    coreType: "対称",
+    coverCategory: "ハイブリッド",
+    coverName: "Propulsion MXV Hybrid",
     surface: "2000→3000→#3500 ABS",
+    rg: 2.49,
+    diff: 0.046,
     isSpare: false,
     isSub: false,
     gamesSinceMaint: 0,
     totalGames: 0,
     lastMaintType: "初期状態",
-    hook: 7.5,
-    length: 6.5,
-    backend: 7.5,
+    coreStrength: 6.8,
+    backendCut: 7.4,
   },
   {
     id: "b2",
@@ -49,16 +60,19 @@ const INITIAL_BALLS = [
     maker: "MOTIV",
     distributor: "ABS系",
     weight: "15P",
-    coreType: "非対称P",
+    coreType: "非対称",
+    coverCategory: "パール",
+    coverName: "Propulsion HVP Pearl",
     surface: "3000→4000→#5000 ABS",
+    rg: 2.48,
+    diff: 0.05,
     isSpare: false,
     isSub: false,
     gamesSinceMaint: 0,
     totalGames: 0,
     lastMaintType: "初期状態",
-    hook: 8.5,
-    length: 7.5,
-    backend: 8.5,
+    coreStrength: 8.6,
+    backendCut: 8.8,
   },
   {
     id: "b3",
@@ -67,16 +81,19 @@ const INITIAL_BALLS = [
     maker: "MOTIV",
     distributor: "ABS系",
     weight: "15P",
-    coreType: "対称S",
+    coreType: "対称",
+    coverCategory: "ソリッド",
+    coverName: "Turmoil MFS Solid",
     surface: "箱出し4000番",
+    rg: 2.48,
+    diff: 0.034,
     isSpare: false,
     isSub: false,
     gamesSinceMaint: 0,
     totalGames: 0,
     lastMaintType: "初期状態",
-    hook: 7.0,
-    length: 6.0,
-    backend: 7.0,
+    coreStrength: 6.2,
+    backendCut: 5.8,
   },
   {
     id: "b4",
@@ -85,16 +102,19 @@ const INITIAL_BALLS = [
     maker: "MOTIV",
     distributor: "ABS系",
     weight: "14P",
-    coreType: "対称P",
+    coreType: "対称",
+    coverCategory: "パール",
+    coverName: "Propulsion MXR Pearl",
     surface: "ポリッシュ4000番",
+    rg: 2.5,
+    diff: 0.036,
     isSpare: false,
     isSub: false,
     gamesSinceMaint: 0,
     totalGames: 0,
     lastMaintType: "初期状態",
-    hook: 6.5,
-    length: 8.0,
-    backend: 8.0,
+    coreStrength: 5.8,
+    backendCut: 8.4,
   },
   {
     id: "b5",
@@ -103,16 +123,19 @@ const INITIAL_BALLS = [
     maker: "MOTIV",
     distributor: "ABS系",
     weight: "15P",
-    coreType: "対称MCP",
+    coreType: "対称",
+    coverCategory: "ウレタン",
+    coverName: "Frixion M5 Microcell",
     surface: "1000番",
+    rg: 2.57,
+    diff: 0.013,
     isSpare: false,
     isSub: false,
     gamesSinceMaint: 0,
     totalGames: 0,
     lastMaintType: "初期状態",
-    hook: 8.0,
-    length: 4.0,
-    backend: 5.0,
+    coreStrength: 3.6,
+    backendCut: 3.4,
   },
   {
     id: "b6",
@@ -122,15 +145,18 @@ const INITIAL_BALLS = [
     distributor: "ABS系",
     weight: "15P",
     coreType: "スペア",
+    coverCategory: "ポリ",
+    coverName: "Polyester",
     surface: "ポリッシュ",
+    rg: 2.75,
+    diff: 0.028,
     isSpare: true,
     isSub: false,
     gamesSinceMaint: 0,
     totalGames: 0,
     lastMaintType: "拭き取りのみ",
-    hook: 1.5,
-    length: 9.5,
-    backend: 2.0,
+    coreStrength: 1.8,
+    backendCut: 1.5,
   },
   {
     id: "b7",
@@ -139,16 +165,19 @@ const INITIAL_BALLS = [
     maker: "PRO-am",
     distributor: "ABS系",
     weight: "14P",
-    coreType: "対称HB",
+    coreType: "対称",
+    coverCategory: "ハイブリッド",
+    coverName: "Hybrid Reactive",
     surface: "ポリッシュ済み",
+    rg: 2.52,
+    diff: 0.04,
     isSpare: false,
     isSub: true,
     gamesSinceMaint: 0,
     totalGames: 0,
     lastMaintType: "ポリッシュ",
-    hook: 5.5,
-    length: 7.5,
-    backend: 6.5,
+    coreStrength: 5.2,
+    backendCut: 7.0,
   },
 ];
 
@@ -156,26 +185,24 @@ const INITIAL_NEWS = [
   {
     id: "n1",
     date: "2026-12-02",
-    title: "ボウリングニュース＆アップデート情報枠",
+    title: "ボウリングニュース＆コンディション情報",
     source: "ホーム",
-    summary: "ホームタブではボウリングニュースを表示します。必要に応じてRSS/API連携や手動メモ追加に拡張できます。",
+    summary: "ホームタブにボウリングニュースを掲載。大会前のオイル傾向や新作ボール情報の確認に使えます。",
   },
   {
     id: "n2",
     date: "2026-12-01",
     title: "メンテ周期目安：15G手磨き / 30Gジェル＋表面調整 / 90Gリサーフェス",
-    source: "運用メモ",
-    summary: "スペアボールは拭き取りのみ対象。試合後は0.5G刻みで配分し、累積ゲーム数を管理します。",
+    source: "アーセナル管理",
+    summary: "スペアボール（アスパイア）は拭き取りのみ対象。成績タブで選択した使用ボールに累計ゲーム数が自動反映されます。",
   },
 ];
 
 const DEFAULT_STATE = {
-  activeTab: "home",
-  targetAverage: 205,
+  activeTab: "stats",
+  targetAverage: 210,
   balls: INITIAL_BALLS,
-  shoes: [
-    { id: "s1", name: "メインシューズ", slide: "S8", heel: "H2", games: 0, memo: "" },
-  ],
+  shoes: [{ id: "s1", name: "メインシューズ", slide: "S8", heel: "H2", games: 0, memo: "" }],
   drillSheet: {
     span: "",
     fingerHole: "",
@@ -192,13 +219,15 @@ const DEFAULT_STATE = {
     maker: b.maker,
     distributor: b.distributor,
     type: b.coreType,
-    cover: b.surface,
+    coverCategory: b.coverCategory,
+    cover: b.coverName,
     surface: b.surface,
-    hook: b.hook,
-    length: b.length,
-    backend: b.backend,
+    rg: b.rg,
+    diff: b.diff,
+    coreStrength: b.coreStrength,
+    backendCut: b.backendCut,
   })),
-  venues: [],
+  venues: [{ id: "v_default", name: "コロナキャットボウル仙台店", lanes: "28", oilMemo: "44ft MKチャリティ等" }],
   tournaments: [],
   vouchers: [],
   finances: [],
@@ -208,10 +237,7 @@ const DEFAULT_STATE = {
 function normalizeTabId(tabId) {
   const valid = new Set(TABS.map((t) => t.id));
   if (valid.has(tabId)) return tabId;
-  if (tabId === "catalog" || tabId === "ai" || tabId === "logs" || tabId === "history") {
-    return "catalog_ai_logs";
-  }
-  return "home";
+  return "stats";
 }
 
 function loadInitialState() {
@@ -243,26 +269,13 @@ function loadInitialState() {
 
 function getMaintStatus(ball) {
   if (ball.isSpare) {
-    return { level: "spare", label: "拭き取りのみ（対象外）" };
+    return { color: "#94a3b8", label: "拭き取りのみ（周期対象外）" };
   }
   const g = Number(ball.gamesSinceMaint || 0);
-  if (g >= 90) return { level: "danger", label: `90G到達：リサーフェス推奨（${g}G）` };
-  if (g >= 30) return { level: "warn", label: `30G到達：ジェルパック＋表面調整推奨（${g}G）` };
-  if (g >= 15) return { level: "info", label: `15G目安：手磨き・反応確認（${g}G）` };
-  return { level: "ok", label: `良好（${g}G / 次15G）` };
-}
-
-function calcAverage(sessions, filterType = "all") {
-  const target =
-    filterType === "all"
-      ? sessions
-      : sessions.filter((s) => s.type === filterType);
-  const allScores = target.flatMap((s) =>
-    (s.scores || []).map((n) => Number(n)).filter((n) => !Number.isNaN(n) && n > 0)
-  );
-  if (!allScores.length) return null;
-  const sum = allScores.reduce((a, b) => a + b, 0);
-  return (sum / allScores.length).toFixed(1);
+  if (g >= 90) return { color: "#f87171", label: `90G到達：リサーフェス推奨（${g}G）` };
+  if (g >= 30) return { color: "#fbbf24", label: `30G到達：ジェル＋表面調整推奨（${g}G）` };
+  if (g >= 15) return { color: "#38bdf8", label: `15G目安：手磨き・反応確認（${g}G）` };
+  return { color: "#34d399", label: `良好（${g}G / 次15G）` };
 }
 
 function fileToBase64(file) {
@@ -278,24 +291,253 @@ function fileToBase64(file) {
   });
 }
 
+function TargetScrollPicker({ value, onChange, onClose }) {
+  const listRef = useRef(null);
+  const numbers = useMemo(() => Array.from({ length: 201 }, (_, i) => 100 + i), []);
+  const ITEM_H = 44;
+
+  useEffect(() => {
+    const idx = Math.max(0, numbers.indexOf(Number(value)));
+    if (listRef.current) {
+      listRef.current.scrollTop = idx * ITEM_H;
+    }
+  }, [numbers, value]);
+
+  const handleScroll = () => {
+    if (!listRef.current) return;
+    const idx = Math.round(listRef.current.scrollTop / ITEM_H);
+    const picked = numbers[Math.min(numbers.length - 1, Math.max(0, idx))];
+    if (picked && picked !== value) {
+      onChange(picked);
+    }
+  };
+
+  return (
+    <div style={styles.modalBackdrop} onClick={onClose}>
+      <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <strong style={{ fontSize: 16 }}>目標アベレージをスクロール選択</strong>
+          <button type="button" onClick={onClose} style={styles.primaryGlowBtnSmall}>
+            決定 ({value})
+          </button>
+        </div>
+        <div style={{ position: "relative", height: ITEM_H * 5, overflow: "hidden", borderRadius: 12, background: "#060b14", border: "1px solid #1e293b" }}>
+          <div
+            style={{
+              position: "absolute",
+              top: ITEM_H * 2,
+              left: 0,
+              right: 0,
+              height: ITEM_H,
+              background: "rgba(56, 189, 248, 0.14)",
+              borderTop: "1px solid #38bdf8",
+              borderBottom: "1px solid #38bdf8",
+              pointerEvents: "none",
+            }}
+          />
+          <div
+            ref={listRef}
+            onScroll={handleScroll}
+            style={{
+              height: "100%",
+              overflowY: "scroll",
+              scrollSnapType: "y mandatory",
+              paddingTop: ITEM_H * 2,
+              paddingBottom: ITEM_H * 2,
+            }}
+          >
+            {numbers.map((n) => {
+              const selected = n === Number(value);
+              return (
+                <div
+                  key={n}
+                  onClick={() => {
+                    onChange(n);
+                    if (listRef.current) {
+                      listRef.current.scrollTo({ top: (n - 100) * ITEM_H, behavior: "smooth" });
+                    }
+                  }}
+                  style={{
+                    height: ITEM_H,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    scrollSnapAlign: "center",
+                    fontSize: selected ? 26 : 18,
+                    fontWeight: selected ? 800 : 500,
+                    color: selected ? "#38bdf8" : "#64748b",
+                    cursor: "pointer",
+                  }}
+                >
+                  {n}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const styles = {
+  appShell: {
+    minHeight: "100vh",
+    background: "radial-gradient(circle at top, #0f1c34 0%, #070d19 60%, #050912 100%)",
+    color: "#f1f5f9",
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', sans-serif",
+    paddingBottom: 92,
+  },
+  container: {
+    maxWidth: 680,
+    margin: "0 auto",
+    padding: "14px 14px 24px",
+  },
+  topHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 14,
+  },
+  card: {
+    background: "linear-gradient(180deg, #0f192d 0%, #0b1322 100%)",
+    border: "1px solid #1e2d4a",
+    borderRadius: 16,
+    padding: 14,
+    boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
+  },
+  innerBox: {
+    background: "#080f1c",
+    border: "1px solid #1b2842",
+    borderRadius: 12,
+    padding: 12,
+  },
+  segmentWrap: {
+    display: "grid",
+    gridTemplateColumns: "repeat(3, 1fr)",
+    background: "#0b1322",
+    border: "1px solid #1e2d4a",
+    borderRadius: 12,
+    padding: 4,
+    gap: 4,
+  },
+  segmentBtn: (active) => ({
+    padding: "9px 6px",
+    borderRadius: 9,
+    border: "none",
+    background: active ? "#17253f" : "transparent",
+    color: active ? "#f8fafc" : "#94a3b8",
+    fontWeight: active ? 700 : 500,
+    fontSize: 13,
+    cursor: "pointer",
+  }),
+  pillBtn: (active) => ({
+    padding: "7px 14px",
+    borderRadius: 999,
+    border: active ? "1px solid #38bdf8" : "1px solid #233354",
+    background: active ? "rgba(56, 189, 248, 0.16)" : "#0d1628",
+    color: active ? "#38bdf8" : "#cbd5e1",
+    fontWeight: 600,
+    fontSize: 13,
+    cursor: "pointer",
+  }),
+  primaryGlowBtn: {
+    width: "100%",
+    padding: "13px 16px",
+    borderRadius: 12,
+    border: "1px solid #38bdf8",
+    background: "linear-gradient(180deg, #1d4ed8 0%, #173a9e 100%)",
+    color: "#ffffff",
+    fontWeight: 700,
+    fontSize: 15,
+    boxShadow: "0 0 18px rgba(56, 189, 248, 0.35)",
+    cursor: "pointer",
+  },
+  primaryGlowBtnSmall: {
+    padding: "6px 14px",
+    borderRadius: 999,
+    border: "1px solid #38bdf8",
+    background: "linear-gradient(180deg, #1d4ed8 0%, #173a9e 100%)",
+    color: "#fff",
+    fontWeight: 700,
+    fontSize: 13,
+    cursor: "pointer",
+  },
+  input: {
+    background: "#070d19",
+    border: "1px solid #243454",
+    borderRadius: 10,
+    color: "#f8fafc",
+    padding: "9px 11px",
+    fontSize: 14,
+    outline: "none",
+  },
+  bottomNav: {
+    position: "fixed",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    background: "rgba(7, 13, 25, 0.96)",
+    backdropFilter: "blur(10px)",
+    borderTop: "1px solid #1e2d4a",
+    display: "grid",
+    gridTemplateColumns: "repeat(5, 1fr)",
+    padding: "6px 4px 10px",
+    zIndex: 50,
+  },
+  modalBackdrop: {
+    position: "fixed",
+    inset: 0,
+    background: "rgba(2, 6, 23, 0.78)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 16,
+    zIndex: 100,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 420,
+    background: "#0f192d",
+    border: "1px solid #293d66",
+    borderRadius: 16,
+    padding: 16,
+    color: "#f8fafc",
+  },
+};
+
 export default function App() {
   const [state, setState] = useState(loadInitialState);
-  const [statsSubTab, setStatsSubTab] = useState("input");
 
-  const [sessionType, setSessionType] = useState("practice");
-  const [sessionDate, setSessionDate] = useState(new Date().toISOString().slice(0, 10));
-  const [scoresText, setScoresText] = useState("");
-  const [totalGamesInput, setTotalGamesInput] = useState(3);
-  const [allocations, setAllocations] = useState({});
-  const [sessionMemo, setSessionMemo] = useState("");
+  // 成績タブ状態
+  const [statsScope, setStatsScope] = useState("all"); // "tournament" | "practice" | "all"
+  const [showTargetPicker, setShowTargetPicker] = useState(false);
+  const [showRecordForm, setShowRecordForm] = useState(false);
+  const [listMode, setListMode] = useState("folder"); // "folder" | "flat"
+
+  // スコア記録フォーム状態
+  const [recType, setRecType] = useState("practice");
+  const [recDate, setRecDate] = useState(new Date().toISOString().slice(0, 10));
+  const [recVenue, setRecVenue] = useState("コロナキャットボウル仙台店");
+  const [recScores, setRecScores] = useState(["", "", ""]);
+  const [selectedBallIds, setSelectedBallIds] = useState(["b1"]);
+  const [oilType, setOilType] = useState("ミディアム");
+  const [laneCondition, setLaneCondition] = useState("普通");
+  const [recMemo, setRecMemo] = useState("");
+
+  // アーセナル状態
+  const [laneSortPreset, setLaneSortPreset] = useState("house"); // house | short | medium | long
+  const [arsenalSubSection, setArsenalSubSection] = useState("balls"); // balls | gear
+
+  // カタログ・AI状態
   const [aiBusy, setAiBusy] = useState(false);
   const [aiMessage, setAiMessage] = useState("");
-
   const [makerFilter, setMakerFilter] = useState("ALL");
   const [searchText, setSearchText] = useState("");
   const [syncDistributor, setSyncDistributor] = useState("ABS系");
   const [lookupQuery, setLookupQuery] = useState("");
 
+  // ツールフォーム状態
   const [venueForm, setVenueForm] = useState({ name: "", lanes: "", oilMemo: "" });
   const [tourneyForm, setTourneyForm] = useState({ date: "", name: "", venue: "", fee: "", memo: "" });
   const [voucherForm, setVoucherForm] = useState({ shop: "", count: 1, valuePerTicket: 500, expiry: "" });
@@ -311,29 +553,54 @@ export default function App() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // ignore storage quota errors
+      // ignore storage errors
     }
   }, [state]);
 
   const setTab = (tabId) => setState((prev) => ({ ...prev, activeTab: normalizeTabId(tabId) }));
 
-  const totalAllocated = useMemo(
-    () => Object.values(allocations).reduce((acc, v) => acc + Number(v || 0), 0),
-    [allocations]
-  );
+  // 成績集計（競技会 / 練習 / 合算）
+  const scopedStats = useMemo(() => {
+    const filtered =
+      statsScope === "all"
+        ? state.sessions
+        : state.sessions.filter((s) => s.type === statsScope);
+    const allScores = filtered.flatMap((s) =>
+      (s.scores || []).map((n) => Number(n)).filter((n) => !Number.isNaN(n) && n > 0)
+    );
+    const totalGames = allScores.length;
+    const avg = totalGames ? allScores.reduce((a, b) => a + b, 0) / totalGames : null;
+    const high = totalGames ? Math.max(...allScores) : null;
+    const diffToTarget = avg !== null ? avg - Number(state.targetAverage || 200) : null;
+    return { filtered, allScores, totalGames, avg, high, diffToTarget };
+  }, [state.sessions, statsScope, state.targetAverage]);
 
-  const avgAll = useMemo(() => calcAverage(state.sessions, "all"), [state.sessions]);
-  const avgTournament = useMemo(() => calcAverage(state.sessions, "tournament"), [state.sessions]);
-  const avgPractice = useMemo(() => calcAverage(state.sessions, "practice"), [state.sessions]);
-
-  const adjustAlloc = (ballId, delta) => {
-    setAllocations((prev) => {
-      const nextVal = Math.max(0, Number(prev[ballId] || 0) + delta);
-      const copy = { ...prev };
-      if (nextVal === 0) delete copy[ballId];
-      else copy[ballId] = nextVal;
-      return copy;
+  // ボールごとの使用ゲーム数＆アベレージ集計（成績データから算出＋初期累計合算）
+  const ballStatsMap = useMemo(() => {
+    const map = {};
+    state.balls.forEach((b) => {
+      map[b.id] = { games: Number(b.totalGames || 0), scoreSum: 0, scoredGames: 0 };
     });
+    state.sessions.forEach((ses) => {
+      const validScores = (ses.scores || []).map(Number).filter((n) => !Number.isNaN(n) && n > 0);
+      const sesAvg = validScores.length
+        ? validScores.reduce((a, b) => a + b, 0) / validScores.length
+        : null;
+      (ses.usedBallIds || []).forEach((bId) => {
+        if (!map[bId]) map[bId] = { games: 0, scoreSum: 0, scoredGames: 0 };
+        if (sesAvg !== null && validScores.length) {
+          map[bId].scoreSum += sesAvg * validScores.length;
+          map[bId].scoredGames += validScores.length;
+        }
+      });
+    });
+    return map;
+  }, [state.balls, state.sessions]);
+
+  const toggleBallSelect = (ballId) => {
+    setSelectedBallIds((prev) =>
+      prev.includes(ballId) ? prev.filter((id) => id !== ballId) : [...prev, ballId]
+    );
   };
 
   const handleScoreImageUpload = async (e) => {
@@ -352,17 +619,12 @@ export default function App() {
       if (!res.ok || !json.ok) throw new Error(json.error || "読取失敗");
       const d = json.data || {};
       if (Array.isArray(d.scores) && d.scores.length > 0) {
-        setScoresText(d.scores.join(", "));
-        setTotalGamesInput(d.gamesCount || d.scores.length);
-      } else if (d.gamesCount) {
-        setTotalGamesInput(Number(d.gamesCount));
+        setRecScores(d.scores.map((s) => String(s)));
       }
-      if (d.venueHint) {
-        setSessionMemo((prev) => (prev ? `${prev} / ${d.venueHint}` : d.venueHint));
-      }
-      setAiMessage(`読取完了（モデル: ${json.model}）。0.5G配分を確認して保存してください。`);
+      if (d.venueHint) setRecVenue(d.venueHint);
+      setAiMessage(`スコア読取完了（${json.model}）`);
     } catch (err) {
-      setAiMessage(`スコア写真読取エラー: ${err.message}`);
+      setAiMessage(`読取エラー: ${err.message}`);
     } finally {
       setAiBusy(false);
       e.target.value = "";
@@ -371,39 +633,43 @@ export default function App() {
 
   const handleSaveSession = (e) => {
     e.preventDefault();
-    const parsedScores = scoresText
-      .split(/[,\s、/]+/)
-      .map((s) => Number(s.trim()))
+    const numericScores = recScores
+      .map((s) => Number(String(s).trim()))
       .filter((n) => !Number.isNaN(n) && n > 0 && n <= 300);
 
-    const gamesCount = Number(totalGamesInput) || parsedScores.length || 0;
+    if (!numericScores.length) return;
+    const gameCount = numericScores.length;
+    const usedIds = selectedBallIds.length ? selectedBallIds : [];
+
     const newSession = {
       id: `ses_${Date.now()}`,
-      date: sessionDate,
-      type: sessionType,
-      scores: parsedScores,
-      totalGames: gamesCount,
-      allocations,
-      memo: sessionMemo.trim(),
+      date: recDate,
+      type: recType,
+      venue: recVenue.trim() || "未設定",
+      scores: numericScores,
+      totalGames: gameCount,
+      usedBallIds: usedIds,
+      oilType,
+      laneCondition,
+      memo: recMemo.trim(),
     };
 
     setState((prev) => ({
       ...prev,
       sessions: [newSession, ...prev.sessions],
       balls: prev.balls.map((b) => {
-        const addG = Number(allocations[b.id] || 0);
-        if (!addG) return b;
+        if (!usedIds.includes(b.id)) return b;
         return {
           ...b,
-          gamesSinceMaint: Number((Number(b.gamesSinceMaint || 0) + addG).toFixed(1)),
-          totalGames: Number((Number(b.totalGames || 0) + addG).toFixed(1)),
+          gamesSinceMaint: Number(b.gamesSinceMaint || 0) + gameCount,
+          totalGames: Number(b.totalGames || 0) + gameCount,
         };
       }),
     }));
 
-    setScoresText("");
-    setAllocations({});
-    setSessionMemo("");
+    setRecScores(["", "", ""]);
+    setRecMemo("");
+    setShowRecordForm(false);
   };
 
   const handleMaintenanceAction = (ballId, actionLabel, resetCounter = true) => {
@@ -434,6 +700,25 @@ export default function App() {
     }));
   };
 
+  const sortedBalls = useMemo(() => {
+    const list = [...state.balls];
+    if (laneSortPreset === "long") {
+      return list.sort((a, b) => Number(b.coreStrength || 0) - Number(a.coreStrength || 0));
+    }
+    if (laneSortPreset === "short") {
+      return list.sort((a, b) => Number(a.coreStrength || 0) - Number(b.coreStrength || 0));
+    }
+    if (laneSortPreset === "medium") {
+      return list.sort(
+        (a, b) =>
+          Number(b.coreStrength || 0) +
+          Number(b.backendCut || 0) -
+          (Number(a.coreStrength || 0) + Number(a.backendCut || 0))
+      );
+    }
+    return list.sort((a, b) => Number(b.backendCut || 0) - Number(a.backendCut || 0));
+  }, [state.balls, laneSortPreset]);
+
   const handleCatalogSync = async () => {
     setAiBusy(true);
     setAiMessage("カタログ同期中...");
@@ -459,18 +744,26 @@ export default function App() {
           maker: b.maker || "不明",
           distributor: b.distributor || syncDistributor,
           type: b.type || "対称",
+          coverCategory: b.cover?.includes("パール")
+            ? "パール"
+            : b.cover?.includes("ウレタン")
+            ? "ウレタン"
+            : b.cover?.includes("HB")
+            ? "ハイブリッド"
+            : "ソリッド",
           cover: b.cover || "",
           surface: b.surface || "",
-          hook: Number(b.hook ?? 6),
-          length: Number(b.length ?? 6),
-          backend: Number(b.backend ?? 6),
+          rg: Number(b.rg ?? 2.5),
+          diff: Number(b.diff ?? 0.045),
+          coreStrength: Number(b.hook ?? 6),
+          backendCut: Number(b.backend ?? 6),
         }));
 
       setState((prev) => ({
         ...prev,
         catalog: [...added, ...prev.catalog],
       }));
-      setAiMessage(`${added.length}件を追加しました（モデル: ${json.model}）。`);
+      setAiMessage(`${added.length}件を追加しました（${json.model}）`);
     } catch (err) {
       setAiMessage(`同期エラー: ${err.message}`);
     } finally {
@@ -497,11 +790,13 @@ export default function App() {
         maker: b.maker || "不明",
         distributor: b.distributor || "",
         type: b.type || "対称",
+        coverCategory: "ハイブリッド",
         cover: b.cover || "",
         surface: b.surface || "",
-        hook: Number(b.hook ?? 6),
-        length: Number(b.length ?? 6),
-        backend: Number(b.backend ?? 6),
+        rg: Number(b.rg ?? 2.5),
+        diff: Number(b.diff ?? 0.045),
+        coreStrength: Number(b.hook ?? 6),
+        backendCut: Number(b.backend ?? 6),
       }));
 
       setState((prev) => ({
@@ -509,7 +804,7 @@ export default function App() {
         catalog: [...items, ...prev.catalog],
       }));
       setLookupQuery("");
-      setAiMessage(`${items.length}件をカタログに追加しました（モデル: ${json.model}）。`);
+      setAiMessage(`${items.length}件をカタログに追加しました（${json.model}）`);
     } catch (err) {
       setAiMessage(`検索エラー: ${err.message}`);
     } finally {
@@ -518,8 +813,7 @@ export default function App() {
   };
 
   const addCatalogToArsenal = (catItem) => {
-    const exists = state.balls.some((b) => b.name === catItem.name);
-    if (exists) return;
+    if (state.balls.some((b) => b.name === catItem.name)) return;
     setState((prev) => ({
       ...prev,
       balls: [
@@ -532,24 +826,25 @@ export default function App() {
           distributor: catItem.distributor || "ABS系",
           weight: "15P",
           coreType: catItem.type || "対称",
-          surface: catItem.surface || catItem.cover || "箱出し",
+          coverCategory: catItem.coverCategory || "ハイブリッド",
+          coverName: catItem.cover || "",
+          surface: catItem.surface || "箱出し",
+          rg: catItem.rg || 2.5,
+          diff: catItem.diff || 0.045,
           isSpare: catItem.type === "スペア",
           isSub: false,
           gamesSinceMaint: 0,
           totalGames: 0,
           lastMaintType: "カタログ追加",
-          hook: catItem.hook ?? 6,
-          length: catItem.length ?? 6,
-          backend: catItem.backend ?? 6,
+          coreStrength: catItem.coreStrength ?? 6,
+          backendCut: catItem.backendCut ?? 6,
         },
       ],
     }));
   };
 
   const exportBackupJson = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], {
-      type: "application/json",
-    });
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -569,7 +864,7 @@ export default function App() {
         ...parsed,
         activeTab: normalizeTabId(parsed.activeTab),
       });
-      setAiMessage("バックアップからデータを復元しました。");
+      setAiMessage("JSONバックアップから復元しました。");
     } catch {
       setAiMessage("JSONファイルの読み込みに失敗しました。");
     } finally {
@@ -602,797 +897,1222 @@ export default function App() {
     return { income, expense, net: income - expense };
   }, [state.finances]);
 
+  const currentTabTitle = TABS.find((t) => t.id === state.activeTab)?.label || "成績";
+
   return (
-    <div style={{ maxWidth: 960, margin: "0 auto", padding: 16, fontFamily: "sans-serif" }}>
-      <header style={{ marginBottom: 16 }}>
-        <h1 style={{ fontSize: 22, margin: "0 0 10px" }}>ボウリング・アーセナル＆メンテ管理</h1>
-        <nav style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 8,
-                border: "1px solid #ccc",
-                fontWeight: state.activeTab === t.id ? "bold" : "normal",
-                background: state.activeTab === t.id ? "#1e293b" : "#fff",
-                color: state.activeTab === t.id ? "#fff" : "#111",
-                cursor: "pointer",
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
-      </header>
-
-      {/* 1. ホームタブ */}
-      {state.activeTab === "home" && (
-        <section>
-          <h2>ボウリングニュース</h2>
-          <div style={{ display: "grid", gap: 12 }}>
-            {state.news.map((n) => (
-              <article
-                key={n.id}
-                style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, background: "#fafafa" }}
-              >
-                <div style={{ fontSize: 12, color: "#666" }}>
-                  {n.date} / {n.source}
-                </div>
-                <h3 style={{ margin: "4px 0" }}>{n.title}</h3>
-                <p style={{ margin: 0 }}>{n.summary}</p>
-              </article>
-            ))}
+    <div style={styles.appShell}>
+      <div style={styles.container}>
+        {/* ヘッダー */}
+        <header style={styles.topHeader}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: 0.4 }}>{currentTabTitle}</span>
+            <span style={{ fontSize: 11, color: "#38bdf8", border: "1px solid #1e3a5f", padding: "2px 8px", borderRadius: 999 }}>
+              BOWLING ARSENAL
+            </span>
           </div>
-        </section>
-      )}
-
-      {/* 2. 成績タブ */}
-      {state.activeTab === "stats" && (
-        <section>
-          <div
+          <button
+            type="button"
+            onClick={() => setTab("catalog_ai_logs")}
             style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-              gap: 12,
-              marginBottom: 16,
+              background: "#0f192d",
+              border: "1px solid #1e2d4a",
+              color: "#cbd5e1",
+              borderRadius: 999,
+              padding: "6px 10px",
+              fontSize: 13,
+              cursor: "pointer",
             }}
           >
-            <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-              <div style={{ fontSize: 12, color: "#666" }}>全体アベレージ</div>
-              <div style={{ fontSize: 26, fontWeight: "bold" }}>{avgAll ?? "-"}</div>
-            </div>
-            <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-              <div style={{ fontSize: 12, color: "#666" }}>競技会アベレージ</div>
-              <div style={{ fontSize: 26, fontWeight: "bold" }}>{avgTournament ?? "-"}</div>
-            </div>
-            <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-              <div style={{ fontSize: 12, color: "#666" }}>練習アベレージ</div>
-              <div style={{ fontSize: 26, fontWeight: "bold" }}>{avgPractice ?? "-"}</div>
-            </div>
-            <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-              <label style={{ fontSize: 12, color: "#666", display: "block" }}>目標アベレージ</label>
-              <input
-                type="number"
-                value={state.targetAverage}
-                onChange={(e) =>
-                  setState((prev) => ({ ...prev, targetAverage: Number(e.target.value) || 0 }))
-                }
-                style={{ width: 90, fontSize: 20, fontWeight: "bold", marginTop: 4 }}
-              />
-              {avgAll && (
-                <div style={{ fontSize: 12, marginTop: 4 }}>
-                  目標差: {(Number(avgAll) - Number(state.targetAverage)).toFixed(1)}
+            ⚙ 管理
+          </button>
+        </header>
+
+        {/* ================= 1. 成績タブ ================= */}
+        {state.activeTab === "stats" && (
+          <div style={{ display: "grid", gap: 14 }}>
+            {/* 目標アベレージカード */}
+            <div style={styles.card}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ color: "#f87171", fontSize: 16 }}>◎</span>
+                  <strong style={{ fontSize: 16 }}>目標アベレージ</strong>
                 </div>
-              )}
-            </div>
-          </div>
-
-          <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-            <button
-              type="button"
-              onClick={() => setStatsSubTab("input")}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 6,
-                border: "1px solid #ccc",
-                fontWeight: statsSubTab === "input" ? "bold" : "normal",
-              }}
-            >
-              記録・入力（0.5G配分）
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatsSubTab("matrix")}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 6,
-                border: "1px solid #ccc",
-                fontWeight: statsSubTab === "matrix" ? "bold" : "normal",
-              }}
-            >
-              2D分析（パフォーマンスマトリクス）
-            </button>
-          </div>
-
-          {statsSubTab === "input" && (
-            <form
-              onSubmit={handleSaveSession}
-              style={{ border: "1px solid #ddd", borderRadius: 8, padding: 14, display: "grid", gap: 12 }}
-            >
-              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-                <label>
-                  区分：
-                  <select
-                    value={sessionType}
-                    onChange={(e) => setSessionType(e.target.value)}
-                    style={{ marginLeft: 6 }}
-                  >
-                    <option value="practice">練習</option>
-                    <option value="tournament">競技会</option>
-                  </select>
-                </label>
-                <label>
-                  日付：
-                  <input
-                    type="date"
-                    value={sessionDate}
-                    onChange={(e) => setSessionDate(e.target.value)}
-                    style={{ marginLeft: 6 }}
-                  />
-                </label>
-                <label>
-                  総ゲーム数：
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    value={totalGamesInput}
-                    onChange={(e) => setTotalGamesInput(e.target.value)}
-                    style={{ width: 70, marginLeft: 6 }}
-                  />
-                </label>
-                <label style={{ fontSize: 13 }}>
-                  写真からスコア読取：
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    disabled={aiBusy}
-                    onChange={handleScoreImageUpload}
-                    style={{ marginLeft: 6 }}
-                  />
-                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowTargetPicker(true)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: "#94a3b8",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  目標を変える ›
+                </button>
               </div>
 
-              {aiMessage && <div style={{ fontSize: 13, color: "#0f766e" }}>{aiMessage}</div>}
-
-              <label style={{ display: "block" }}>
-                スコア（カンマ or スペース区切り・任意）：
-                <input
-                  type="text"
-                  placeholder="例: 212, 189, 225"
-                  value={scoresText}
-                  onChange={(e) => setScoresText(e.target.value)}
-                  style={{ width: "100%", marginTop: 4, padding: 6 }}
-                />
-              </label>
-
-              <div>
-                <div style={{ fontWeight: "bold", marginBottom: 6 }}>
-                  試合後 0.5G刻みボール配分（配分合計: {totalAllocated.toFixed(1)}G / 総G: {Number(totalGamesInput || 0).toFixed(1)}G）
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+                <div
+                  onClick={() => setShowTargetPicker(true)}
+                  style={{ ...styles.innerBox, textAlign: "center", cursor: "pointer" }}
+                >
+                  <div style={{ fontSize: 12, color: "#94a3b8" }}>目標（タップでスクロール選択）</div>
+                  <div style={{ fontSize: 32, fontWeight: 800, color: "#f8fafc", marginTop: 2 }}>
+                    {state.targetAverage}
+                  </div>
                 </div>
-                <div style={{ display: "grid", gap: 6 }}>
-                  {state.balls.map((ball) => {
-                    const val = Number(allocations[ball.id] || 0);
+                <div style={{ ...styles.innerBox, textAlign: "center" }}>
+                  <div style={{ fontSize: 12, color: "#94a3b8" }}>
+                    {statsScope === "tournament" ? "競技会アベ" : statsScope === "practice" ? "練習アベ" : "合算アベ"}
+                  </div>
+                  <div style={{ fontSize: 32, fontWeight: 800, color: "#38bdf8", marginTop: 2 }}>
+                    {scopedStats.avg !== null ? scopedStats.avg.toFixed(1) : "-"}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ fontSize: 13, color: "#cbd5e1" }}>
+                {scopedStats.avg === null ? (
+                  <>ゲームを記録すると、あと何ピンかが出ます。</>
+                ) : scopedStats.diffToTarget >= 0 ? (
+                  <span style={{ color: "#34d399", fontWeight: 700 }}>
+                    目標達成中！（+{scopedStats.diffToTarget.toFixed(1)} ピン）
+                  </span>
+                ) : (
+                  <span>
+                    目標まであと <strong style={{ color: "#fbbf24" }}>{Math.abs(scopedStats.diffToTarget).toFixed(1)}</strong> ピン
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 4 }}>
+                {statsScope === "tournament" ? "競技会だけのアベ" : statsScope === "practice" ? "練習だけのアベ" : "競技会＋練習の合算"}（{scopedStats.totalGames}ゲーム）
+              </div>
+            </div>
+
+            {/* 競技会 / 練習 / 合算 セグメント */}
+            <div style={styles.segmentWrap}>
+              {[
+                { id: "tournament", label: "競技会" },
+                { id: "practice", label: "練習" },
+                { id: "all", label: "合算" },
+              ].map((seg) => (
+                <button
+                  key={seg.id}
+                  type="button"
+                  onClick={() => setStatsScope(seg.id)}
+                  style={styles.segmentBtn(statsScope === seg.id)}
+                >
+                  {seg.label}
+                </button>
+              ))}
+            </div>
+
+            {/* ゲームを記録するボタン＆入力パネル */}
+            <div style={styles.card}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <strong style={{ fontSize: 16 }}>成績・スコア入力</strong>
+                <span style={{ fontSize: 12, color: "#94a3b8" }}>ハイゲーム: {scopedStats.high ?? "-"}</span>
+              </div>
+
+              {!showRecordForm ? (
+                <button
+                  type="button"
+                  onClick={() => setShowRecordForm(true)}
+                  style={styles.primaryGlowBtn}
+                >
+                  ゲームを記録する
+                </button>
+              ) : (
+                <form onSubmit={handleSaveSession} style={{ display: "grid", gap: 12 }}>
+                  {/* 競技会 / 練習 切替 */}
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      onClick={() => setRecType("tournament")}
+                      style={styles.pillBtn(recType === "tournament")}
+                    >
+                      🏆 競技会
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRecType("practice")}
+                      style={styles.pillBtn(recType === "practice")}
+                    >
+                      ✓ 練習
+                    </button>
+                    <input
+                      type="date"
+                      value={recDate}
+                      onChange={(e) => setRecDate(e.target.value)}
+                      style={styles.input}
+                    />
+                  </div>
+
+                  {/* センター名・AI写真読取 */}
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8 }}>
+                    <input
+                      type="text"
+                      placeholder="センター名（例：コロナキャットボウル仙台店）"
+                      value={recVenue}
+                      onChange={(e) => setRecVenue(e.target.value)}
+                      style={styles.input}
+                    />
+                    <label
+                      style={{
+                        ...styles.pillBtn(false),
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 4,
+                      }}
+                    >
+                      📷 写真読取
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        disabled={aiBusy}
+                        onChange={handleScoreImageUpload}
+                        style={{ display: "none" }}
+                      />
+                    </label>
+                  </div>
+
+                  {aiMessage && <div style={{ fontSize: 12, color: "#38bdf8" }}>{aiMessage}</div>}
+
+                  {/* ゲーム別スコア入力枠 */}
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                      <span style={{ fontSize: 13, color: "#cbd5e1", fontWeight: 600 }}>
+                        ゲームスコア（{recScores.length}G分）
+                      </span>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button
+                          type="button"
+                          onClick={() => setRecScores((prev) => [...prev, ""])}
+                          style={styles.pillBtn(true)}
+                        >
+                          + 1G追加
+                        </button>
+                        {recScores.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setRecScores((prev) => prev.slice(0, -1))}
+                            style={styles.pillBtn(false)}
+                          >
+                            - 1G削除
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+                      {recScores.map((val, idx) => (
+                        <div key={idx} style={{ ...styles.innerBox, padding: 8 }}>
+                          <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 4 }}>{idx + 1}G目</div>
+                          <input
+                            type="number"
+                            min="0"
+                            max="300"
+                            placeholder="200"
+                            value={val}
+                            onChange={(e) => {
+                              const copy = [...recScores];
+                              copy[idx] = e.target.value;
+                              setRecScores(copy);
+                            }}
+                            style={{ ...styles.input, width: "100%", boxSizing: "border-box", fontSize: 18, fontWeight: 700, textAlign: "center" }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 使うボール選択（0.5G配分の代わりに選択ボールへ累計G加算） */}
+                  <div>
+                    <div style={{ fontSize: 13, color: "#cbd5e1", fontWeight: 600, marginBottom: 6 }}>
+                      使ったボール（複数選択可・アーセナルの累計Gに加算）
+                    </div>
+                    <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
+                      {state.balls.map((ball) => {
+                        const active = selectedBallIds.includes(ball.id);
+                        return (
+                          <button
+                            key={ball.id}
+                            type="button"
+                            onClick={() => toggleBallSelect(ball.id)}
+                            style={{
+                              flex: "0 0 auto",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 8,
+                              padding: "8px 12px",
+                              borderRadius: 999,
+                              border: active ? "1.5px solid #38bdf8" : "1px solid #243454",
+                              background: active ? "rgba(56, 189, 248, 0.18)" : "#080f1c",
+                              color: "#f8fafc",
+                              cursor: "pointer",
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: 22,
+                                height: 22,
+                                borderRadius: "50%",
+                                background: "radial-gradient(circle at 30% 30%, #60a5fa, #1e293b)",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontSize: 10,
+                                fontWeight: 800,
+                              }}
+                            >
+                              {ball.slot}
+                            </span>
+                            <span style={{ fontSize: 13, fontWeight: 700 }}>{ball.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* オイル・レーン具合 */}
+                  <div>
+                    <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 4 }}>オイル・レーンの具合</div>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      {["ハウス", "ショート", "ミディアム", "ロング"].map((o) => (
+                        <button
+                          key={o}
+                          type="button"
+                          onClick={() => setOilType(o)}
+                          style={styles.pillBtn(oilType === o)}
+                        >
+                          {o}
+                        </button>
+                      ))}
+                      {["引き立て", "普通", "伸びてきた"].map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setLaneCondition(c)}
+                          style={styles.pillBtn(laneCondition === c)}
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <input
+                    type="text"
+                    placeholder="立ち位置・スパット・メモ"
+                    value={recMemo}
+                    onChange={(e) => setRecMemo(e.target.value)}
+                    style={styles.input}
+                  />
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => setShowRecordForm(false)}
+                      style={{ ...styles.pillBtn(false), borderRadius: 12, padding: "12px" }}
+                    >
+                      閉じる
+                    </button>
+                    <button type="submit" style={styles.primaryGlowBtn}>
+                      保存する ✓
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+
+            {/* ゲーム一覧（まとめて見る / ずらっと並べる） */}
+            <div style={styles.card}>
+              <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 10 }}>ゲーム一覧</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 10, background: "#080f1c", padding: 4, borderRadius: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setListMode("folder")}
+                  style={styles.segmentBtn(listMode === "folder")}
+                >
+                  まとめて見る
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setListMode("flat")}
+                  style={styles.segmentBtn(listMode === "flat")}
+                >
+                  ずらっと並べる
+                </button>
+              </div>
+
+              {scopedStats.filtered.length === 0 ? (
+                <div style={{ fontSize: 13, color: "#64748b", padding: "12px 0" }}>
+                  まだ記録がありません。「ゲームを記録する」から追加できます。
+                </div>
+              ) : listMode === "folder" ? (
+                <div style={{ display: "grid", gap: 8 }}>
+                  {scopedStats.filtered.map((ses) => {
+                    const sAvg = (ses.scores.reduce((a, b) => a + b, 0) / ses.scores.length).toFixed(1);
+                    const sHigh = Math.max(...ses.scores);
+                    const usedNames = (ses.usedBallIds || [])
+                      .map((id) => state.balls.find((b) => b.id === id)?.name)
+                      .filter(Boolean);
                     return (
-                      <div
-                        key={ball.id}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          border: "1px solid #eee",
-                          borderRadius: 6,
-                          padding: "6px 10px",
-                        }}
-                      >
-                        <span>
-                          <strong>{ball.name}</strong> ({ball.weight} / {ball.surface})
-                        </span>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <button type="button" onClick={() => adjustAlloc(ball.id, -0.5)}>
-                            -0.5
-                          </button>
-                          <span style={{ minWidth: 42, textAlign: "center", fontWeight: "bold" }}>
-                            {val.toFixed(1)}G
+                      <div key={ses.id} style={styles.innerBox}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                          <span style={{ color: "#38bdf8", fontSize: 16 }}>📁</span>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              padding: "2px 7px",
+                              borderRadius: 6,
+                              border: ses.type === "tournament" ? "1px solid #f59e0b" : "1px solid #38bdf8",
+                              color: ses.type === "tournament" ? "#fbbf24" : "#38bdf8",
+                              fontWeight: 700,
+                            }}
+                          >
+                            {ses.type === "tournament" ? "競技会" : "練習"}
                           </span>
-                          <button type="button" onClick={() => adjustAlloc(ball.id, 0.5)}>
-                            +0.5
-                          </button>
+                          <strong style={{ fontSize: 14 }}>
+                            {ses.date} {ses.venue} ・ {ses.scores.length}ゲーム ・ AVG {sAvg} ・ ハイ {sHigh}
+                          </strong>
+                        </div>
+                        <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 6 }}>
+                          スコア: {ses.scores.join(" / ")}
+                          {usedNames.length > 0 && ` ｜ 使用球: ${usedNames.join(", ")}`}
                         </div>
                       </div>
                     );
                   })}
                 </div>
-              </div>
-
-              <input
-                type="text"
-                placeholder="メモ（オイルパターン・レーン感触など）"
-                value={sessionMemo}
-                onChange={(e) => setSessionMemo(e.target.value)}
-                style={{ padding: 6 }}
-              />
-
-              <button
-                type="submit"
-                style={{
-                  padding: "10px 16px",
-                  borderRadius: 8,
-                  background: "#1e293b",
-                  color: "#fff",
-                  fontWeight: "bold",
-                  cursor: "pointer",
-                }}
-              >
-                スコア＆0.5G配分を保存
-              </button>
-            </form>
-          )}
-
-          {statsSubTab === "matrix" && (
-            <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 14 }}>
-              <h3 style={{ marginTop: 0 }}>2Dパフォーマンスマトリクス（横軸: 走り/Length 1-10、縦軸: 曲がり/Hook 1-10）</h3>
-              <div
-                style={{
-                  position: "relative",
-                  height: 320,
-                  border: "1px solid #94a3b8",
-                  borderRadius: 8,
-                  background: "#f8fafc",
-                }}
-              >
-                {state.balls.map((b) => {
-                  const leftPct = Math.min(90, Math.max(8, Number(b.length ?? 6) * 9));
-                  const bottomPct = Math.min(86, Math.max(8, Number(b.hook ?? 6) * 8));
-                  return (
-                    <div
-                      key={b.id}
-                      style={{
-                        position: "absolute",
-                        left: `${leftPct}%`,
-                        bottom: `${bottomPct}%`,
-                        transform: "translate(-50%, 50%)",
-                        background: b.isSub ? "#e2e8f0" : "#1e293b",
-                        color: b.isSub ? "#111" : "#fff",
-                        padding: "4px 8px",
-                        borderRadius: 6,
-                        fontSize: 11,
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {b.name} ({b.weight})
-                    </div>
-                  );
-                })}
-              </div>
+              ) : (
+                <div style={{ display: "grid", gap: 6 }}>
+                  {scopedStats.filtered.flatMap((ses) =>
+                    ses.scores.map((sc, idx) => (
+                      <div key={`${ses.id}_${idx}`} style={{ ...styles.innerBox, display: "flex", justifyContent: "space-between", padding: "8px 12px" }}>
+                        <span style={{ fontSize: 13, color: "#cbd5e1" }}>
+                          {ses.date} [{ses.type === "tournament" ? "競技会" : "練習"}] {ses.venue} ({idx + 1}G目)
+                        </span>
+                        <strong style={{ fontSize: 16, color: sc >= 200 ? "#38bdf8" : "#f8fafc" }}>{sc}</strong>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
-          )}
-        </section>
-      )}
+          </div>
+        )}
 
-      {/* 3. アーセナルタブ */}
-      {state.activeTab === "arsenal" && (
-        <section style={{ display: "grid", gap: 16 }}>
-          <div>
-            <h2 style={{ marginTop: 0 }}>マイボール＆メンテナンス状況</h2>
-            <div style={{ display: "grid", gap: 8 }}>
-              {state.balls.map((b) => {
-                const st = getMaintStatus(b);
-                return (
+        {/* ================= 2. アーセナルタブ（マイボール・累計G・メンテ・2D強さの地図・シューズ/メジャーシート） ================= */}
+        {state.activeTab === "arsenal" && (
+          <div style={{ display: "grid", gap: 14 }}>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setArsenalSubSection("balls")}
+                style={styles.pillBtn(arsenalSubSection === "balls")}
+              >
+                マイボール＆2D分析
+              </button>
+              <button
+                type="button"
+                onClick={() => setArsenalSubSection("gear")}
+                style={styles.pillBtn(arsenalSubSection === "gear")}
+              >
+                シューズ＆ドリルメジャーシート
+              </button>
+            </div>
+
+            {arsenalSubSection === "balls" && (
+              <>
+                {/* マイボール＆レーン切替カード */}
+                <div style={styles.card}>
+                  <div style={{ fontWeight: 800, fontSize: 17, marginBottom: 10 }}>マイボール</div>
+                  <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 6 }}>レーン（強い順の切り替え）</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginBottom: 12 }}>
+                    {[
+                      { id: "house", label: "ハウス" },
+                      { id: "short", label: "ショート\n~36ft" },
+                      { id: "medium", label: "ミディアム\n37~42ft" },
+                      { id: "long", label: "ロング\n43ft~" },
+                    ].map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setLaneSortPreset(p.id)}
+                        style={{
+                          ...styles.pillBtn(laneSortPreset === p.id),
+                          borderRadius: 12,
+                          whiteSpace: "pre-line",
+                          lineHeight: 1.25,
+                          padding: "8px 4px",
+                          fontSize: 12,
+                        }}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: "grid", gap: 10 }}>
+                    {sortedBalls.map((b) => {
+                      const badge = COVER_BADGE_COLORS[b.coverCategory] || COVER_BADGE_COLORS["ハイブリッド"];
+                      const maint = getMaintStatus(b);
+                      const cumGames = ballStatsMap[b.id]?.games ?? Number(b.totalGames || 0);
+
+                      return (
+                        <div key={b.id} style={styles.innerBox}>
+                          <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                            {/* ボールアイコン風バッジ */}
+                            <div
+                              style={{
+                                width: 48,
+                                height: 48,
+                                borderRadius: "50%",
+                                background: "radial-gradient(circle at 30% 28%, #475569, #0f172a 70%)",
+                                border: "1px solid #334155",
+                                flexShrink: 0,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontWeight: 800,
+                                fontSize: 13,
+                                color: "#38bdf8",
+                              }}
+                            >
+                              {b.weight}
+                            </div>
+
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                                <strong style={{ fontSize: 15 }}>{b.name}</strong>
+                                {b.isSub && (
+                                  <span style={{ fontSize: 11, color: "#94a3b8", border: "1px solid #334155", padding: "1px 6px", borderRadius: 6 }}>
+                                    サブ保管
+                                  </span>
+                                )}
+                              </div>
+
+                              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+                                <span
+                                  style={{
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    padding: "2px 8px",
+                                    borderRadius: 6,
+                                    background: badge.bg,
+                                    color: badge.text,
+                                    border: `1px solid ${badge.border}`,
+                                  }}
+                                >
+                                  {b.coverCategory}
+                                </span>
+                                <span style={{ fontSize: 12, color: "#cbd5e1" }}>
+                                  {b.maker} ・ <strong style={{ color: "#38bdf8" }}>累計 {cumGames}ゲーム</strong>
+                                </span>
+                              </div>
+
+                              <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 4 }}>
+                                表面: {b.surface} ・ {b.coreType}
+                              </div>
+
+                              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                                <span style={{ fontSize: 11, background: "#131f38", border: "1px solid #243659", padding: "2px 7px", borderRadius: 6 }}>
+                                  RG {b.rg}
+                                </span>
+                                <span style={{ fontSize: 11, background: "#131f38", border: "1px solid #243659", padding: "2px 7px", borderRadius: 6 }}>
+                                  Diff {b.diff}
+                                </span>
+                              </div>
+
+                              {/* メンテ状況とワンタップリセット */}
+                              <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #162238", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                                <span style={{ fontSize: 12, fontWeight: 700, color: maint.color }}>
+                                  {maint.label}
+                                </span>
+                                <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                                  {b.isSpare ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleMaintenanceAction(b.id, "拭き取り", false)}
+                                      style={{ ...styles.pillBtn(false), padding: "4px 9px", fontSize: 11 }}
+                                    >
+                                      拭き取り
+                                    </button>
+                                  ) : (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleMaintenanceAction(b.id, "15G手磨き", true)}
+                                        style={{ ...styles.pillBtn(false), padding: "4px 8px", fontSize: 11 }}
+                                      >
+                                        15G手磨き
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleMaintenanceAction(b.id, "30Gジェル+調整", true)}
+                                        style={{ ...styles.pillBtn(false), padding: "4px 8px", fontSize: 11 }}
+                                      >
+                                        30Gジェル
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleMaintenanceAction(b.id, "90Gリサーフェス", true)}
+                                        style={{ ...styles.pillBtn(false), padding: "4px 8px", fontSize: 11 }}
+                                      >
+                                        90Gリサーフェス
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 強さの地図（2Dパフォーマンスマトリクス：アーセナルに移動） */}
+                <div style={styles.card}>
+                  <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 4 }}>強さの地図（マイボール全部）</div>
+                  <p style={{ fontSize: 12, color: "#94a3b8", margin: "0 0 10px", lineHeight: 1.5 }}>
+                    右ほど奥のキレが強いカバー、上ほどコアが強いボールです。空いている所が手持ちの穴です。
+                  </p>
+
+                  <div style={{ fontSize: 11, color: "#cbd5e1", marginBottom: 4 }}>↑ コアの強さ（強）</div>
                   <div
-                    key={b.id}
                     style={{
-                      border: "1px solid #ddd",
-                      borderRadius: 8,
-                      padding: 12,
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      gap: 8,
+                      position: "relative",
+                      height: 260,
+                      borderRadius: 12,
+                      backgroundColor: "#080f1c",
+                      backgroundImage:
+                        "linear-gradient(to right, #162238 1px, transparent 1px), linear-gradient(to bottom, #162238 1px, transparent 1px)",
+                      backgroundSize: "20% 25%",
+                      border: "1px solid #223354",
+                      overflow: "hidden",
                     }}
                   >
-                    <div>
-                      <strong>
-                        {b.name}（{b.weight} / {b.coreType}）
-                      </strong>
-                      {b.isSub && <span style={{ marginLeft: 6, fontSize: 12 }}>[サブ保管]</span>}
-                      <div style={{ fontSize: 13, color: "#444" }}>
-                        表面: {b.surface} / 累積: {Number(b.totalGames || 0).toFixed(1)}G / 前回: {b.lastMaintType}
-                      </div>
-                      <div style={{ fontSize: 13, fontWeight: "bold", marginTop: 2 }}>{st.label}</div>
-                    </div>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {b.isSpare ? (
-                        <button
-                          type="button"
-                          onClick={() => handleMaintenanceAction(b.id, "拭き取り", false)}
+                    {state.balls.map((b) => {
+                      const badge = COVER_BADGE_COLORS[b.coverCategory] || COVER_BADGE_COLORS["ハイブリッド"];
+                      const leftPct = Math.min(86, Math.max(12, Number(b.backendCut ?? 5) * 9.2));
+                      const bottomPct = Math.min(86, Math.max(12, Number(b.coreStrength ?? 5) * 9.0));
+                      return (
+                        <div
+                          key={b.id}
+                          style={{
+                            position: "absolute",
+                            left: `${leftPct}%`,
+                            bottom: `${bottomPct}%`,
+                            transform: "translate(-50%, 50%)",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 5,
+                            pointerEvents: "none",
+                          }}
                         >
-                          拭き取り記録
-                        </button>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleMaintenanceAction(b.id, "15G手磨き", true)}
+                          <span
+                            style={{
+                              width: 14,
+                              height: 14,
+                              borderRadius: "50%",
+                              background: badge.bg,
+                              border: `2px solid ${badge.border}`,
+                              boxShadow: `0 0 8px ${badge.border}`,
+                            }}
+                          />
+                          <span style={{ fontSize: 11, fontWeight: 800, color: "#f8fafc", textShadow: "0 1px 4px #000", whiteSpace: "nowrap" }}>
+                            {b.name.slice(0, 9)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* 横軸カバー凡例 */}
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
+                    {Object.entries(COVER_BADGE_COLORS).map(([label, c]) => (
+                      <span
+                        key={label}
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          padding: "2px 8px",
+                          borderRadius: 6,
+                          background: c.bg,
+                          color: c.text,
+                          border: `1px solid ${c.border}`,
+                        }}
+                      >
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                  <div style={{ textAlign: "right", fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>
+                    奥のキレ（カバー） →
+                  </div>
+
+                  {/* ボールごとの成績テーブル */}
+                  <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid #1e2d4a" }}>
+                    <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>ボールごとの累計ゲーム・成績</div>
+                    <div style={{ display: "grid", gap: 6 }}>
+                      {state.balls.map((b) => {
+                        const st = ballStatsMap[b.id] || { games: 0, scoreSum: 0, scoredGames: 0 };
+                        const avgStr = st.scoredGames ? (st.scoreSum / st.scoredGames).toFixed(1) : "-";
+                        return (
+                          <div
+                            key={b.id}
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "1fr 70px 70px",
+                              alignItems: "center",
+                              fontSize: 13,
+                              padding: "6px 8px",
+                              borderRadius: 8,
+                              background: "#080f1c",
+                            }}
                           >
-                            手磨き(15G)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleMaintenanceAction(b.id, "30Gジェル＋表面調整", true)}
-                          >
-                            ジェル+調整(30G)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleMaintenanceAction(b.id, "90Gリサーフェス", true)}
-                          >
-                            リサーフェス(90G)
-                          </button>
-                        </>
-                      )}
+                            <span style={{ fontWeight: 600 }}>{b.name}</span>
+                            <span style={{ textAlign: "right", color: "#38bdf8", fontWeight: 700 }}>{st.games} G</span>
+                            <span style={{ textAlign: "right", color: "#cbd5e1" }}>AVE {avgStr}</span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                </div>
+              </>
+            )}
 
-          <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-            <h3 style={{ marginTop: 0 }}>シューズ管理</h3>
-            {state.shoes.map((s) => (
-              <div key={s.id} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                <input
-                  type="text"
-                  value={s.name}
-                  onChange={(e) =>
-                    setState((prev) => ({
-                      ...prev,
-                      shoes: prev.shoes.map((item) =>
-                        item.id === s.id ? { ...item, name: e.target.value } : item
-                      ),
-                    }))
-                  }
-                />
-                <input
-                  type="text"
-                  placeholder="スライド"
-                  value={s.slide}
-                  style={{ width: 70 }}
-                  onChange={(e) =>
-                    setState((prev) => ({
-                      ...prev,
-                      shoes: prev.shoes.map((item) =>
-                        item.id === s.id ? { ...item, slide: e.target.value } : item
-                      ),
-                    }))
-                  }
-                />
-                <input
-                  type="text"
-                  placeholder="ヒール"
-                  value={s.heel}
-                  style={{ width: 70 }}
-                  onChange={(e) =>
-                    setState((prev) => ({
-                      ...prev,
-                      shoes: prev.shoes.map((item) =>
-                        item.id === s.id ? { ...item, heel: e.target.value } : item
-                      ),
-                    }))
-                  }
-                />
+            {arsenalSubSection === "gear" && (
+              <>
+                <div style={styles.card}>
+                  <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 10 }}>シューズ管理</div>
+                  {state.shoes.map((s) => (
+                    <div key={s.id} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 8 }}>
+                      <input
+                        type="text"
+                        value={s.name}
+                        style={styles.input}
+                        onChange={(e) =>
+                          setState((prev) => ({
+                            ...prev,
+                            shoes: prev.shoes.map((item) =>
+                              item.id === s.id ? { ...item, name: e.target.value } : item
+                            ),
+                          }))
+                        }
+                      />
+                      <input
+                        type="text"
+                        placeholder="スライド"
+                        value={s.slide}
+                        style={styles.input}
+                        onChange={(e) =>
+                          setState((prev) => ({
+                            ...prev,
+                            shoes: prev.shoes.map((item) =>
+                              item.id === s.id ? { ...item, slide: e.target.value } : item
+                            ),
+                          }))
+                        }
+                      />
+                      <input
+                        type="text"
+                        placeholder="ヒール"
+                        value={s.heel}
+                        style={styles.input}
+                        onChange={(e) =>
+                          setState((prev) => ({
+                            ...prev,
+                            shoes: prev.shoes.map((item) =>
+                              item.id === s.id ? { ...item, heel: e.target.value } : item
+                            ),
+                          }))
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div style={styles.card}>
+                  <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 10 }}>ドリルメジャーシート</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    <input
+                      type="text"
+                      placeholder="スパン"
+                      value={state.drillSheet.span}
+                      style={styles.input}
+                      onChange={(e) =>
+                        setState((prev) => ({
+                          ...prev,
+                          drillSheet: { ...prev.drillSheet, span: e.target.value },
+                        }))
+                      }
+                    />
+                    <input
+                      type="text"
+                      placeholder="フィンガー穴"
+                      value={state.drillSheet.fingerHole}
+                      style={styles.input}
+                      onChange={(e) =>
+                        setState((prev) => ({
+                          ...prev,
+                          drillSheet: { ...prev.drillSheet, fingerHole: e.target.value },
+                        }))
+                      }
+                    />
+                    <input
+                      type="text"
+                      placeholder="サム穴"
+                      value={state.drillSheet.thumbHole}
+                      style={styles.input}
+                      onChange={(e) =>
+                        setState((prev) => ({
+                          ...prev,
+                          drillSheet: { ...prev.drillSheet, thumbHole: e.target.value },
+                        }))
+                      }
+                    />
+                    <input
+                      type="text"
+                      placeholder="ピッチ・PAPメモ"
+                      value={state.drillSheet.pitch}
+                      style={styles.input}
+                      onChange={(e) =>
+                        setState((prev) => ({
+                          ...prev,
+                          drillSheet: { ...prev.drillSheet, pitch: e.target.value },
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* ================= 3. ホームタブ ================= */}
+        {state.activeTab === "home" && (
+          <div style={{ display: "grid", gap: 12 }}>
+            <div style={styles.card}>
+              <div style={{ fontWeight: 800, fontSize: 17, marginBottom: 10 }}>ボウリングニュース</div>
+              <div style={{ display: "grid", gap: 10 }}>
+                {state.news.map((n) => (
+                  <article key={n.id} style={styles.innerBox}>
+                    <div style={{ fontSize: 11, color: "#38bdf8" }}>
+                      {n.date} ・ {n.source}
+                    </div>
+                    <h3 style={{ margin: "4px 0 6px", fontSize: 15 }}>{n.title}</h3>
+                    <p style={{ margin: 0, fontSize: 13, color: "#cbd5e1", lineHeight: 1.5 }}>{n.summary}</p>
+                  </article>
+                ))}
               </div>
-            ))}
-          </div>
-
-          <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-            <h3 style={{ marginTop: 0 }}>ドリルメジャーシート</h3>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
-              <input
-                type="text"
-                placeholder="スパン"
-                value={state.drillSheet.span}
-                onChange={(e) =>
-                  setState((prev) => ({
-                    ...prev,
-                    drillSheet: { ...prev.drillSheet, span: e.target.value },
-                  }))
-                }
-              />
-              <input
-                type="text"
-                placeholder="フィンガー穴"
-                value={state.drillSheet.fingerHole}
-                onChange={(e) =>
-                  setState((prev) => ({
-                    ...prev,
-                    drillSheet: { ...prev.drillSheet, fingerHole: e.target.value },
-                  }))
-                }
-              />
-              <input
-                type="text"
-                placeholder="サム穴"
-                value={state.drillSheet.thumbHole}
-                onChange={(e) =>
-                  setState((prev) => ({
-                    ...prev,
-                    drillSheet: { ...prev.drillSheet, thumbHole: e.target.value },
-                  }))
-                }
-              />
-              <input
-                type="text"
-                placeholder="ピッチ・PAPメモ"
-                value={state.drillSheet.pitch}
-                onChange={(e) =>
-                  setState((prev) => ({
-                    ...prev,
-                    drillSheet: { ...prev.drillSheet, pitch: e.target.value },
-                  }))
-                }
-              />
             </div>
           </div>
-        </section>
-      )}
+        )}
 
-      {/* 4. ツールタブ */}
-      {state.activeTab === "tools" && (
-        <section style={{ display: "grid", gap: 16 }}>
-          <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-            <h3 style={{ marginTop: 0 }}>ボウリング場登録</h3>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-              <input
-                type="text"
-                placeholder="センター名"
-                value={venueForm.name}
-                onChange={(e) => setVenueForm({ ...venueForm, name: e.target.value })}
-              />
-              <input
-                type="number"
-                placeholder="レーン数"
-                style={{ width: 90 }}
-                value={venueForm.lanes}
-                onChange={(e) => setVenueForm({ ...venueForm, lanes: e.target.value })}
-              />
-              <input
-                type="text"
-                placeholder="オイル傾向メモ"
-                value={venueForm.oilMemo}
-                onChange={(e) => setVenueForm({ ...venueForm, oilMemo: e.target.value })}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (!venueForm.name.trim()) return;
-                  setState((prev) => ({
-                    ...prev,
-                    venues: [{ id: `v_${Date.now()}`, ...venueForm }, ...prev.venues],
-                  }));
-                  setVenueForm({ name: "", lanes: "", oilMemo: "" });
-                }}
-              >
-                追加
-              </button>
-            </div>
-            <ul style={{ margin: 0, paddingLeft: 18 }}>
-              {state.venues.map((v) => (
-                <li key={v.id}>
-                  <strong>{v.name}</strong>（{v.lanes || "-"}L）- {v.oilMemo}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-            <h3 style={{ marginTop: 0 }}>大会スケジュール登録</h3>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-              <input
-                type="date"
-                value={tourneyForm.date}
-                onChange={(e) => setTourneyForm({ ...tourneyForm, date: e.target.value })}
-              />
-              <input
-                type="text"
-                placeholder="大会名"
-                value={tourneyForm.name}
-                onChange={(e) => setTourneyForm({ ...tourneyForm, name: e.target.value })}
-              />
-              <input
-                type="text"
-                placeholder="会場"
-                value={tourneyForm.venue}
-                onChange={(e) => setTourneyForm({ ...tourneyForm, venue: e.target.value })}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (!tourneyForm.name.trim()) return;
-                  setState((prev) => ({
-                    ...prev,
-                    tournaments: [{ id: `t_${Date.now()}`, ...tourneyForm }, ...prev.tournaments],
-                  }));
-                  setTourneyForm({ date: "", name: "", venue: "", fee: "", memo: "" });
-                }}
-              >
-                追加
-              </button>
-            </div>
-            <ul style={{ margin: 0, paddingLeft: 18 }}>
-              {state.tournaments.map((t) => (
-                <li key={t.id}>
-                  {t.date} <strong>{t.name}</strong> @ {t.venue}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-            <h3 style={{ marginTop: 0 }}>金券管理（お店ごと）</h3>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-              <input
-                type="text"
-                placeholder="お店・センター名"
-                value={voucherForm.shop}
-                onChange={(e) => setVoucherForm({ ...voucherForm, shop: e.target.value })}
-              />
-              <input
-                type="number"
-                min="1"
-                style={{ width: 70 }}
-                value={voucherForm.count}
-                onChange={(e) => setVoucherForm({ ...voucherForm, count: Number(e.target.value) })}
-              />
-              <input
-                type="date"
-                value={voucherForm.expiry}
-                onChange={(e) => setVoucherForm({ ...voucherForm, expiry: e.target.value })}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (!voucherForm.shop.trim()) return;
-                  setState((prev) => ({
-                    ...prev,
-                    vouchers: [{ id: `vc_${Date.now()}`, ...voucherForm }, ...prev.vouchers],
-                  }));
-                  setVoucherForm({ shop: "", count: 1, valuePerTicket: 500, expiry: "" });
-                }}
-              >
-                追加
-              </button>
-            </div>
-            <div style={{ display: "grid", gap: 6 }}>
-              {state.vouchers.map((vc) => (
-                <div key={vc.id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <strong>{vc.shop}</strong>：残り <strong>{vc.count}枚</strong>（期限: {vc.expiry || "なし"}）
+        {/* ================= 4. ツールタブ ================= */}
+        {state.activeTab === "tools" && (
+          <div style={{ display: "grid", gap: 14 }}>
+            <div style={styles.card}>
+              <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>ボウリング場登録</div>
+              <div style={{ display: "grid", gap: 8, marginBottom: 10 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 8 }}>
+                  <input
+                    type="text"
+                    placeholder="センター名"
+                    value={venueForm.name}
+                    style={styles.input}
+                    onChange={(e) => setVenueForm({ ...venueForm, name: e.target.value })}
+                  />
+                  <input
+                    type="number"
+                    placeholder="レーン数"
+                    value={venueForm.lanes}
+                    style={styles.input}
+                    onChange={(e) => setVenueForm({ ...venueForm, lanes: e.target.value })}
+                  />
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8 }}>
+                  <input
+                    type="text"
+                    placeholder="オイル傾向メモ"
+                    value={venueForm.oilMemo}
+                    style={styles.input}
+                    onChange={(e) => setVenueForm({ ...venueForm, oilMemo: e.target.value })}
+                  />
                   <button
                     type="button"
-                    onClick={() =>
+                    style={styles.primaryGlowBtnSmall}
+                    onClick={() => {
+                      if (!venueForm.name.trim()) return;
                       setState((prev) => ({
                         ...prev,
-                        vouchers: prev.vouchers.map((x) =>
-                          x.id === vc.id ? { ...x, count: Math.max(0, x.count - 1) } : x
-                        ),
-                      }))
-                    }
+                        venues: [{ id: `v_${Date.now()}`, ...venueForm }, ...prev.venues],
+                      }));
+                      setVenueForm({ name: "", lanes: "", oilMemo: "" });
+                    }}
                   >
-                    1枚使う
+                    追加
                   </button>
                 </div>
-              ))}
+              </div>
+              <div style={{ display: "grid", gap: 6 }}>
+                {state.venues.map((v) => (
+                  <div key={v.id} style={styles.innerBox}>
+                    <strong>{v.name}</strong>（{v.lanes || "-"}L）<div style={{ fontSize: 12, color: "#94a3b8" }}>{v.oilMemo}</div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-            <h3 style={{ marginTop: 0 }}>お金の管理</h3>
-            <div style={{ marginBottom: 8, fontSize: 14 }}>
-              収入: ¥{balanceSummary.income.toLocaleString()} / 支出: ¥
-              {balanceSummary.expense.toLocaleString()} / 収支: ¥
-              {balanceSummary.net.toLocaleString()}
+            <div style={styles.card}>
+              <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>大会スケジュール登録</div>
+              <div style={{ display: "grid", gap: 8, marginBottom: 10 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
+                  <input
+                    type="date"
+                    value={tourneyForm.date}
+                    style={styles.input}
+                    onChange={(e) => setTourneyForm({ ...tourneyForm, date: e.target.value })}
+                  />
+                  <input
+                    type="text"
+                    placeholder="大会名"
+                    value={tourneyForm.name}
+                    style={styles.input}
+                    onChange={(e) => setTourneyForm({ ...tourneyForm, name: e.target.value })}
+                  />
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8 }}>
+                  <input
+                    type="text"
+                    placeholder="会場"
+                    value={tourneyForm.venue}
+                    style={styles.input}
+                    onChange={(e) => setTourneyForm({ ...tourneyForm, venue: e.target.value })}
+                  />
+                  <button
+                    type="button"
+                    style={styles.primaryGlowBtnSmall}
+                    onClick={() => {
+                      if (!tourneyForm.name.trim()) return;
+                      setState((prev) => ({
+                        ...prev,
+                        tournaments: [{ id: `t_${Date.now()}`, ...tourneyForm }, ...prev.tournaments],
+                      }));
+                      setTourneyForm({ date: "", name: "", venue: "", fee: "", memo: "" });
+                    }}
+                  >
+                    追加
+                  </button>
+                </div>
+              </div>
+              <div style={{ display: "grid", gap: 6 }}>
+                {state.tournaments.map((t) => (
+                  <div key={t.id} style={styles.innerBox}>
+                    <span style={{ color: "#38bdf8", fontSize: 12 }}>{t.date}</span> <strong>{t.name}</strong> @ {t.venue}
+                  </div>
+                ))}
+              </div>
             </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-              <input
-                type="date"
-                value={financeForm.date}
-                onChange={(e) => setFinanceForm({ ...financeForm, date: e.target.value })}
-              />
-              <select
-                value={financeForm.kind}
-                onChange={(e) => setFinanceForm({ ...financeForm, kind: e.target.value })}
-              >
-                <option value="expense">支出</option>
-                <option value="income">収入</option>
-              </select>
-              <input
-                type="text"
-                placeholder="項目（ゲーム代・大会費・メンテ代等）"
-                value={financeForm.category}
-                onChange={(e) => setFinanceForm({ ...financeForm, category: e.target.value })}
-              />
-              <input
-                type="number"
-                placeholder="金額"
-                style={{ width: 100 }}
-                value={financeForm.amount}
-                onChange={(e) => setFinanceForm({ ...financeForm, amount: e.target.value })}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  const amt = Number(financeForm.amount);
-                  if (!amt) return;
-                  setState((prev) => ({
-                    ...prev,
-                    finances: [{ id: `f_${Date.now()}`, ...financeForm, amount: amt }, ...prev.finances],
-                  }));
-                  setFinanceForm({ ...financeForm, amount: "", memo: "" });
-                }}
-              >
-                記録
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
 
-      {/* 5. カタログ・AI・履歴タブ */}
-      {state.activeTab === "catalog_ai_logs" && (
-        <section style={{ display: "grid", gap: 16 }}>
-          <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-            <h3 style={{ marginTop: 0 }}>外部サイトリンク（3大代理店）</h3>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {EXTERNAL_LINKS.map((link) => (
-                <a
-                  key={link.url}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    padding: "8px 12px",
-                    border: "1px solid #94a3b8",
-                    borderRadius: 6,
-                    textDecoration: "none",
-                    color: "#111",
-                    background: "#f8fafc",
+            <div style={styles.card}>
+              <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>金券管理（お店ごと）</div>
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 70px 1fr auto", gap: 6, marginBottom: 10 }}>
+                <input
+                  type="text"
+                  placeholder="お店・センター名"
+                  value={voucherForm.shop}
+                  style={styles.input}
+                  onChange={(e) => setVoucherForm({ ...voucherForm, shop: e.target.value })}
+                />
+                <input
+                  type="number"
+                  min="1"
+                  value={voucherForm.count}
+                  style={styles.input}
+                  onChange={(e) => setVoucherForm({ ...voucherForm, count: Number(e.target.value) })}
+                />
+                <input
+                  type="date"
+                  value={voucherForm.expiry}
+                  style={styles.input}
+                  onChange={(e) => setVoucherForm({ ...voucherForm, expiry: e.target.value })}
+                />
+                <button
+                  type="button"
+                  style={styles.primaryGlowBtnSmall}
+                  onClick={() => {
+                    if (!voucherForm.shop.trim()) return;
+                    setState((prev) => ({
+                      ...prev,
+                      vouchers: [{ id: `vc_${Date.now()}`, ...voucherForm }, ...prev.vouchers],
+                    }));
+                    setVoucherForm({ shop: "", count: 1, valuePerTicket: 500, expiry: "" });
                   }}
                 >
-                  {link.name} ↗
-                </a>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-            <h3 style={{ marginTop: 0 }}>AI機能（カタログ一括同期・ボール検索）</h3>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-              <select
-                value={syncDistributor}
-                onChange={(e) => setSyncDistributor(e.target.value)}
-              >
-                {Object.keys(DISTRIBUTOR_GROUPS).map((g) => (
-                  <option key={g} value={g}>
-                    {g}（{DISTRIBUTOR_GROUPS[g].join(" / ")}）
-                  </option>
-                ))}
-              </select>
-              <button type="button" disabled={aiBusy} onClick={handleCatalogSync}>
-                一括同期（最大4件）
-              </button>
-            </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <input
-                type="text"
-                placeholder="ボール名でAIスペック補完"
-                value={lookupQuery}
-                onChange={(e) => setLookupQuery(e.target.value)}
-              />
-              <button type="button" disabled={aiBusy} onClick={handleBallLookup}>
-                AI登録
-              </button>
-            </div>
-            {aiMessage && <div style={{ marginTop: 8, fontSize: 13, color: "#0f766e" }}>{aiMessage}</div>}
-          </div>
-
-          <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-            <h3 style={{ marginTop: 0 }}>メーカーカタログ</h3>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-              {["ALL", "ABS系", "ハイスポーツ系", "サンブリッジ系"].map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => setMakerFilter(chip)}
-                  style={{ fontWeight: makerFilter === chip ? "bold" : "normal" }}
-                >
-                  {chip}
+                  追加
                 </button>
-              ))}
+              </div>
+              <div style={{ display: "grid", gap: 6 }}>
+                {state.vouchers.map((vc) => (
+                  <div key={vc.id} style={{ ...styles.innerBox, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <strong>{vc.shop}</strong>：残り <strong style={{ color: "#38bdf8" }}>{vc.count}枚</strong>（期限: {vc.expiry || "なし"}）
+                    </div>
+                    <button
+                      type="button"
+                      style={styles.pillBtn(false)}
+                      onClick={() =>
+                        setState((prev) => ({
+                          ...prev,
+                          vouchers: prev.vouchers.map((x) =>
+                            x.id === vc.id ? { ...x, count: Math.max(0, x.count - 1) } : x
+                          ),
+                        }))
+                      }
+                    >
+                      1枚使う
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div style={styles.card}>
+              <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 6 }}>お金の管理</div>
+              <div style={{ fontSize: 13, color: "#cbd5e1", marginBottom: 10 }}>
+                収入: ¥{balanceSummary.income.toLocaleString()} / 支出: ¥{balanceSummary.expense.toLocaleString()} / 収支:{" "}
+                <strong style={{ color: balanceSummary.net >= 0 ? "#34d399" : "#f87171" }}>
+                  ¥{balanceSummary.net.toLocaleString()}
+                </strong>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "80px 1fr 100px auto", gap: 6 }}>
+                <select
+                  value={financeForm.kind}
+                  style={styles.input}
+                  onChange={(e) => setFinanceForm({ ...financeForm, kind: e.target.value })}
+                >
+                  <option value="expense">支出</option>
+                  <option value="income">収入</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="項目"
+                  value={financeForm.category}
+                  style={styles.input}
+                  onChange={(e) => setFinanceForm({ ...financeForm, category: e.target.value })}
+                />
+                <input
+                  type="number"
+                  placeholder="金額"
+                  value={financeForm.amount}
+                  style={styles.input}
+                  onChange={(e) => setFinanceForm({ ...financeForm, amount: e.target.value })}
+                />
+                <button
+                  type="button"
+                  style={styles.primaryGlowBtnSmall}
+                  onClick={() => {
+                    const amt = Number(financeForm.amount);
+                    if (!amt) return;
+                    setState((prev) => ({
+                      ...prev,
+                      finances: [{ id: `f_${Date.now()}`, ...financeForm, amount: amt }, ...prev.finances],
+                    }));
+                    setFinanceForm({ ...financeForm, amount: "", memo: "" });
+                  }}
+                >
+                  記録
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= 5. カタログ・AI・履歴タブ ================= */}
+        {state.activeTab === "catalog_ai_logs" && (
+          <div style={{ display: "grid", gap: 14 }}>
+            <div style={styles.card}>
+              <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>メーカー公式サイト</div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {EXTERNAL_LINKS.map((link) => (
+                  <a
+                    key={link.url}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      ...styles.pillBtn(false),
+                      textDecoration: "none",
+                      display: "inline-block",
+                    }}
+                  >
+                    {link.name} ↗
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <div style={styles.card}>
+              <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>AIスペック取得・一括同期</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, marginBottom: 8 }}>
+                <select
+                  value={syncDistributor}
+                  style={styles.input}
+                  onChange={(e) => setSyncDistributor(e.target.value)}
+                >
+                  {Object.keys(DISTRIBUTOR_GROUPS).map((g) => (
+                    <option key={g} value={g}>
+                      {g}（{DISTRIBUTOR_GROUPS[g].join(" / ")}）
+                    </option>
+                  ))}
+                </select>
+                <button type="button" disabled={aiBusy} onClick={handleCatalogSync} style={styles.primaryGlowBtnSmall}>
+                  一括同期
+                </button>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8 }}>
+                <input
+                  type="text"
+                  placeholder="ボール名でAIスペック補完"
+                  value={lookupQuery}
+                  style={styles.input}
+                  onChange={(e) => setLookupQuery(e.target.value)}
+                />
+                <button type="button" disabled={aiBusy} onClick={handleBallLookup} style={styles.primaryGlowBtnSmall}>
+                  AI登録
+                </button>
+              </div>
+              {aiMessage && <div style={{ marginTop: 8, fontSize: 12, color: "#38bdf8" }}>{aiMessage}</div>}
+            </div>
+
+            <div style={styles.card}>
+              <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>カタログから選ぶ（{filteredCatalog.length}件）</div>
               <input
                 type="text"
-                placeholder="ボール名・メーカー検索"
+                placeholder="例：phaze / ベノム / Storm"
                 value={searchText}
+                style={{ ...styles.input, width: "100%", boxSizing: "border-box", marginBottom: 10 }}
                 onChange={(e) => setSearchText(e.target.value)}
               />
-            </div>
-            <div style={{ display: "grid", gap: 6 }}>
-              {filteredCatalog.map((item) => (
-                <div
-                  key={item.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    borderBottom: "1px solid #eee",
-                    paddingBottom: 6,
-                  }}
-                >
-                  <div>
-                    <strong>{item.name}</strong> ({item.maker} / {item.type}) - {item.surface}
-                  </div>
-                  <button type="button" onClick={() => addCatalogToArsenal(item)}>
-                    アーセナルに追加
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+                {["ALL", "ABS系", "ハイスポーツ系", "サンブリッジ系"].map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => setMakerFilter(chip)}
+                    style={styles.pillBtn(makerFilter === chip)}
+                  >
+                    {chip}
                   </button>
+                ))}
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(155px, 1fr))", gap: 10 }}>
+                {filteredCatalog.map((item) => (
+                  <div key={item.id} style={{ ...styles.innerBox, textAlign: "center" }}>
+                    <div
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: "50%",
+                        margin: "0 auto 8px",
+                        background: "radial-gradient(circle at 30% 30%, #38bdf8, #1e293b)",
+                      }}
+                    />
+                    <div style={{ fontWeight: 800, fontSize: 13 }}>{item.name}</div>
+                    <div style={{ fontSize: 11, color: "#94a3b8", margin: "2px 0" }}>{item.maker}</div>
+                    <div style={{ fontSize: 11, color: "#cbd5e1", marginBottom: 8 }}>
+                      RG {item.rg || "-"} ・ Diff {item.diff || "-"}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => addCatalogToArsenal(item)}
+                      style={{ ...styles.pillBtn(true), width: "100%", fontSize: 11 }}
+                    >
+                      + アーセナルへ
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div style={styles.card}>
+              <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>バックアップ（JSON保存・復元）</div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button type="button" onClick={exportBackupJson} style={styles.primaryGlowBtnSmall}>
+                  JSON保存
+                </button>
+                <label style={{ ...styles.pillBtn(false), display: "inline-block" }}>
+                  JSON復元
+                  <input type="file" accept="application/json" onChange={importBackupJson} style={{ display: "none" }} />
+                </label>
+              </div>
+            </div>
+
+            <div style={styles.card}>
+              <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 8 }}>メンテナンス履歴ログ</div>
+              {state.maintLogs.length === 0 ? (
+                <div style={{ fontSize: 12, color: "#64748b" }}>メンテ実施履歴はまだありません。</div>
+              ) : (
+                <div style={{ display: "grid", gap: 6 }}>
+                  {state.maintLogs.map((m) => (
+                    <div key={m.id} style={styles.innerBox}>
+                      <span style={{ fontSize: 12, color: "#38bdf8" }}>{m.date}</span>{" "}
+                      <strong>{m.ballName}</strong>：{m.action}（実施時 {m.gamesAtAction}G）
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           </div>
+        )}
+      </div>
 
-          <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-            <h3 style={{ marginTop: 0 }}>バックアップ（JSON保存・復元）</h3>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-              <button type="button" onClick={exportBackupJson}>
-                JSONバックアップ保存
-              </button>
-              <label style={{ fontSize: 13 }}>
-                JSON復元：
-                <input type="file" accept="application/json" onChange={importBackupJson} />
-              </label>
-            </div>
-          </div>
-
-          <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12 }}>
-            <h3 style={{ marginTop: 0 }}>履歴・ログ</h3>
-            <div style={{ marginBottom: 10 }}>
-              <strong>スコア履歴</strong>
-              <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-                {state.sessions.map((s) => (
-                  <li key={s.id}>
-                    {s.date} [{s.type === "tournament" ? "競技会" : "練習"}] {s.totalGames}G
-                    {s.scores?.length ? ` (${s.scores.join(", ")})` : ""} {s.memo && `- ${s.memo}`}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <strong>メンテナンス履歴</strong>
-              <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-                {state.maintLogs.map((m) => (
-                  <li key={m.id}>
-                    {m.date} {m.ballName}: {m.action}（実施時 {m.gamesAtAction}G）
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
+      {/* 目標アベレージ スクロールピッカーモーダル */}
+      {showTargetPicker && (
+        <TargetScrollPicker
+          value={state.targetAverage}
+          onChange={(val) => setState((prev) => ({ ...prev, targetAverage: val }))}
+          onClose={() => setShowTargetPicker(false)}
+        />
       )}
+
+      {/* ボトムナビゲーション（参考画像風5タブバー） */}
+      <nav style={styles.bottomNav}>
+        {TABS.map((t) => {
+          const active = state.activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              style={{
+                background: "transparent",
+                border: "none",
+                color: active ? "#38bdf8" : "#94a3b8",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 3,
+                fontSize: 11,
+                fontWeight: active ? 700 : 500,
+                cursor: "pointer",
+              }}
+            >
+              <span style={{ fontSize: 18 }}>{t.icon}</span>
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
