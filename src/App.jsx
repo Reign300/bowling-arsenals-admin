@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-const STORAGE_KEY = "bowling_locker_state_v5";
+const STORAGE_KEY = "bowling_locker_state_v6";
 const IDB_NAME = "bowling_locker_idb";
 const IDB_STORE = "kv";
 
@@ -50,9 +50,7 @@ const COVER_BADGE_COLORS = {
   パール: { bg: "#311042", text: "#d8b4fe", border: "#a855f7" },
 };
 
-// ABS / HI-SP / サンブリッジ 各系統の事前カタログ
 const DEFAULT_CATALOG = [
-  // --- HI-SP系 (STORM / ROTO GRIP) ---
   {
     id: "cat_hisp_1",
     name: "フェイズ II",
@@ -138,7 +136,6 @@ const DEFAULT_CATALOG = [
     backendCut: 6.0,
     imageUrl: "",
   },
-  // --- ABS系 (MOTIV / 900GLOBAL / NANODESU / COLUMBIA 300 / PRO-am) ---
   {
     id: "cat_abs_1",
     name: "ロイヤル・ベノム",
@@ -258,7 +255,6 @@ const DEFAULT_CATALOG = [
     backendCut: 1.5,
     imageUrl: "",
   },
-  // --- サンブリッジ系 (BRUNSWICK / HAMMER / RADICAL / DV8 / EBONITE / TRACK) ---
   {
     id: "cat_sb_1",
     name: "ブラックウィドー 3.0",
@@ -445,7 +441,7 @@ const DEFAULT_STATE = {
   targetAverage: 200,
   maintThresholds: { polish: 15, oilPull: 30, resurface: 90 },
   aiConfig: {
-    mode: "local_first", // "local_first" | "external_gemini" | "external_chatgpt"
+    mode: "local_first",
     userApiKey: "",
   },
   balls: [],
@@ -571,7 +567,7 @@ function loadFromIndexedDb(onLoaded) {
   }
 }
 
-function compressImageDataUrl(file, maxSize = 1024, quality = 0.72) {
+function compressImageDataUrl(file, maxSize = 900, quality = 0.7) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -606,7 +602,6 @@ function compressImageDataUrl(file, maxSize = 1024, quality = 0.72) {
   });
 }
 
-// 各入力項目にワンタップで文字を消せる「×」ボタン付き入力コンポーネント
 function ClearableInput({ value, onChange, placeholder, type = "text", style = {} }) {
   return (
     <div style={{ position: "relative", display: "flex", alignItems: "center", width: "100%", minWidth: 0 }}>
@@ -779,7 +774,6 @@ function TargetScrollPicker({ value, onChange, onClose }) {
 const styles = {
   appShell: {
     minHeight: "100vh",
-    // 上部の靄（白っぽい放射グラデーション）を解消したクリアな濃紺背景
     background: "linear-gradient(180deg, #070d19 0%, #0a1222 25%, #050912 100%)",
     color: "#f1f5f9",
     fontFamily: "-apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', sans-serif",
@@ -924,7 +918,6 @@ export default function App() {
   const [state, setState] = useState(loadInitialState);
   const [showAdminDrawer, setShowAdminDrawer] = useState(false);
 
-  // 成績タブ状態
   const [statsScope, setStatsScope] = useState("all");
   const [showTargetPicker, setShowTargetPicker] = useState(false);
   const [showRecordForm, setShowRecordForm] = useState(false);
@@ -938,7 +931,6 @@ export default function App() {
   const [selectedBallIds, setSelectedBallIds] = useState([]);
   const [recMemo, setRecMemo] = useState("");
 
-  // アーセナル＆ボール追加モーダル
   const [laneSortPreset, setLaneSortPreset] = useState("house");
   const [arsenalSubSection, setArsenalSubSection] = useState("balls");
   const [showAddBallModal, setShowAddBallModal] = useState(false);
@@ -951,12 +943,10 @@ export default function App() {
   const [pickSurface, setPickSurface] = useState("");
   const [pickIsSub, setPickIsSub] = useState(false);
 
-  // AI・カタログ管理
   const [aiBusy, setAiBusy] = useState(false);
   const [aiMessage, setAiMessage] = useState("");
   const [syncDistributor, setSyncDistributor] = useState("ABS系");
 
-  // ツール＆2025〜2030カレンダー
   const [calYear, setCalYear] = useState(2026);
   const [calMonth, setCalMonth] = useState(12);
   const [selectedDay, setSelectedDay] = useState(2);
@@ -1002,7 +992,6 @@ export default function App() {
     });
   };
 
-  // アジャストシートのスコアを成績タブへ自動保存・同期する関数
   const syncAdjustScoreToStats = (targetDate, centerName, gameNumber, scoreNum) => {
     if (!scoreNum || scoreNum <= 0 || scoreNum > 300) return;
     const sessionId = `adj_ses_${targetDate}_g${gameNumber}`;
@@ -1040,7 +1029,6 @@ export default function App() {
     }
   };
 
-  // 前のゲームへ戻る
   const turnAdjustToPrevGame = () => {
     const curG = Number(draft.gameNo) || 1;
     if (curG <= 1) return;
@@ -1051,10 +1039,9 @@ export default function App() {
       entries: createEmptyGameEntries(),
       note: "",
     }));
-    setAiMessage(`Game ${prevGame} へ戻りました（日付・パターン・ボールは維持）。`);
+    setAiMessage(`Game ${prevGame} へ戻りました。`);
   };
 
-  // 次のゲームへめくる（＋現在のスコアを成績へ自動保存）
   const turnAdjustToNextGame = () => {
     const curG = Number(draft.gameNo) || 1;
     syncAdjustScoreToStats(draft.date, draft.center, curG, Number(draft.score));
@@ -1066,10 +1053,9 @@ export default function App() {
       entries: createEmptyGameEntries(),
       note: "",
     }));
-    setAiMessage(`Game ${curG} を成績へ自動保存し、Game ${nextGame} へめくりました。`);
+    setAiMessage(`Game ${curG} を成績へ保存し、Game ${nextGame} へめくりました。`);
   };
 
-  // 保存ボタン押下時も成績へ自動保存＆履歴保存
   const saveAdjustSheetToHistory = () => {
     const curG = Number(draft.gameNo) || 1;
     syncAdjustScoreToStats(draft.date, draft.center, curG, Number(draft.score));
@@ -1081,7 +1067,7 @@ export default function App() {
       ...prev,
       adjustSheets: [record, ...prev.adjustSheets],
     }));
-    setAiMessage(`Game ${curG} のアジャスト記録を保存し、成績へ自動反映しました。`);
+    setAiMessage(`Game ${curG} を保存し、成績へ反映しました。`);
   };
 
   const scopedStats = useMemo(() => {
@@ -1126,20 +1112,31 @@ export default function App() {
     setAiBusy(true);
     setAiMessage("画像を圧縮して解析中...");
     try {
-      const { base64, mimeType } = await compressImageDataUrl(file, 1024, 0.72);
+      const { base64, mimeType } = await compressImageDataUrl(file, 900, 0.7);
       const res = await fetch("/api/parse-ball", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "score_image",
           provider: state.aiConfig.mode === "external_chatgpt" ? "chatgpt" : "gemini",
-          userApiKey: state.aiConfig.userApiKey,
+          userApiKey: (state.aiConfig.userApiKey || "").trim(),
           imageBase64: base64,
           mimeType,
         }),
       });
-      const json = await res.json();
-      if (!res.ok || !json.ok) throw new Error(json.error || "読取失敗");
+
+      const rawText = await res.text();
+      let json = null;
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        throw new Error("サーバーからJSON以外の応答が返りました（Vercel設定またはAPIキーを確認してください）。");
+      }
+
+      if (!res.ok || !json?.ok) {
+        throw new Error(json?.error || `通信エラー (${res.status})`);
+      }
+
       const d = json.data || {};
       if (Array.isArray(d.scores) && d.scores.length > 0) {
         setGamesList(
@@ -1150,9 +1147,11 @@ export default function App() {
           }))
         );
         setActiveGameIdx(0);
+        setAiMessage(`読取完了（${json.model}）：${d.scores.join(" / ")}`);
+      } else {
+        setAiMessage("数字を読み取れませんでした。直接スコアを入力してください。");
       }
       if (d.venueHint) setRecVenue(d.venueHint);
-      setAiMessage(`読取完了（${json.model}）`);
     } catch (err) {
       setAiMessage(`読取エラー: ${err.message}`);
     } finally {
@@ -1311,7 +1310,7 @@ export default function App() {
       }
       const fallback = createLocalFallbackBalls(q);
       setState((prev) => ({ ...prev, catalog: [...fallback, ...prev.catalog] }));
-      setAiMessage(`「${q}」を候補に追加しました（AIエラーなし）。`);
+      setAiMessage(`「${q}」を候補に追加しました。`);
       return;
     }
 
@@ -1324,12 +1323,13 @@ export default function App() {
         body: JSON.stringify({
           mode: "ball_lookup",
           provider: state.aiConfig.mode === "external_chatgpt" ? "chatgpt" : "gemini",
-          userApiKey: state.aiConfig.userApiKey,
+          userApiKey: (state.aiConfig.userApiKey || "").trim(),
           query: q,
         }),
       });
-      const json = await res.json();
-      if (!res.ok || !json.ok) throw new Error(json.error || "APIエラー");
+      const rawText = await res.text();
+      const json = JSON.parse(rawText);
+      if (!res.ok || !json?.ok) throw new Error(json?.error || "APIエラー");
       const fetched = (json.balls || []).map((b, idx) => ({
         id: `cat_${Date.now()}_${idx}`,
         name: b.name || q,
@@ -1355,7 +1355,7 @@ export default function App() {
     } catch {
       const fallback = createLocalFallbackBalls(q);
       setState((prev) => ({ ...prev, catalog: [...fallback, ...prev.catalog] }));
-      setAiMessage("外部AIエラーのため、事前カタログ／ローカル補完を表示しました。");
+      setAiMessage("外部AIエラーのため、ローカル候補を表示しました。");
     } finally {
       setAiBusy(false);
     }
@@ -1372,13 +1372,14 @@ export default function App() {
         body: JSON.stringify({
           mode: "catalog_sync",
           provider: state.aiConfig.mode === "external_chatgpt" ? "chatgpt" : "gemini",
-          userApiKey: state.aiConfig.userApiKey,
+          userApiKey: (state.aiConfig.userApiKey || "").trim(),
           distributor: syncDistributor,
           excludeNames,
         }),
       });
-      const json = await res.json();
-      if (!res.ok || !json.ok) throw new Error(json.error || "同期失敗");
+      const rawText = await res.text();
+      const json = JSON.parse(rawText);
+      if (!res.ok || !json?.ok) throw new Error(json?.error || "同期失敗");
       const added = (json.balls || [])
         .filter((b) => b?.name && !excludeNames.includes(b.name))
         .map((b, idx) => ({
@@ -1401,7 +1402,7 @@ export default function App() {
       setState((prev) => ({ ...prev, catalog: [...added, ...prev.catalog] }));
       setAiMessage(`${added.length}件追加しました（${json.model}）`);
     } catch (err) {
-      setAiMessage(`外部AIエラー（${err.message}）。事前カタログから選択できます。`);
+      setAiMessage(`エラー: ${err.message}`);
     } finally {
       setAiBusy(false);
     }
@@ -1409,7 +1410,7 @@ export default function App() {
 
   const copyPromptForExternalAi = async () => {
     const promptText =
-      "ボウリングボール「〇〇」のメーカー、コア種別（対称/非対称/スペア）、カバー種別（ソリッド/ハイブリッド/パール/ウレタン/ポリ）、RG、Diffを教えてください。";
+      "ボウリングボール「〇〇」のメーカー、コア種別（対称/非対称/スペア）、カバー種別（ソリッド/ハイブリッド/パール/ウレタン/ポリ）、RG、Diffを日本語で教えてください。";
     try {
       await navigator.clipboard.writeText(promptText);
       setAiMessage("プロンプトをコピーしました。");
@@ -1560,7 +1561,6 @@ export default function App() {
           </button>
         </header>
 
-        {/* ================= 1. 成績タブ ================= */}
         {state.activeTab === "stats" && (
           <div style={{ display: "grid", gap: 12 }}>
             <div style={styles.card}>
@@ -1899,7 +1899,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ================= 2. アーセナルタブ ================= */}
         {state.activeTab === "arsenal" && (
           <div style={{ display: "grid", gap: 12 }}>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -2129,7 +2128,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ================= 3. ホームタブ ================= */}
         {state.activeTab === "home" && (
           <div style={{ display: "grid", gap: 12 }}>
             <div style={styles.card}>
@@ -2207,7 +2205,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ================= 4. ツールタブ ================= */}
         {state.activeTab === "tools" && (
           <div style={{ display: "grid", gap: 12 }}>
             <div style={styles.card}>
@@ -2486,11 +2483,9 @@ export default function App() {
           </div>
         )}
 
-        {/* ================= 5. アジャストタブ ================= */}
         {state.activeTab === "adjust" && (
           <div style={{ display: "grid", gap: 10 }}>
             <div style={{ ...styles.card, background: "#f8fafc", color: "#0f172a", border: "1px solid #cbd5e1" }}>
-              {/* 前へ戻る / 次へめくる / 保存 */}
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                 <div style={{ display: "flex", gap: 4 }}>
                   <button
@@ -2545,7 +2540,6 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Date（成績・カレンダーと同期） */}
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, fontSize: 13, fontWeight: 700 }}>
                 <span>Date:</span>
                 <input
@@ -2556,7 +2550,6 @@ export default function App() {
                 />
               </div>
 
-              {/* Center */}
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, fontSize: 13, fontWeight: 700 }}>
                 <span>Center:</span>
                 <select
@@ -2571,7 +2564,6 @@ export default function App() {
                 </select>
               </div>
 
-              {/* Pattern：長さ ft / オイル量 mm / スペース空けて 3 : 1 のように数字選択 */}
               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8, fontSize: 13, fontWeight: 700 }}>
                 <span>Pattern:</span>
                 <select
@@ -2615,7 +2607,6 @@ export default function App() {
                 </select>
               </div>
 
-              {/* Ball ①〜④ */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 10, fontSize: 12, fontWeight: 700 }}>
                 {[0, 1, 2, 3].map((idx) => (
                   <div key={idx} style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -2638,7 +2629,6 @@ export default function App() {
                 ))}
               </div>
 
-              {/* 【Game】・SCORE（変更時に成績へ自動保存） */}
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10, fontSize: 13, fontWeight: 700 }}>
                 <span>【Game</span>
                 <select
@@ -2666,7 +2656,6 @@ export default function App() {
                 </select>
               </div>
 
-              {/* F / Ball / Pos / Spat / Hook / Pin/Note */}
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, minWidth: 420 }}>
                   <thead>
@@ -2777,7 +2766,6 @@ export default function App() {
         )}
       </div>
 
-      {/* ================= 右上「⚙ カタログ・AI」モーダル ================= */}
       {showAdminDrawer && (
         <div style={styles.modalBackdrop} onClick={() => setShowAdminDrawer(false)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
@@ -2873,7 +2861,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= ボール選択モーダル ================= */}
       {showAddBallModal && (
         <div style={styles.modalBackdrop} onClick={() => setShowAddBallModal(false)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>

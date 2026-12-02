@@ -1,273 +1,196 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-
-const STORAGE_KEY = "bowling_locker_state_v5";
-const IDB_NAME = "bowling_locker_idb";
-const IDB_STORE = "kv";
-
-const TABS = [
-  { id: "stats", label: "成績", icon: "📊" },
-  { id: "arsenal", label: "アーセナル", icon: "🎳" },
-  { id: "home", label: "ホーム", icon: "🏠" },
-  { id: "tools", label: "ツール", icon: "🧰" },
-  { id: "adjust", label: "アジャスト", icon: "📐" },
+const MODEL_CANDIDATES = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
 ];
 
-const DISTRIBUTOR_GROUPS = {
-  ABS系: ["MOTIV", "900GLOBAL", "NANODESU", "COLUMBIA 300", "PRO-am"],
-  ハイスポーツ系: ["STORM", "ROTO GRIP"],
-  サンブリッジ系: ["BRUNSWICK", "HAMMER", "RADICAL", "DV8", "EBONITE", "TRACK"],
-};
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const ALL_MAKERS = [
-  "STORM",
-  "ROTO GRIP",
-  "900GLOBAL",
-  "MOTIV",
-  "BRUNSWICK",
-  "HAMMER",
-  "RADICAL",
-  "DV8",
-  "EBONITE",
-  "TRACK",
-  "COLUMBIA 300",
-  "PRO-am",
-  "NANODESU",
-];
+function extractJson(text) {
+  if (!text) return null;
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = (fenced ? fenced[1] : text).replace(/^[\uFEFF\s]+/, "").trim();
 
-const EXTERNAL_LINKS = [
-  { name: "ABS ボール一覧", url: "https://www.absbowling.co.jp/product-category/cat01/" },
-  { name: "HI-SP ボール一覧", url: "https://hi-sp.co.jp/product-category/ball/" },
-  { name: "サンブリッジ ボール一覧", url: "https://www.sunbridge-group.com/product/product_cat/ball/" },
-  { name: "Gemini Web", url: "https://gemini.google.com/" },
-  { name: "ChatGPT Web", url: "https://chatgpt.com/" },
-];
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    const start = candidate.indexOf("{");
+    const end = candidate.lastIndexOf("}");
+    if (start !== -1 && end !== -1 && end > start) {
+      try {
+        return JSON.parse(candidate.slice(start, end + 1));
+      } catch {
+        return null;
+      }
+    }
+    const arrStart = candidate.indexOf("[");
+    const arrEnd = candidate.lastIndexOf("]");
+    if (arrStart !== -1 && arrEnd !== -1 && arrEnd > arrStart) {
+      try {
+        return JSON.parse(candidate.slice(arrStart, arrEnd + 1));
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
 
-const COVER_BADGE_COLORS = {
-  ポリ: { bg: "#1e3a5f", text: "#93c5fd", border: "#3b82f6" },
-  ウレタン: { bg: "#422006", text: "#fcd34d", border: "#f59e0b" },
-  ソリッド: { bg: "#451a1a", text: "#fca5a5", border: "#ef4444" },
-  ハイブリッド: { bg: "#064e3b", text: "#6ee7b7", border: "#10b981" },
-  パール: { bg: "#311042", text: "#d8b4fe", border: "#a855f7" },
-};
+async function callGeminiWithFallback(apiKey, contents) {
+  let lastError = null;
 
-// ABS / HI-SP / サンブリッジ 各系統の事前カタログ
-const DEFAULT_CATALOG = [
-  // --- HI-SP系 (STORM / ROTO GRIP) ---
-  {
-    id: "cat_hisp_1",
-    name: "フェイズ II",
-    enName: "PHAZE II",
-    maker: "STORM",
-    distributor: "ハイスポーツ系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "ソリッド",
-    coverName: "TX-16 Solid Reactive",
-    surface: "3000番アブラロン",
-    rg: 2.48,
-    diff: 0.051,
-    coreStrength: 8.2,
-    backendCut: 6.4,
-    imageUrl: "",
-  },
-  {
-    id: "cat_hisp_2",
-    name: "フィジックス・ブラックアウト",
-    enName: "PHYSIX BLACKOUT",
-    maker: "STORM",
-    distributor: "ハイスポーツ系",
-    releaseYm: "定番",
-    type: "非対称",
-    coverCategory: "ハイブリッド",
-    coverName: "NeX Hybrid Reactive",
-    surface: "4000番アブラロン",
-    rg: 2.48,
-    diff: 0.053,
-    coreStrength: 8.7,
-    backendCut: 7.8,
-    imageUrl: "",
-  },
-  {
-    id: "cat_hisp_3",
-    name: "マーベル・マックス・ピンク",
-    enName: "MARVEL MAXX PINK",
-    maker: "STORM",
-    distributor: "ハイスポーツ系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "パール",
-    coverName: "R2S Pearl Reactive",
-    surface: "1500番ポリッシュ",
-    rg: 2.5,
-    diff: 0.04,
-    coreStrength: 6.0,
-    backendCut: 8.2,
-    imageUrl: "",
-  },
-  {
-    id: "cat_hisp_4",
-    name: "アテンション B/P",
-    enName: "ATTENTION B/P",
-    maker: "ROTO GRIP",
-    distributor: "ハイスポーツ系",
-    releaseYm: "2026/12",
-    type: "非対称",
-    coverCategory: "パール",
-    coverName: "V-R1 Pearl Reactive",
-    surface: "リアクタグロス",
-    rg: 2.5,
-    diff: 0.053,
-    coreStrength: 8.4,
-    backendCut: 8.9,
-    imageUrl: "",
-  },
-  {
-    id: "cat_hisp_5",
-    name: "アイドル・スター",
-    enName: "IDOL STAR",
-    maker: "ROTO GRIP",
-    distributor: "ハイスポーツ系",
-    releaseYm: "2026/12",
-    type: "対称",
-    coverCategory: "ソリッド",
-    coverName: "V-R1 Solid Reactive",
-    surface: "2000番アブラロン",
-    rg: 2.49,
-    diff: 0.052,
-    coreStrength: 7.8,
-    backendCut: 6.0,
-    imageUrl: "",
-  },
-  // --- ABS系 (MOTIV / 900GLOBAL / NANODESU / COLUMBIA 300 / PRO-am) ---
-  {
-    id: "cat_abs_1",
-    name: "ロイヤル・ベノム",
-    enName: "ROYAL VENOM",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "2026",
-    type: "対称",
-    coverCategory: "ハイブリッド",
-    coverName: "Propulsion MXV Hybrid",
-    surface: "3000番",
-    rg: 2.49,
-    diff: 0.046,
-    coreStrength: 6.8,
-    backendCut: 7.5,
-    imageUrl: "",
-  },
-  {
-    id: "cat_abs_2",
-    name: "ベノム・ショック",
-    enName: "VENOM SHOCK",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "ソリッド",
-    coverName: "Turmoil MFS Solid",
-    surface: "4000番",
-    rg: 2.48,
-    diff: 0.034,
-    coreStrength: 6.2,
-    backendCut: 5.8,
-    imageUrl: "",
-  },
-  {
-    id: "cat_abs_3",
-    name: "シャドウ・タンク",
-    enName: "SHADOW TANK",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "2026",
-    type: "対称",
-    coverCategory: "ウレタン",
-    coverName: "Frixion M5 Microcell",
-    surface: "1000番",
-    rg: 2.57,
-    diff: 0.013,
-    coreStrength: 3.6,
-    backendCut: 3.4,
-    imageUrl: "",
-  },
-  {
-    id: "cat_abs_4",
-    name: "ジャッカル・ゴースト",
-    enName: "JACKAL GHOST",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "非対称",
-    coverCategory: "ソリッド",
-    coverName: "Coercion HFS Solid",
-    surface: "2000番",
-    rg: 2.47,
-    diff: 0.054,
-    coreStrength: 9.0,
-    backendCut: 6.6,
-    imageUrl: "",
-  },
-  {
-    id: "cat_abs_5",
-    name: "ハニーバジャー・ダークアウト",
-    enName: "HONEY BADGER DARK OUT",
-    maker: "900GLOBAL",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "ハイブリッド",
-    coverName: "S70R Hybrid",
-    surface: "3000番",
-    rg: 2.5,
-    diff: 0.048,
-    coreStrength: 7.1,
-    backendCut: 7.7,
-    imageUrl: "",
-  },
-  {
-    id: "cat_abs_6",
-    name: "ナノデス・アキュドライブ IV",
-    enName: "NANODESU ACCU DRIVE IV",
-    maker: "NANODESU",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "ソリッド",
-    coverName: "Nano Solid",
-    surface: "2000番",
-    rg: 2.49,
-    diff: 0.044,
-    coreStrength: 7.2,
-    backendCut: 6.3,
-    imageUrl: "",
-  },
-  {
-    id: "cat_abs_7",
-    name: "アスパイア（スペア）",
-    enName: "ASPIRE",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "スペア",
-    coverCategory: "ポリ",
-    coverName: "Polyester",
-    surface: "ポリッシュ",
-    rg: 2.75,
-    diff: 0.028,
-    coreStrength: 1.8,
-    backendCut: 1.5,
-    imageUrl: "",
-  },
-  // --- サンブリッジ系 (BRUNSWICK / HAMMER / RADICAL / DV8 / EBONITE / TRACK) ---
-  {
-    id: "cat_sb_1",
-    name: "ブラックウィドー 3.0",
-    enName: "BLACK WIDOW 3.0",
-    maker: "HAMMER",
-    distributor: "サンブリッジ系",
-    releaseYm: "定番",
-    type: "非対称",
-    coverCategory: "ソリッド",
-    coverName: "HK22 - Aggression Solid",
-    surface: "2000番",
-    rg:
+  for (let i = 0; i < MODEL_CANDIDATES.length; i++) {
+    const model = MODEL_CANDIDATES[i];
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents,
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: "application/json",
+            },
+          }),
+        });
+
+        if (res.status === 503 || res.status === 429) {
+          lastError = new Error(`Model ${model} busy (${res.status})`);
+          await sleep(700 * (attempt + 1));
+          continue;
+        }
+
+        if (!res.ok) {
+          const errText = await res.text();
+          lastError = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 160)}`);
+          break;
+        }
+
+        const data = await res.json();
+        const text =
+          data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || "")
+            .join("") || "";
+        const parsed = extractJson(text);
+        return { model, parsed };
+      } catch (err) {
+        lastError = err;
+        await sleep(400);
+      }
+    }
+  }
+
+  throw lastError || new Error("Gemini request failed.");
+}
+
+async function callOpenAiCompatible(apiKey, prompt) {
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: "gpt-4o-mini",
+      temperature: 0.2,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: "Return valid JSON only." },
+        { role: "user", content: prompt },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`OpenAI HTTP ${res.status}: ${txt.slice(0, 160)}`);
+  }
+  const json = await res.json();
+  const content = json?.choices?.[0]?.message?.content || "{}";
+  return { model: "gpt-4o-mini", parsed: extractJson(content) };
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ ok: false, error: "Method Not Allowed" });
+  }
+
+  const {
+    mode = "catalog_sync",
+    provider = "gemini",
+    userApiKey = "",
+    distributor = "",
+    excludeNames = [],
+    query = "",
+    imageBase64 = "",
+    mimeType = "image/jpeg",
+  } = req.body || {};
+
+  const effectiveKey = (userApiKey || "").trim() || (process.env.GEMINI_API_KEY || "").trim();
+
+  if (!effectiveKey) {
+    return res.status(400).json({
+      ok: false,
+      error: "APIキーが未設定です。「⚙ カタログ・AI」でAPIキーを設定するか、手動入力をご利用ください。",
+    });
+  }
+
+  try {
+    if (mode === "score_image") {
+      if (!imageBase64) {
+        return res.status(400).json({ ok: false, error: "画像データが空です。" });
+      }
+      const prompt =
+        'ボウリングのスコア画像から各ゲームの点数を読み取り、次のJSON形式のみで返してください: {"gamesCount": 1, "scores": [200], "venueHint": ""}';
+
+      if (provider === "chatgpt" && (userApiKey || "").trim().startsWith("sk-")) {
+        const { model, parsed } = await callOpenAiCompatible(userApiKey.trim(), prompt);
+        return res.status(200).json({ ok: true, model, data: parsed || { scores: [] } });
+      }
+
+      const { model, parsed } = await callGeminiWithFallback(effectiveKey, [
+        {
+          role: "user",
+          parts: [{ text: prompt }, { inlineData: { mimeType, data: imageBase64 } }],
+        },
+      ]);
+      return res.status(200).json({ ok: true, model, data: parsed || { scores: [] } });
+    }
+
+    let prompt = "";
+    if (mode === "ball_lookup") {
+      prompt = [
+        `ボウリングボール検索: ${query}`,
+        "該当または関連モデルを最大4件、JSON配列のみで返してください。",
+        '形式: [{"name":"日本語名","enName":"ENGLISH","maker":"STORM","distributor":"ハイスポーツ系","releaseYm":"2026","type":"対称","coverCategory":"ハイブリッド","coverName":"","surface":"箱出し","rg":2.50,"diff":0.045,"coreStrength":7,"backendCut":7,"imageUrl":""}]',
+      ].join("\n");
+    } else {
+      const trimmedExclude = Array.isArray(excludeNames) ? excludeNames.slice(-20).join(", ") : "";
+      prompt = [
+        `代理店: ${distributor || "主要メーカー"}`,
+        "代表的なボウリングボールを最大4件、JSON配列のみで返してください。",
+        trimmedExclude ? `除外: ${trimmedExclude}` : "",
+        '形式: [{"name":"日本語名","enName":"ENGLISH","maker":"","distributor":"","releaseYm":"2026","type":"対称","coverCategory":"ハイブリッド","coverName":"","surface":"箱出し","rg":2.50,"diff":0.045,"coreStrength":7,"backendCut":7,"imageUrl":""}]',
+      ]
+        .filter(Boolean)
+        .join("\n");
+    }
+
+    let result;
+    if (provider === "chatgpt" && (userApiKey || "").trim().startsWith("sk-")) {
+      result = await callOpenAiCompatible(userApiKey.trim(), prompt);
+    } else {
+      result = await callGeminiWithFallback(effectiveKey, [{ role: "user", parts: [{ text: prompt }] }]);
+    }
+
+    const balls = Array.isArray(result.parsed) ? result.parsed : result.parsed?.balls || [];
+    return res.status(200).json({ ok: true, model: result.model, balls: balls.slice(0, 4) });
+  } catch (err) {
+    return res.status(502).json({
+      ok: false,
+      error: err.message || "AI通信エラー",
+    });
+  }
+}
