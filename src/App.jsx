@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-const STORAGE_KEY = "bowling_locker_state_v4";
+const STORAGE_KEY = "bowling_locker_state_v5";
 const IDB_NAME = "bowling_locker_idb";
 const IDB_STORE = "kv";
 
@@ -35,9 +35,9 @@ const ALL_MAKERS = [
 ];
 
 const EXTERNAL_LINKS = [
-  { name: "ABS公式", url: "https://www.absbowling.co.jp/" },
-  { name: "HI-SP公式", url: "https://hi-sp.co.jp/" },
-  { name: "サンブリッジ公式", url: "https://www.sunbridge-group.com/" },
+  { name: "ABS ボール一覧", url: "https://www.absbowling.co.jp/product-category/cat01/" },
+  { name: "HI-SP ボール一覧", url: "https://hi-sp.co.jp/product-category/ball/" },
+  { name: "サンブリッジ ボール一覧", url: "https://www.sunbridge-group.com/product/product_cat/ball/" },
   { name: "Gemini Web", url: "https://gemini.google.com/" },
   { name: "ChatGPT Web", url: "https://chatgpt.com/" },
 ];
@@ -50,9 +50,11 @@ const COVER_BADGE_COLORS = {
   パール: { bg: "#311042", text: "#d8b4fe", border: "#a855f7" },
 };
 
+// ABS / HI-SP / サンブリッジ 各系統の事前カタログ
 const DEFAULT_CATALOG = [
+  // --- HI-SP系 (STORM / ROTO GRIP) ---
   {
-    id: "cat_1",
+    id: "cat_hisp_1",
     name: "フェイズ II",
     enName: "PHAZE II",
     maker: "STORM",
@@ -69,7 +71,41 @@ const DEFAULT_CATALOG = [
     imageUrl: "",
   },
   {
-    id: "cat_2",
+    id: "cat_hisp_2",
+    name: "フィジックス・ブラックアウト",
+    enName: "PHYSIX BLACKOUT",
+    maker: "STORM",
+    distributor: "ハイスポーツ系",
+    releaseYm: "定番",
+    type: "非対称",
+    coverCategory: "ハイブリッド",
+    coverName: "NeX Hybrid Reactive",
+    surface: "4000番アブラロン",
+    rg: 2.48,
+    diff: 0.053,
+    coreStrength: 8.7,
+    backendCut: 7.8,
+    imageUrl: "",
+  },
+  {
+    id: "cat_hisp_3",
+    name: "マーベル・マックス・ピンク",
+    enName: "MARVEL MAXX PINK",
+    maker: "STORM",
+    distributor: "ハイスポーツ系",
+    releaseYm: "定番",
+    type: "対称",
+    coverCategory: "パール",
+    coverName: "R2S Pearl Reactive",
+    surface: "1500番ポリッシュ",
+    rg: 2.5,
+    diff: 0.04,
+    coreStrength: 6.0,
+    backendCut: 8.2,
+    imageUrl: "",
+  },
+  {
+    id: "cat_hisp_4",
     name: "アテンション B/P",
     enName: "ATTENTION B/P",
     maker: "ROTO GRIP",
@@ -86,7 +122,25 @@ const DEFAULT_CATALOG = [
     imageUrl: "",
   },
   {
-    id: "cat_3",
+    id: "cat_hisp_5",
+    name: "アイドル・スター",
+    enName: "IDOL STAR",
+    maker: "ROTO GRIP",
+    distributor: "ハイスポーツ系",
+    releaseYm: "2026/12",
+    type: "対称",
+    coverCategory: "ソリッド",
+    coverName: "V-R1 Solid Reactive",
+    surface: "2000番アブラロン",
+    rg: 2.49,
+    diff: 0.052,
+    coreStrength: 7.8,
+    backendCut: 6.0,
+    imageUrl: "",
+  },
+  // --- ABS系 (MOTIV / 900GLOBAL / NANODESU / COLUMBIA 300 / PRO-am) ---
+  {
+    id: "cat_abs_1",
     name: "ロイヤル・ベノム",
     enName: "ROYAL VENOM",
     maker: "MOTIV",
@@ -103,7 +157,7 @@ const DEFAULT_CATALOG = [
     imageUrl: "",
   },
   {
-    id: "cat_4",
+    id: "cat_abs_2",
     name: "ベノム・ショック",
     enName: "VENOM SHOCK",
     maker: "MOTIV",
@@ -120,7 +174,7 @@ const DEFAULT_CATALOG = [
     imageUrl: "",
   },
   {
-    id: "cat_5",
+    id: "cat_abs_3",
     name: "シャドウ・タンク",
     enName: "SHADOW TANK",
     maker: "MOTIV",
@@ -137,7 +191,76 @@ const DEFAULT_CATALOG = [
     imageUrl: "",
   },
   {
-    id: "cat_6",
+    id: "cat_abs_4",
+    name: "ジャッカル・ゴースト",
+    enName: "JACKAL GHOST",
+    maker: "MOTIV",
+    distributor: "ABS系",
+    releaseYm: "定番",
+    type: "非対称",
+    coverCategory: "ソリッド",
+    coverName: "Coercion HFS Solid",
+    surface: "2000番",
+    rg: 2.47,
+    diff: 0.054,
+    coreStrength: 9.0,
+    backendCut: 6.6,
+    imageUrl: "",
+  },
+  {
+    id: "cat_abs_5",
+    name: "ハニーバジャー・ダークアウト",
+    enName: "HONEY BADGER DARK OUT",
+    maker: "900GLOBAL",
+    distributor: "ABS系",
+    releaseYm: "定番",
+    type: "対称",
+    coverCategory: "ハイブリッド",
+    coverName: "S70R Hybrid",
+    surface: "3000番",
+    rg: 2.5,
+    diff: 0.048,
+    coreStrength: 7.1,
+    backendCut: 7.7,
+    imageUrl: "",
+  },
+  {
+    id: "cat_abs_6",
+    name: "ナノデス・アキュドライブ IV",
+    enName: "NANODESU ACCU DRIVE IV",
+    maker: "NANODESU",
+    distributor: "ABS系",
+    releaseYm: "定番",
+    type: "対称",
+    coverCategory: "ソリッド",
+    coverName: "Nano Solid",
+    surface: "2000番",
+    rg: 2.49,
+    diff: 0.044,
+    coreStrength: 7.2,
+    backendCut: 6.3,
+    imageUrl: "",
+  },
+  {
+    id: "cat_abs_7",
+    name: "アスパイア（スペア）",
+    enName: "ASPIRE",
+    maker: "MOTIV",
+    distributor: "ABS系",
+    releaseYm: "定番",
+    type: "スペア",
+    coverCategory: "ポリ",
+    coverName: "Polyester",
+    surface: "ポリッシュ",
+    rg: 2.75,
+    diff: 0.028,
+    coreStrength: 1.8,
+    backendCut: 1.5,
+    imageUrl: "",
+  },
+  // --- サンブリッジ系 (BRUNSWICK / HAMMER / RADICAL / DV8 / EBONITE / TRACK) ---
+  {
+    id: "cat_sb_1",
     name: "ブラックウィドー 3.0",
     enName: "BLACK WIDOW 3.0",
     maker: "HAMMER",
@@ -154,20 +277,105 @@ const DEFAULT_CATALOG = [
     imageUrl: "",
   },
   {
-    id: "cat_7",
-    name: "アスパイア（スペア）",
-    enName: "ASPIRE",
-    maker: "MOTIV",
-    distributor: "ABS系",
+    id: "cat_sb_2",
+    name: "パープル・ハンマー・パール・ウレタン",
+    enName: "PURPLE HAMMER PEARL URETHANE",
+    maker: "HAMMER",
+    distributor: "サンブリッジ系",
     releaseYm: "定番",
-    type: "スペア",
-    coverCategory: "ポリ",
-    coverName: "Polyester",
-    surface: "ポリッシュ",
-    rg: 2.75,
-    diff: 0.028,
-    coreStrength: 1.8,
-    backendCut: 1.5,
+    type: "対称",
+    coverCategory: "ウレタン",
+    coverName: "Pearl Urethane",
+    surface: "1500番ポリッシュ",
+    rg: 2.65,
+    diff: 0.015,
+    coreStrength: 3.2,
+    backendCut: 4.5,
+    imageUrl: "",
+  },
+  {
+    id: "cat_sb_3",
+    name: "メズマライズ",
+    enName: "MESMERIZE",
+    maker: "BRUNSWICK",
+    distributor: "サンブリッジ系",
+    releaseYm: "定番",
+    type: "非対称",
+    coverCategory: "ソリッド",
+    coverName: "HK22 - Evolution Solid",
+    surface: "2000番",
+    rg: 2.48,
+    diff: 0.054,
+    coreStrength: 8.6,
+    backendCut: 7.0,
+    imageUrl: "",
+  },
+  {
+    id: "cat_sb_4",
+    name: "コンスピラシー・パール",
+    enName: "CONSPIRACY PEARL",
+    maker: "RADICAL",
+    distributor: "サンブリッジ系",
+    releaseYm: "定番",
+    type: "非対称",
+    coverCategory: "パール",
+    coverName: "HK22 Pearl",
+    surface: "500/1000/1500/Factory",
+    rg: 2.51,
+    diff: 0.052,
+    coreStrength: 7.6,
+    backendCut: 8.6,
+    imageUrl: "",
+  },
+  {
+    id: "cat_sb_5",
+    name: "トラブルメーカー・パール",
+    enName: "TROUBLEMAKER PEARL",
+    maker: "DV8",
+    distributor: "サンブリッジ系",
+    releaseYm: "定番",
+    type: "対称",
+    coverCategory: "パール",
+    coverName: "HK22 Pearl",
+    surface: "500/1000/1500/Factory",
+    rg: 2.53,
+    diff: 0.043,
+    coreStrength: 5.8,
+    backendCut: 8.0,
+    imageUrl: "",
+  },
+  {
+    id: "cat_sb_6",
+    name: "セオレム・パール",
+    enName: "THEOREM PEARL",
+    maker: "EBONITE",
+    distributor: "サンブリッジ系",
+    releaseYm: "定番",
+    type: "対称",
+    coverCategory: "パール",
+    coverName: "HK22 Pearl",
+    surface: "500/1000/1500/Factory",
+    rg: 2.49,
+    diff: 0.05,
+    coreStrength: 6.7,
+    backendCut: 8.5,
+    imageUrl: "",
+  },
+  {
+    id: "cat_sb_7",
+    name: "マキナ・ソリッド",
+    enName: "MAKHINA SOLID",
+    maker: "TRACK",
+    distributor: "サンブリッジ系",
+    releaseYm: "定番",
+    type: "非対称",
+    coverCategory: "ソリッド",
+    coverName: "HK22 Solid",
+    surface: "2000番",
+    rg: 2.49,
+    diff: 0.055,
+    coreStrength: 8.3,
+    backendCut: 6.8,
     imageUrl: "",
   },
 ];
@@ -178,7 +386,7 @@ const INITIAL_NEWS = [
     date: "2026-12-02",
     title: "ボウリングニュース＆コンディション情報",
     source: "ホーム",
-    summary: "メンテ周期（手磨き・オイル抜き・フルリサーフェス）のゲーム数を自分好みに設定できます。",
+    summary: "ABS・HI-SP・サンブリッジの事前ボールカタログを搭載済み。メンテ周期もホームから変更できます。",
   },
 ];
 
@@ -334,7 +542,7 @@ function saveToIndexedDb(dataObj) {
       tx.objectStore(IDB_STORE).put(dataObj, "main_state");
     };
   } catch {
-    // ignore IDB errors
+    // ignore
   }
 }
 
@@ -359,21 +567,86 @@ function loadFromIndexedDb(onLoaded) {
       };
     };
   } catch {
-    // ignore IDB errors
+    // ignore
   }
 }
 
-function fileToBase64(file) {
+function compressImageDataUrl(file, maxSize = 1024, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
-      const result = String(reader.result || "");
-      const base64 = result.split(",")[1] || "";
-      resolve({ base64, mimeType: file.type || "image/jpeg" });
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxSize || height > maxSize) {
+          if (width > height) {
+            height = Math.round((height * maxSize) / width);
+            width = maxSize;
+          } else {
+            width = Math.round((width * maxSize) / height);
+            height = maxSize;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve({
+          base64: dataUrl.split(",")[1] || "",
+          mimeType: "image/jpeg",
+        });
+      };
+      img.onerror = reject;
+      img.src = String(reader.result || "");
     };
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
+}
+
+// 各入力項目にワンタップで文字を消せる「×」ボタン付き入力コンポーネント
+function ClearableInput({ value, onChange, placeholder, type = "text", style = {} }) {
+  return (
+    <div style={{ position: "relative", display: "flex", alignItems: "center", width: "100%", minWidth: 0 }}>
+      <input
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        onChange={onChange}
+        style={{
+          ...styles.input,
+          paddingRight: value ? 28 : 10,
+          ...style,
+        }}
+      />
+      {value !== "" && value !== undefined && value !== null && (
+        <button
+          type="button"
+          aria-label="クリア"
+          onClick={() => onChange({ target: { value: "" } })}
+          style={{
+            position: "absolute",
+            right: 6,
+            width: 18,
+            height: 18,
+            borderRadius: "50%",
+            border: "none",
+            background: "rgba(148, 163, 184, 0.25)",
+            color: "#f8fafc",
+            fontSize: 11,
+            lineHeight: "18px",
+            textAlign: "center",
+            cursor: "pointer",
+            padding: 0,
+          }}
+        >
+          ×
+        </button>
+      )}
+    </div>
+  );
 }
 
 function BallAvatar({ imageUrl, label, size = 46 }) {
@@ -506,7 +779,8 @@ function TargetScrollPicker({ value, onChange, onClose }) {
 const styles = {
   appShell: {
     minHeight: "100vh",
-    background: "radial-gradient(circle at top, #0f1c34 0%, #070d19 60%, #050912 100%)",
+    // 上部の靄（白っぽい放射グラデーション）を解消したクリアな濃紺背景
+    background: "linear-gradient(180deg, #070d19 0%, #0a1222 25%, #050912 100%)",
     color: "#f1f5f9",
     fontFamily: "-apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', sans-serif",
     paddingBottom: 92,
@@ -525,6 +799,7 @@ const styles = {
     alignItems: "center",
     marginBottom: 12,
     gap: 8,
+    background: "#070d19",
   },
   card: {
     background: "linear-gradient(180deg, #0f192d 0%, #0b1322 100%)",
@@ -614,8 +889,7 @@ const styles = {
     bottom: 0,
     left: 0,
     right: 0,
-    background: "rgba(7, 13, 25, 0.96)",
-    backdropFilter: "blur(10px)",
+    background: "#070d19",
     borderTop: "1px solid #1e2d4a",
     display: "grid",
     gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
@@ -625,7 +899,7 @@ const styles = {
   modalBackdrop: {
     position: "fixed",
     inset: 0,
-    background: "rgba(2, 6, 23, 0.86)",
+    background: "rgba(2, 6, 23, 0.88)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -696,7 +970,6 @@ export default function App() {
     amount: "",
   });
 
-  // IndexedDB 初期復元（localStorageが空・古い場合に補完）
   useEffect(() => {
     loadFromIndexedDb((idbState) => {
       setState((prev) => {
@@ -708,19 +981,17 @@ export default function App() {
     });
   }, []);
 
-  // localStorage + IndexedDB へ毎回永続化
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // ignore storage errors
+      // ignore
     }
     saveToIndexedDb(state);
   }, [state]);
 
   const setTab = (tabId) => setState((prev) => ({ ...prev, activeTab: normalizeTabId(tabId) }));
 
-  // アジャストドラフト更新＆日付連動（成績・カレンダーとも同期）
   const draft = state.dailyAdjustDraft || DEFAULT_STATE.dailyAdjustDraft;
 
   const updateAdjustDraft = (updater) => {
@@ -728,6 +999,30 @@ export default function App() {
       const curDraft = prev.dailyAdjustDraft || DEFAULT_STATE.dailyAdjustDraft;
       const nextDraft = typeof updater === "function" ? updater(curDraft) : { ...curDraft, ...updater };
       return { ...prev, dailyAdjustDraft: nextDraft };
+    });
+  };
+
+  // アジャストシートのスコアを成績タブへ自動保存・同期する関数
+  const syncAdjustScoreToStats = (targetDate, centerName, gameNumber, scoreNum) => {
+    if (!scoreNum || scoreNum <= 0 || scoreNum > 300) return;
+    const sessionId = `adj_ses_${targetDate}_g${gameNumber}`;
+    setState((prev) => {
+      const existingIdx = prev.sessions.findIndex((s) => s.id === sessionId);
+      const newSession = {
+        id: sessionId,
+        date: targetDate,
+        type: "practice",
+        venue: centerName || "センター未設定",
+        scores: [scoreNum],
+        totalGames: 1,
+        usedBallIds: [],
+        memo: `アジャストシート Game ${gameNumber} 自動連携`,
+      };
+      const nextSessions =
+        existingIdx >= 0
+          ? prev.sessions.map((s, i) => (i === existingIdx ? newSession : s))
+          : [newSession, ...prev.sessions];
+      return { ...prev, sessions: nextSessions };
     });
   };
 
@@ -745,9 +1040,25 @@ export default function App() {
     }
   };
 
-  // めくる機能（日付・パターン・ボールは維持し、ゲーム番号+1＆フレーム/スコアをクリア）
+  // 前のゲームへ戻る
+  const turnAdjustToPrevGame = () => {
+    const curG = Number(draft.gameNo) || 1;
+    if (curG <= 1) return;
+    const prevGame = String(curG - 1);
+    updateAdjustDraft((cur) => ({
+      ...cur,
+      gameNo: prevGame,
+      entries: createEmptyGameEntries(),
+      note: "",
+    }));
+    setAiMessage(`Game ${prevGame} へ戻りました（日付・パターン・ボールは維持）。`);
+  };
+
+  // 次のゲームへめくる（＋現在のスコアを成績へ自動保存）
   const turnAdjustToNextGame = () => {
-    const nextGame = String((Number(draft.gameNo) || 1) + 1);
+    const curG = Number(draft.gameNo) || 1;
+    syncAdjustScoreToStats(draft.date, draft.center, curG, Number(draft.score));
+    const nextGame = String(curG + 1);
     updateAdjustDraft((cur) => ({
       ...cur,
       gameNo: nextGame,
@@ -755,10 +1066,13 @@ export default function App() {
       entries: createEmptyGameEntries(),
       note: "",
     }));
-    setAiMessage(`Game ${nextGame} へめくりました（日付・パターン・ボールは維持）。`);
+    setAiMessage(`Game ${curG} を成績へ自動保存し、Game ${nextGame} へめくりました。`);
   };
 
+  // 保存ボタン押下時も成績へ自動保存＆履歴保存
   const saveAdjustSheetToHistory = () => {
+    const curG = Number(draft.gameNo) || 1;
+    syncAdjustScoreToStats(draft.date, draft.center, curG, Number(draft.score));
     const record = {
       id: `adj_${Date.now()}`,
       ...draft,
@@ -767,10 +1081,9 @@ export default function App() {
       ...prev,
       adjustSheets: [record, ...prev.adjustSheets],
     }));
-    setAiMessage(`Game ${draft.gameNo} のアジャスト記録を保存しました。`);
+    setAiMessage(`Game ${curG} のアジャスト記録を保存し、成績へ自動反映しました。`);
   };
 
-  // 成績集計
   const scopedStats = useMemo(() => {
     const filtered =
       statsScope === "all"
@@ -811,9 +1124,9 @@ export default function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     setAiBusy(true);
-    setAiMessage("スコア画像を解析中...");
+    setAiMessage("画像を圧縮して解析中...");
     try {
-      const { base64, mimeType } = await fileToBase64(file);
+      const { base64, mimeType } = await compressImageDataUrl(file, 1024, 0.72);
       const res = await fetch("/api/parse-ball", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -949,7 +1262,6 @@ export default function App() {
     }));
   };
 
-  // アプリ内独自補完（外部AIエラー時・ローカル優先時に自動生成）
   const createLocalFallbackBalls = (q) => {
     const clean = q.trim();
     const upper = clean.toUpperCase();
@@ -960,8 +1272,6 @@ export default function App() {
       maker = "HAMMER";
     } else if (upper.includes("ROTO") || clean.includes("ロト")) {
       maker = "ROTO GRIP";
-    } else if (upper.includes("900") || upper.includes("GLOBAL")) {
-      maker = "900GLOBAL";
     }
     return [
       {
@@ -973,7 +1283,7 @@ export default function App() {
         releaseYm: "2026",
         type: "対称",
         coverCategory: "ハイブリッド",
-        coverName: "カスタム登録スペック",
+        coverName: "事前カタログ未掲載モデル",
         surface: "箱出し",
         rg: 2.5,
         diff: 0.045,
@@ -988,20 +1298,20 @@ export default function App() {
     const q = keyword.trim();
     if (!q) return;
 
+    const hits = state.catalog.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q.toLowerCase()) ||
+        (c.enName || "").toLowerCase().includes(q.toLowerCase()) ||
+        (c.maker || "").toLowerCase().includes(q.toLowerCase())
+    );
     if (state.aiConfig.mode === "local_first") {
-      const hits = state.catalog.filter(
-        (c) =>
-          c.name.toLowerCase().includes(q.toLowerCase()) ||
-          (c.enName || "").toLowerCase().includes(q.toLowerCase()) ||
-          (c.maker || "").toLowerCase().includes(q.toLowerCase())
-      );
       if (hits.length > 0) {
-        setAiMessage(`カタログ内から${hits.length}件表示中`);
+        setAiMessage(`事前カタログから${hits.length}件ヒットしました`);
         return;
       }
       const fallback = createLocalFallbackBalls(q);
       setState((prev) => ({ ...prev, catalog: [...fallback, ...prev.catalog] }));
-      setAiMessage(`アプリ内独自補完で「${q}」を候補に追加しました（RG/Diffは選択後に調整可）。`);
+      setAiMessage(`「${q}」を候補に追加しました（AIエラーなし）。`);
       return;
     }
 
@@ -1045,7 +1355,7 @@ export default function App() {
     } catch {
       const fallback = createLocalFallbackBalls(q);
       setState((prev) => ({ ...prev, catalog: [...fallback, ...prev.catalog] }));
-      setAiMessage("外部AIでエラーが発生したため、アプリ内独自補完に切り替えました。");
+      setAiMessage("外部AIエラーのため、事前カタログ／ローカル補完を表示しました。");
     } finally {
       setAiBusy(false);
     }
@@ -1091,7 +1401,7 @@ export default function App() {
       setState((prev) => ({ ...prev, catalog: [...added, ...prev.catalog] }));
       setAiMessage(`${added.length}件追加しました（${json.model}）`);
     } catch (err) {
-      setAiMessage(`外部AIエラー（${err.message}）。アプリ内独自補完またはGemini/ChatGPT連携をご利用ください。`);
+      setAiMessage(`外部AIエラー（${err.message}）。事前カタログから選択できます。`);
     } finally {
       setAiBusy(false);
     }
@@ -1099,12 +1409,12 @@ export default function App() {
 
   const copyPromptForExternalAi = async () => {
     const promptText =
-      "ボウリングボール「〇〇」のメーカー、コア種別（対称/非対称/スペア）、カバー種別（ソリッド/ハイブリッド/パール/ウレタン/ポリ）、RG、Diffを日本語で教えてください。";
+      "ボウリングボール「〇〇」のメーカー、コア種別（対称/非対称/スペア）、カバー種別（ソリッド/ハイブリッド/パール/ウレタン/ポリ）、RG、Diffを教えてください。";
     try {
       await navigator.clipboard.writeText(promptText);
-      setAiMessage("Gemini / ChatGPT 用プロンプトをクリップボードにコピーしました。");
+      setAiMessage("プロンプトをコピーしました。");
     } catch {
-      setAiMessage("コピーできませんでした。手動でコピーしてください。");
+      setAiMessage("コピーできませんでした。");
     }
   };
 
@@ -1171,7 +1481,6 @@ export default function App() {
     return list.sort((a, b) => Number(b.backendCut || 0) - Number(a.backendCut || 0));
   }, [state.balls, laneSortPreset]);
 
-  // 2025〜2030 カレンダー
   const calendarCells = useMemo(() => {
     const firstDow = new Date(calYear, calMonth - 1, 1).getDay();
     const daysInMonth = new Date(calYear, calMonth, 0).getDate();
@@ -1328,15 +1637,13 @@ export default function App() {
                   </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: 6, alignItems: "center" }}>
-                    <input
-                      type="text"
+                    <ClearableInput
                       placeholder="センター名"
                       value={recVenue}
                       onChange={(e) => setRecVenue(e.target.value)}
-                      style={styles.input}
                     />
                     <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
-                      🖼 写真フォルダ
+                      🖼 フォルダ
                       <input type="file" accept="image/*" disabled={aiBusy} onChange={handleScoreImageUpload} style={{ display: "none" }} />
                     </label>
                     <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
@@ -1398,14 +1705,12 @@ export default function App() {
                     {currentGame.mode === "total" && (
                       <div style={styles.innerBox}>
                         <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 4 }}>{activeGameIdx + 1}G目 スコア</div>
-                        <input
+                        <ClearableInput
                           type="number"
-                          min="0"
-                          max="300"
                           placeholder="例: 215"
                           value={currentGame.totalScore}
                           onChange={(e) => updateActiveGame((g) => ({ ...g, totalScore: e.target.value }))}
-                          style={{ ...styles.input, fontSize: 20, fontWeight: 800, textAlign: "center" }}
+                          style={{ fontSize: 20, fontWeight: 800, textAlign: "center" }}
                         />
                       </div>
                     )}
@@ -1415,10 +1720,8 @@ export default function App() {
                         {currentGame.frames.map((fr, fIdx) => (
                           <div key={fIdx} style={{ ...styles.innerBox, padding: 6 }}>
                             <div style={{ fontSize: 10, color: "#94a3b8", textAlign: "center", marginBottom: 3 }}>{fIdx + 1}F</div>
-                            <input
+                            <ClearableInput
                               type="number"
-                              min="0"
-                              max="10"
                               placeholder="1投"
                               value={fr.b1}
                               onChange={(e) => {
@@ -1426,12 +1729,10 @@ export default function App() {
                                 copy[fIdx] = { ...copy[fIdx], b1: e.target.value };
                                 updateActiveGame((g) => ({ ...g, frames: copy }));
                               }}
-                              style={{ ...styles.input, padding: "4px", fontSize: 12, textAlign: "center", marginBottom: 3 }}
+                              style={{ padding: "4px", fontSize: 12, textAlign: "center", marginBottom: 3 }}
                             />
-                            <input
+                            <ClearableInput
                               type="number"
-                              min="0"
-                              max="10"
                               placeholder="2投"
                               value={fr.b2}
                               onChange={(e) => {
@@ -1439,7 +1740,7 @@ export default function App() {
                                 copy[fIdx] = { ...copy[fIdx], b2: e.target.value };
                                 updateActiveGame((g) => ({ ...g, frames: copy }));
                               }}
-                              style={{ ...styles.input, padding: "4px", fontSize: 12, textAlign: "center" }}
+                              style={{ padding: "4px", fontSize: 12, textAlign: "center" }}
                             />
                           </div>
                         ))}
@@ -1538,7 +1839,11 @@ export default function App() {
                     </div>
                   </div>
 
-                  <input type="text" placeholder="メモ" value={recMemo} onChange={(e) => setRecMemo(e.target.value)} style={styles.input} />
+                  <ClearableInput
+                    placeholder="メモ"
+                    value={recMemo}
+                    onChange={(e) => setRecMemo(e.target.value)}
+                  />
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
                     <button type="button" onClick={() => setShowRecordForm(false)} style={{ ...styles.pillBtn(false), borderRadius: 12 }}>
@@ -1765,10 +2070,8 @@ export default function App() {
                 <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
                   {state.shoes.map((s) => (
                     <div key={s.id} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 6 }}>
-                      <input
-                        type="text"
+                      <ClearableInput
                         value={s.name}
-                        style={styles.input}
                         onChange={(e) =>
                           setState((prev) => ({
                             ...prev,
@@ -1776,11 +2079,9 @@ export default function App() {
                           }))
                         }
                       />
-                      <input
-                        type="text"
+                      <ClearableInput
                         placeholder="スライド"
                         value={s.slide}
-                        style={styles.input}
                         onChange={(e) =>
                           setState((prev) => ({
                             ...prev,
@@ -1788,11 +2089,9 @@ export default function App() {
                           }))
                         }
                       />
-                      <input
-                        type="text"
+                      <ClearableInput
                         placeholder="ヒール"
                         value={s.heel}
-                        style={styles.input}
                         onChange={(e) =>
                           setState((prev) => ({
                             ...prev,
@@ -1803,32 +2102,24 @@ export default function App() {
                     </div>
                   ))}
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                    <input
-                      type="text"
+                    <ClearableInput
                       placeholder="スパン"
                       value={state.drillSheet.span}
-                      style={styles.input}
                       onChange={(e) => setState((prev) => ({ ...prev, drillSheet: { ...prev.drillSheet, span: e.target.value } }))}
                     />
-                    <input
-                      type="text"
+                    <ClearableInput
                       placeholder="フィンガー穴"
                       value={state.drillSheet.fingerHole}
-                      style={styles.input}
                       onChange={(e) => setState((prev) => ({ ...prev, drillSheet: { ...prev.drillSheet, fingerHole: e.target.value } }))}
                     />
-                    <input
-                      type="text"
+                    <ClearableInput
                       placeholder="サム穴"
                       value={state.drillSheet.thumbHole}
-                      style={styles.input}
                       onChange={(e) => setState((prev) => ({ ...prev, drillSheet: { ...prev.drillSheet, thumbHole: e.target.value } }))}
                     />
-                    <input
-                      type="text"
+                    <ClearableInput
                       placeholder="ピッチ・PAP"
                       value={state.drillSheet.pitch}
-                      style={styles.input}
                       onChange={(e) => setState((prev) => ({ ...prev, drillSheet: { ...prev.drillSheet, pitch: e.target.value } }))}
                     />
                   </div>
@@ -1916,7 +2207,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ================= 4. ツールタブ（2025〜2030カレンダー＋場・大会・金券・お金） ================= */}
+        {/* ================= 4. ツールタブ ================= */}
         {state.activeTab === "tools" && (
           <div style={{ display: "grid", gap: 12 }}>
             <div style={styles.card}>
@@ -2015,11 +2306,24 @@ export default function App() {
               <strong style={{ fontSize: 15 }}>ボウリング場登録</strong>
               <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)", gap: 6 }}>
-                  <input type="text" placeholder="センター名" value={venueForm.name} style={styles.input} onChange={(e) => setVenueForm({ ...venueForm, name: e.target.value })} />
-                  <input type="number" placeholder="レーン数" value={venueForm.lanes} style={styles.input} onChange={(e) => setVenueForm({ ...venueForm, lanes: e.target.value })} />
+                  <ClearableInput
+                    placeholder="センター名"
+                    value={venueForm.name}
+                    onChange={(e) => setVenueForm({ ...venueForm, name: e.target.value })}
+                  />
+                  <ClearableInput
+                    type="number"
+                    placeholder="レーン数"
+                    value={venueForm.lanes}
+                    onChange={(e) => setVenueForm({ ...venueForm, lanes: e.target.value })}
+                  />
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
-                  <input type="text" placeholder="オイル傾向メモ" value={venueForm.oilMemo} style={styles.input} onChange={(e) => setVenueForm({ ...venueForm, oilMemo: e.target.value })} />
+                  <ClearableInput
+                    placeholder="オイル傾向メモ"
+                    value={venueForm.oilMemo}
+                    onChange={(e) => setVenueForm({ ...venueForm, oilMemo: e.target.value })}
+                  />
                   <button
                     type="button"
                     style={styles.primaryGlowBtnSmall}
@@ -2053,10 +2357,18 @@ export default function App() {
               <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.5fr)", gap: 6 }}>
                   <input type="date" value={tourneyForm.date} style={styles.input} onChange={(e) => setTourneyForm({ ...tourneyForm, date: e.target.value })} />
-                  <input type="text" placeholder="大会名" value={tourneyForm.name} style={styles.input} onChange={(e) => setTourneyForm({ ...tourneyForm, name: e.target.value })} />
+                  <ClearableInput
+                    placeholder="大会名"
+                    value={tourneyForm.name}
+                    onChange={(e) => setTourneyForm({ ...tourneyForm, name: e.target.value })}
+                  />
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
-                  <input type="text" placeholder="会場" value={tourneyForm.venue} style={styles.input} onChange={(e) => setTourneyForm({ ...tourneyForm, venue: e.target.value })} />
+                  <ClearableInput
+                    placeholder="会場"
+                    value={tourneyForm.venue}
+                    onChange={(e) => setTourneyForm({ ...tourneyForm, venue: e.target.value })}
+                  />
                   <button
                     type="button"
                     style={styles.primaryGlowBtnSmall}
@@ -2083,8 +2395,18 @@ export default function App() {
             <div style={styles.card}>
               <strong style={{ fontSize: 15 }}>金券管理（お店ごと）</strong>
               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.8fr) minmax(0, 0.7fr) auto", gap: 6, marginTop: 8 }}>
-                <input type="text" placeholder="お店名" value={voucherForm.shop} style={styles.input} onChange={(e) => setVoucherForm({ ...voucherForm, shop: e.target.value })} />
-                <input type="number" min="1" value={voucherForm.count} style={styles.input} onChange={(e) => setVoucherForm({ ...voucherForm, count: Number(e.target.value) })} />
+                <ClearableInput
+                  placeholder="お店名"
+                  value={voucherForm.shop}
+                  onChange={(e) => setVoucherForm({ ...voucherForm, shop: e.target.value })}
+                />
+                <input
+                  type="number"
+                  min="1"
+                  value={voucherForm.count}
+                  style={styles.input}
+                  onChange={(e) => setVoucherForm({ ...voucherForm, count: Number(e.target.value) })}
+                />
                 <button
                   type="button"
                   style={styles.primaryGlowBtnSmall}
@@ -2132,8 +2454,17 @@ export default function App() {
                   </select>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr) auto", gap: 6 }}>
-                  <input type="text" placeholder="項目（ゲーム代等）" value={financeForm.category} style={styles.input} onChange={(e) => setFinanceForm({ ...financeForm, category: e.target.value })} />
-                  <input type="number" placeholder="金額" value={financeForm.amount} style={styles.input} onChange={(e) => setFinanceForm({ ...financeForm, amount: e.target.value })} />
+                  <ClearableInput
+                    placeholder="項目（ゲーム代等）"
+                    value={financeForm.category}
+                    onChange={(e) => setFinanceForm({ ...financeForm, category: e.target.value })}
+                  />
+                  <ClearableInput
+                    type="number"
+                    placeholder="金額"
+                    value={financeForm.amount}
+                    onChange={(e) => setFinanceForm({ ...financeForm, amount: e.target.value })}
+                  />
                   <button
                     type="button"
                     style={styles.primaryGlowBtnSmall}
@@ -2159,45 +2490,59 @@ export default function App() {
         {state.activeTab === "adjust" && (
           <div style={{ display: "grid", gap: 10 }}>
             <div style={{ ...styles.card, background: "#f8fafc", color: "#0f172a", border: "1px solid #cbd5e1" }}>
-              {/* 上部コントロール：次ゲームへめくる / 保存 */}
+              {/* 前へ戻る / 次へめくる / 保存 */}
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-                <span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>
-                  翌日になると自動白紙（現在: {draft.sheetDay}）
-                </span>
-                <div style={{ display: "flex", gap: 6 }}>
+                <div style={{ display: "flex", gap: 4 }}>
+                  <button
+                    type="button"
+                    onClick={turnAdjustToPrevGame}
+                    disabled={(Number(draft.gameNo) || 1) <= 1}
+                    style={{
+                      padding: "6px 9px",
+                      borderRadius: 8,
+                      border: "1px solid #64748b",
+                      background: "#e2e8f0",
+                      color: "#0f172a",
+                      fontWeight: 700,
+                      fontSize: 11,
+                      cursor: "pointer",
+                    }}
+                  >
+                    ← 前ゲーム
+                  </button>
                   <button
                     type="button"
                     onClick={turnAdjustToNextGame}
                     style={{
-                      padding: "6px 10px",
+                      padding: "6px 9px",
                       borderRadius: 8,
                       border: "1px solid #0284c7",
                       background: "#e0f2fe",
                       color: "#0369a1",
                       fontWeight: 700,
-                      fontSize: 12,
+                      fontSize: 11,
                       cursor: "pointer",
                     }}
                   >
-                    次のゲームへめくる ↻
-                  </button>
-                  <button
-                    type="button"
-                    onClick={saveAdjustSheetToHistory}
-                    style={{
-                      padding: "6px 10px",
-                      borderRadius: 8,
-                      border: "1px solid #1d4ed8",
-                      background: "#1d4ed8",
-                      color: "#fff",
-                      fontWeight: 700,
-                      fontSize: 12,
-                      cursor: "pointer",
-                    }}
-                  >
-                    保存
+                    次ゲーム →
                   </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={saveAdjustSheetToHistory}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #1d4ed8",
+                    background: "#1d4ed8",
+                    color: "#fff",
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  保存・成績反映
+                </button>
               </div>
 
               {/* Date（成績・カレンダーと同期） */}
@@ -2211,7 +2556,7 @@ export default function App() {
                 />
               </div>
 
-              {/* Center（ツール登録ボウリング場と連携） */}
+              {/* Center */}
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, fontSize: 13, fontWeight: 700 }}>
                 <span>Center:</span>
                 <select
@@ -2293,7 +2638,7 @@ export default function App() {
                 ))}
               </div>
 
-              {/* 【Game】・SCORE */}
+              {/* 【Game】・SCORE（変更時に成績へ自動保存） */}
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10, fontSize: 13, fontWeight: 700 }}>
                 <span>【Game</span>
                 <select
@@ -2308,7 +2653,11 @@ export default function App() {
                 <span>】 SCORE:</span>
                 <select
                   value={draft.score}
-                  onChange={(e) => updateAdjustDraft({ score: e.target.value })}
+                  onChange={(e) => {
+                    const nextSc = e.target.value;
+                    updateAdjustDraft({ score: nextSc });
+                    syncAdjustScoreToStats(draft.date, draft.center, Number(draft.gameNo) || 1, Number(nextSc));
+                  }}
                   style={{ padding: "4px 6px", borderRadius: 6, border: "1px solid #94a3b8" }}
                 >
                   {Array.from({ length: 241 }, (_, i) => 60 + i).map((sc) => (
@@ -2319,7 +2668,7 @@ export default function App() {
 
               {/* F / Ball / Pos / Spat / Hook / Pin/Note */}
               <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, minWidth: 440 }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, minWidth: 420 }}>
                   <thead>
                     <tr style={{ borderBottom: "2px solid #334155" }}>
                       <th style={{ padding: "4px 2px" }}>F</th>
@@ -2390,7 +2739,7 @@ export default function App() {
                                 placeholder="メモ"
                                 value={row.note}
                                 onChange={(e) => setRowField("note", e.target.value)}
-                                style={{ width: "100%", minWidth: 48, padding: "2px 4px", fontSize: 11 }}
+                                style={{ width: "100%", minWidth: 46, padding: "2px 4px", fontSize: 11 }}
                               />
                             </div>
                           </td>
@@ -2402,7 +2751,18 @@ export default function App() {
               </div>
 
               <div style={{ marginTop: 10 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>【Note】</div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                  <span style={{ fontSize: 13, fontWeight: 700 }}>【Note】</span>
+                  {draft.note && (
+                    <button
+                      type="button"
+                      onClick={() => updateAdjustDraft({ note: "" })}
+                      style={{ border: "none", background: "transparent", color: "#0369a1", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                    >
+                      × 消去
+                    </button>
+                  )}
+                </div>
                 <textarea
                   rows={3}
                   placeholder="自由記入欄"
@@ -2417,7 +2777,7 @@ export default function App() {
         )}
       </div>
 
-      {/* ================= 右上「⚙ カタログ・AI」モーダル（AI独立・Gemini/ChatGPT連携・独自補完） ================= */}
+      {/* ================= 右上「⚙ カタログ・AI」モーダル ================= */}
       {showAdminDrawer && (
         <div style={styles.modalBackdrop} onClick={() => setShowAdminDrawer(false)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
@@ -2429,16 +2789,15 @@ export default function App() {
             </div>
 
             <div style={{ display: "grid", gap: 10 }}>
-              {/* AI連携モード（独自補完 / 自分のGemini / 自分のChatGPT） */}
               <div style={styles.innerBox}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>AI連携モード（エラー回避）</div>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>AI連携モード</div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                   <button
                     type="button"
                     onClick={() => setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, mode: "local_first" } }))}
                     style={styles.pillBtn(state.aiConfig.mode === "local_first")}
                   >
-                    アプリ内独自補完（エラーなし）
+                    事前カタログ・独自補完（推奨）
                   </button>
                   <button
                     type="button"
@@ -2458,24 +2817,23 @@ export default function App() {
 
                 {state.aiConfig.mode !== "local_first" && (
                   <div style={{ display: "grid", gap: 6 }}>
-                    <input
+                    <ClearableInput
                       type="password"
-                      placeholder="ご自身のAPIキー（Gemini AIza... または OpenAI sk-...）"
+                      placeholder="APIキー（Gemini AIza... または OpenAI sk-...）"
                       value={state.aiConfig.userApiKey}
                       onChange={(e) =>
                         setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, userApiKey: e.target.value } }))
                       }
-                      style={styles.input}
                     />
                     <button type="button" onClick={copyPromptForExternalAi} style={styles.pillBtn(false)}>
-                      📋 Gemini / ChatGPT 貼付用プロンプトをコピー
+                      📋 Gemini / ChatGPT 用プロンプトをコピー
                     </button>
                   </div>
                 )}
               </div>
 
               <div style={styles.innerBox}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>外部サイト・AIを開く</div>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>メーカーボール一覧・外部AI</div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {EXTERNAL_LINKS.map((l) => (
                     <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" style={{ ...styles.pillBtn(false), textDecoration: "none" }}>
@@ -2486,7 +2844,7 @@ export default function App() {
               </div>
 
               <div style={styles.innerBox}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>カタログ一括取得</div>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>AIカタログ追加取得</div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <select value={syncDistributor} onChange={(e) => setSyncDistributor(e.target.value)} style={styles.input}>
                     {Object.keys(DISTRIBUTOR_GROUPS).map((g) => (
@@ -2520,7 +2878,7 @@ export default function App() {
         <div style={styles.modalBackdrop} onClick={() => setShowAddBallModal(false)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong style={{ fontSize: 17 }}>ボールを選ぶ</strong>
+              <strong style={{ fontSize: 17 }}>ボールを選ぶ（{filteredModalCatalog.length}件）</strong>
               <button type="button" onClick={() => setShowAddBallModal(false)} style={styles.pillBtn(false)}>
                 ✕ 閉じる
               </button>
@@ -2540,7 +2898,11 @@ export default function App() {
                     <button key={w} type="button" onClick={() => setPickWeight(w)} style={styles.pillBtn(pickWeight === w)}>{w}</button>
                   ))}
                 </div>
-                <input type="text" value={pickSurface} onChange={(e) => setPickSurface(e.target.value)} placeholder="表面仕上げ" style={styles.input} />
+                <ClearableInput
+                  value={pickSurface}
+                  onChange={(e) => setPickSurface(e.target.value)}
+                  placeholder="表面仕上げ"
+                />
                 <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
                   <input type="checkbox" checked={pickIsSub} onChange={(e) => setPickIsSub(e.target.checked)} />
                   サブ保管として追加
@@ -2553,12 +2915,10 @@ export default function App() {
             ) : (
               <div style={{ display: "grid", gap: 8 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
-                  <input
-                    type="text"
+                  <ClearableInput
                     placeholder="ボール名・メーカーで検索"
                     value={modalSearch}
                     onChange={(e) => setModalSearch(e.target.value)}
-                    style={styles.input}
                   />
                   <button
                     type="button"
