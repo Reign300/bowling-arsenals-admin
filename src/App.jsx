@@ -4549,27 +4549,45 @@ export default function App() {
                 </div>
               </div>
 
-              <div style={styles.innerBox}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>画像・スペック解析用 AI設定</div>
+<div style={styles.innerBox}>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>画像・スペック解析用 AI設定</div>
+                <div style={{ fontSize: 11, color: "#cbd5e1", lineHeight: 1.5, marginBottom: 8 }}>
+                  AI機能を使うには、ご自身のAPIキーが必要です。
+                  <br />
+                  1.{" "}
+                  <a
+                    href="https://aistudio.google.com/apikey"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#38bdf8", fontWeight: 700, textDecoration: "underline" }}
+                  >
+                    Google AI Studio（APIキー発行） ↗
+                  </a>{" "}
+                  を開く
+                  <br />
+                  2. 「APIキーを作成」でキーを発行してコピー
+                  <br />
+                  3. 下欄に貼り付け（端末内のみ保存・外部送信されません）
+                </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                   <button
                     type="button"
                     onClick={() => setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, mode: "local_first" } }))}
                     style={styles.pillBtn(state.aiConfig.mode === "local_first")}
                   >
-                    標準Gemini
+                    Gemini（標準）
                   </button>
                   <button
                     type="button"
                     onClick={() => setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, mode: "external_chatgpt" } }))}
                     style={styles.pillBtn(state.aiConfig.mode === "external_chatgpt")}
                   >
-                    自分のChatGPT
+                    ChatGPT（自分のキー）
                   </button>
                 </div>
                 <ClearableInput
                   type="password"
-                  placeholder="APIキー（任意：Gemini AIza... または OpenAI sk-...）"
+                  placeholder="APIキーを貼り付け（AIza... または sk-...）"
                   value={state.aiConfig.userApiKey}
                   onChange={(e) =>
                     setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, userApiKey: e.target.value } }))
