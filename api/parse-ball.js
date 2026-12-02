@@ -1,133 +1,156 @@
+const MODEL_CANDIDATES = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+];
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function extractJson(text) {
+  if (!text) return null;
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const raw = fenced ? fenced[1].trim() : text.trim();
+  return JSON.parse(raw);
+}
+
+async function callGeminiWithFallback(apiKey, contents, responseSchema) {
+  let lastError = null;
+
+  for (let i = 0; i < MODEL_CANDIDATES.length; i++) {
+    const model = MODEL_CANDIDATES[i];
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents,
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: "application/json",
+              ...(responseSchema ? { responseSchema } : {}),
+            },
+          }),
+        });
+
+        if (res.status === 503 || res.status === 429) {
+          lastError = new Error(`Model ${model} returned ${res.status}`);
+          await sleep(800 * (attempt + 1));
+          continue;
+        }
+
+        if (!res.ok) {
+          const errText = await res.text();
+          lastError = new Error(`HTTP ${res.status} (${model}): ${errText.slice(0, 200)}`);
+          break;
+        }
+
+        const data = await res.json();
+        const text =
+          data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || "")
+            .join("") || "";
+        return { model, parsed: extractJson(text) };
+      } catch (err) {
+        lastError = err;
+        await sleep(600);
+      }
+    }
+  }
+
+  throw lastError || new Error("All Gemini model candidates failed.");
+}
+
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method Not Allowed" });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: 'Vercelに GEMINI_API_KEY が設定されていません' });
-  }
-
-  const { inputText, mode, existingNames = [] } = req.body || {};
-
-  const PRESET_TOPICS = {
-    sync_abs:
-      'ABS（アメリカンボウリングサービス）取扱の 900GLOBAL, NANODESU（ナノデス）, MOTIV, COLUMBIA 300, PRO-am のボウリングボール',
-    sync_hisp:
-      'ハイスポーツ社（HI-SP）取扱の STORM（ストーム）, ROTO GRIP（ロトグリップ）のボウリングボール',
-    sync_sunbridge:
-      'サンブリッジ（SUNBRIDGE）取扱の BRUNSWICK（ブランズウィック）, DV8, RADICAL（ラディカル）, HAMMER（ハンマー）, EBONITE, TRACK のボウリングボール'
-  };
-
-  const presetTopic = PRESET_TOPICS[mode];
-  const rawInput = (inputText || '').trim();
-
-  if (!presetTopic && !rawInput) {
-    return res.status(400).json({ error: 'URLまたはボール名を入力してください' });
+    return res.status(500).json({ error: "GEMINI_API_KEY is not configured." });
   }
 
   try {
-    let sourceText = '';
-    const isUrlInput = !presetTopic && /^https?:\/\//i.test(rawInput);
+    const {
+      mode = "catalog_sync",
+      distributor = "",
+      excludeNames = [],
+      query = "",
+      imageBase64 = "",
+      mimeType = "image/jpeg",
+    } = req.body || {};
 
-    if (isUrlInput) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3500);
-      try {
-        const pageRes = await fetch(rawInput, {
-          signal: controller.signal,
-          headers: {
-            'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-          }
-        });
-        clearTimeout(timer);
-        if (!pageRes.ok) {
-          throw new Error(`ページ取得エラー (${pageRes.status})`);
-        }
-        const html = await pageRes.text();
-        sourceText = html
-          .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-          .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-          .replace(/<[^>]+>/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .slice(0, 6000);
-      } catch {
-        clearTimeout(timer);
-        throw new Error('URLの読み込みに時間がかかりすぎました。ボール名を直接入力してみてください。');
+    if (mode === "score_image") {
+      if (!imageBase64) {
+        return res.status(400).json({ error: "imageBase64 is required." });
       }
-    } else {
-      sourceText = presetTopic || rawInput;
-    }
+      const prompt = [
+        "ボウリングのスコアシートまたはスコアモニターの写真から情報を読み取ってください。",
+        "不明な項目は null または空配列にしてください。",
+        'JSON形式のみで返答: {"gamesCount": 数値, "scores": [数値], "venueHint": "文字列", "dateHint": "文字列"}',
+      ].join("\n");
 
-    const excludeListText =
-      Array.isArray(existingNames) && existingNames.length > 0
-        ? `除外（既登録）: ${existingNames.slice(0, 80).join(', ')}`
-        : '';
-
-    const prompt = presetTopic
-      ? `ボウリングボールDB作成AIとして、次のカテゴリの日本国内流通モデルを**5球だけ**、簡潔なJSONのみで返してください。
-対象: ${presetTopic}
-${excludeListText}
-
-JSON形式:
-{"balls":[{"name":"カタカナ名","brand":"大文字英語メーカー名","type":"非対称S|非対称HB|非対称P|対称S|対称HB|対称P|対称MCP|スペア","core":"コア名(対称/非対称)","cover":"カバー名","rgDiff":"RG 2.480 / ΔRG 0.050","defaultFinish":"表面仕上げ","x":50,"y":60,"color":"#7c3aed"}]}`
-      : `ボウリングボールDB作成AIとして、以下の入力に該当するボールのスペックを簡潔なJSONのみで返してください。
-入力: ${sourceText}
-
-JSON形式:
-{"balls":[{"name":"カタカナ名","brand":"大文字英語メーカー名","type":"非対称S|非対称HB|非対称P|対称S|対称HB|対称P|対称MCP|スペア","core":"コア名(対称/非対称)","cover":"カバー名","rgDiff":"RG 2.480 / ΔRG 0.050","defaultFinish":"表面仕上げ","x":50,"y":60,"color":"#7c3aed"}]}`;
-
-    const models = ['gemini-3.8-flash-lite', 'gemini-3.8-flash'];
-    let rawText = null;
-    let lastStatus = 503;
-
-    for (let i = 0; i < models.length; i++) {
-      const model = models[i];
-      if (i > 0) {
-        await new Promise((r) => setTimeout(r, 1200));
-      }
-
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      const { model, parsed } = await callGeminiWithFallback(apiKey, [
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              temperature: 0.2,
-              maxOutputTokens: 1200
-            }
-          })
-        }
-      );
+          role: "user",
+          parts: [
+            { text: prompt },
+            { inlineData: { mimeType, data: imageBase64 } },
+          ],
+        },
+      ]);
 
-      lastStatus = geminiRes.status;
-      if (geminiRes.ok) {
-        const geminiData = await geminiRes.json();
-        rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawText) break;
-      }
+      return res.status(200).json({ ok: true, model, data: parsed });
     }
 
-    if (!rawText) {
-      return res.status(503).json({
-        error: `AIサーバーが混雑しています（ステータス: ${lastStatus}）。5〜10秒置いてからもう一度押してください。`
+    if (mode === "ball_lookup") {
+      const prompt = [
+        `対象ボウリングボール: ${query}`,
+        "スペックを簡潔なJSON配列で返してください（最大5件、説明文は各30文字以内）。",
+        '形式: [{"name":"","maker":"","distributor":"","type":"対称|非対称|スペア","cover":"HB|P|S|MCP|ポリッシュ|ウレタン","surface":"","hook":7,"length":6,"backend":7}]',
+      ].join("\n");
+
+      const { model, parsed } = await callGeminiWithFallback(apiKey, [
+        { role: "user", parts: [{ text: prompt }] },
+      ]);
+
+      return res.status(200).json({
+        ok: true,
+        model,
+        balls: Array.isArray(parsed) ? parsed.slice(0, 5) : [],
       });
     }
 
-    const parsed = JSON.parse(rawText);
-    const extractedBalls = Array.isArray(parsed.balls)
-      ? parsed.balls
-      : parsed.ball
-      ? [parsed.ball]
-      : [];
+    const trimmedExclude = Array.isArray(excludeNames)
+      ? excludeNames.slice(-30).join(", ")
+      : "";
 
-    return res.status(200).json({ balls: extractedBalls });
+    const prompt = [
+      `代理店/カテゴリ: ${distributor || "主要メーカー"}`,
+      "近年のボウリングボールを最大4件だけ簡潔なJSON配列で返してください。",
+      trimmedExclude ? `除外モデル名: ${trimmedExclude}` : "",
+      '形式: [{"name":"","maker":"","distributor":"","type":"対称|非対称|スペア","cover":"HB|P|S|MCP|ポリッシュ|ウレタン","surface":"","hook":7,"length":6,"backend":7}]',
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const { model, parsed } = await callGeminiWithFallback(apiKey, [
+      { role: "user", parts: [{ text: prompt }] },
+    ]);
+
+    return res.status(200).json({
+      ok: true,
+      model,
+      balls: Array.isArray(parsed) ? parsed.slice(0, 4) : [],
+    });
   } catch (err) {
-    return res.status(500).json({ error: err.message || 'エラーが発生しました' });
+    return res.status(503).json({
+      ok: false,
+      error: "AIサーバーが混雑しているか応答できませんでした。",
+      detail: err.message,
+    });
   }
 }
