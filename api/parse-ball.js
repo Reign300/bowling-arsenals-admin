@@ -190,10 +190,7 @@ function normalizeScorePayload(rawData = {}) {
         .filter((p) => Number.isInteger(p) && p >= 1 && p <= 10);
     });
 
-    const totalNum =
-      Number(g.totalScore) ||
-      Number(rawScores[i]) ||
-      0;
+    const totalNum = Number(g.totalScore) || Number(rawScores[i]) || 0;
 
     if (totalNum > 0 || frames.some((f) => f.fScore || f.b1 || f.b2) || standingPins.some((p) => p.length > 0)) {
       normalizedGames.push({
@@ -211,6 +208,56 @@ function normalizeScorePayload(rawData = {}) {
   };
 }
 
+async function callAiModel({ provider, apiKey, prompt, imageBase64 = "", mimeType = "image/jpeg" }) {
+  if (provider === "chatgpt") {
+    const content = [{ type: "text", text: prompt }];
+    if (imageBase64) {
+      content.push({ type: "image_url", image_url: { url: `data:${mimeType};base64,${imageBase64}` } });
+    }
+    const oaRes = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [{ role: "user", content }],
+        response_format: { type: "json_object" },
+      }),
+    });
+    const oaJson = await oaRes.json();
+    if (!oaRes.ok) {
+      throw new Error(oaJson?.error?.message || `OpenAI API エラー (${oaRes.status})`);
+    }
+    const text = oaJson?.choices?.[0]?.message?.content || "{}";
+    return { model: "gpt-4o-mini", parsed: JSON.parse(text) };
+  }
+
+  const parts = [{ text: prompt }];
+  if (imageBase64) {
+    parts.push({ inline_data: { mime_type: mimeType, data: imageBase64 } });
+  }
+
+  const gemRes = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { responseMimeType: "application/json" },
+      }),
+    }
+  );
+  const gemJson = await gemRes.json();
+  if (!gemRes.ok) {
+    throw new Error(gemJson?.error?.message || `Gemini API エラー (${gemRes.status})`);
+  }
+  const rawText = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+  return { model: "gemini-3.5-flash-lite", parsed: JSON.parse(rawText) };
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, error: "Method Not Allowed" });
@@ -218,7 +265,7 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-    const { mode } = body;
+    const { mode, provider = "gemini", userApiKey = "" } = body;
 
     if (mode === "official_url") {
       const targetUrl = String(body.url || "").trim();
@@ -242,21 +289,21 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, ball });
     }
 
+    const apiKey =
+      (userApiKey && userApiKey.trim()) ||
+      (provider === "chatgpt"
+        ? process.env.OPENAI_API_KEY
+        : process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
+
+    if (!apiKey) {
+      return res.status(400).json({
+        ok: false,
+        error: "APIキーが未設定です（環境変数 GEMINI_API_KEY または設定画面のAPIキーを確認してください）。",
+      });
+    }
+
     if (mode === "score_image") {
-      const { provider = "gemini", userApiKey = "", imageBase64 = "", mimeType = "image/jpeg" } = body;
-      const apiKey =
-        (userApiKey && userApiKey.trim()) ||
-        (provider === "chatgpt"
-          ? process.env.OPENAI_API_KEY
-          : process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
-
-      if (!apiKey) {
-        return res.status(400).json({
-          ok: false,
-          error: "APIキーが未設定です（環境変数 GEMINI_API_KEY または設定画面のAPIキーを確認してください）。",
-        });
-      }
-
+      const { imageBase64 = "", mimeType = "image/jpeg" } = body;
       const prompt = [
         "ボウリングのスコアシート・モニター写真を解析し、以下のJSON形式のみで返してください。",
         '各ゲームごとに "totalScore"（合計スコア数値）、"frames"（1〜10フレームの配列。各要素は {"b1":"","b2":"","score":""}。フレームごとの累計/確定スコアがあれば score に入れる）、',
@@ -265,61 +312,71 @@ export default async function handler(req, res) {
         '出力例: {"venueHint":"コロナキャットボウル","games":[{"totalScore":214,"frames":[{"b1":"X","b2":"","score":"20"},{"b1":"9","b2":"/","score":"39"}],"standingPins":[[],[10],[]]}]}',
       ].join("");
 
-      if (provider === "chatgpt") {
-        const oaRes = await fetch("https://api.openai.com/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            model: "gpt-4o-mini",
-            messages: [
-              {
-                role: "user",
-                content: [
-                  { type: "text", text: prompt },
-                  { type: "image_url", image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
-                ],
-              },
-            ],
-            response_format: { type: "json_object" },
-          }),
-        });
-        const oaJson = await oaRes.json();
-        if (!oaRes.ok) {
-          throw new Error(oaJson?.error?.message || `OpenAI API エラー (${oaRes.status})`);
-        }
-        const text = oaJson?.choices?.[0]?.message?.content || "{}";
-        const parsed = JSON.parse(text);
-        return res.status(200).json({ ok: true, model: "gpt-4o-mini", data: normalizeScorePayload(parsed) });
-      }
+      const { model, parsed } = await callAiModel({ provider, apiKey, prompt, imageBase64, mimeType });
+      return res.status(200).json({ ok: true, model, data: normalizeScorePayload(parsed) });
+    }
 
-      const gemRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: mimeType, data: imageBase64 } },
-                ],
-              },
-            ],
-            generationConfig: { responseMimeType: "application/json" },
-          }),
-        }
-      );
-      const gemJson = await gemRes.json();
-      if (!gemRes.ok) {
-        throw new Error(gemJson?.error?.message || `Gemini API エラー (${gemRes.status})`);
-      }
-      const rawText = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      const parsed = JSON.parse(rawText);
-      return res.status(200).json({ ok: true, model: "gemini-3.5-flash-lite", data: normalizeScorePayload(parsed) });
+    if (mode === "lane_condition") {
+      const { imageBase64 = "", mimeType = "image/jpeg", venueName = "" } = body;
+      const prompt = [
+        `ボウリングのレーンコンディション表（オイルパターンシート）画像を解析し、JSON形式のみで返してください。センター名ヒント: ${venueName}`,
+        '必須キー: "patternName"（パターン名）, "lengthFt"（オイル長数値・文字列例 "44"）, "oilVolumeMl"（総オイル量例 "25.5"）, "ratio"（内外比例 "3.5:1"）, ',
+        '"difficulty"（"ハウス" | "ミディアム" | "スポーツ/タフ" のいずれか）, ',
+        '"summary"（オイル分布の特徴・外が早いか遅いか・キャリーダウン傾向を日本語2〜3文で具体的に要約）, ',
+        '"recommendedLine"（右投げ基準の推奨立ち位置・スパット・フッキング目安）, ',
+        '"recommendedCover"（推奨カバー・コア傾向例 "強めソリッド〜ハイブリッド非対称から入り、中盤はパール対称へ"）',
+      ].join("");
+
+      const { model, parsed } = await callAiModel({ provider, apiKey, prompt, imageBase64, mimeType });
+      return res.status(200).json({
+        ok: true,
+        model,
+        analysis: {
+          patternName: String(parsed.patternName || ""),
+          lengthFt: String(parsed.lengthFt || ""),
+          oilVolumeMl: String(parsed.oilVolumeMl || ""),
+          ratio: String(parsed.ratio || ""),
+          difficulty: String(parsed.difficulty || ""),
+          summary: String(parsed.summary || ""),
+          recommendedLine: String(parsed.recommendedLine || ""),
+          recommendedCover: String(parsed.recommendedCover || ""),
+        },
+      });
+    }
+
+    if (mode === "verify_ball_specs") {
+      const { ballName = "", enName = "", maker = "", weight = "15P" } = body;
+      const prompt = [
+        `ボウリングボール「${ballName}」（英語名: ${enName}, メーカー: ${maker}）の公式カタログスペック（ABS・ハイスポーツ・サンブリッジ・MOTIV・STORM・BRUNSWICK等の公表値）と照合し、JSON形式のみで返してください。`,
+        `対象ポンド: ${weight}。12P〜16Pのポンド別RG・Diffと15P基準値、コア種別、カバー系統、箱出し表面仕上げを正確に返してください。`,
+        '必須キー: "officialName"（正式日本語名）, "enName"（英語正式名）, "maker"（メーカー名）, ',
+        '"coreType"（"対称" | "非対称" | "スペア"）, "coverCategory"（"ソリッド" | "ハイブリッド" | "パール" | "ウレタン" | "ポリ"）, ',
+        '"coverName"（カバーストック正式名）, "coreName"（コア正式名）, "surface"（箱出し表面仕上げ）, ',
+        '"rg15"（15PのRG数値）, "diff15"（15PのDiff数値）, "mbDiff15"（非対称ならMB Diff数値、対称は0）, ',
+        '"weightSpecs"（{"16P":{"rg":2.48,"diff":0.048},"15P":{"rg":2.48,"diff":0.050},"14P":{"rg":2.51,"diff":0.045},"13P":{"rg":2.57,"diff":0.036},"12P":{"rg":2.64,"diff":0.027}} の形式）, ',
+        '"note"（公式スペックの補足・修正ポイント1文）',
+      ].join("");
+
+      const { model, parsed } = await callAiModel({ provider, apiKey, prompt });
+      return res.status(200).json({
+        ok: true,
+        model,
+        verified: {
+          officialName: String(parsed.officialName || ballName),
+          enName: String(parsed.enName || enName),
+          maker: String(parsed.maker || maker),
+          coreType: String(parsed.coreType || "対称"),
+          coverCategory: String(parsed.coverCategory || "ハイブリッド"),
+          coverName: String(parsed.coverName || ""),
+          coreName: String(parsed.coreName || ""),
+          surface: String(parsed.surface || "箱出し"),
+          rg15: Number(parsed.rg15) || 2.5,
+          diff15: Number(parsed.diff15) || 0.045,
+          mbDiff15: Number(parsed.mbDiff15) || 0,
+          weightSpecs: parsed.weightSpecs && typeof parsed.weightSpecs === "object" ? parsed.weightSpecs : undefined,
+          note: String(parsed.note || "公式スペックと照合しました。"),
+        },
+      });
     }
 
     return res.status(400).json({ ok: false, error: "未対応のモードです。" });

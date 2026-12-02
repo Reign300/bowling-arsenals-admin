@@ -146,9 +146,11 @@ const DEFAULT_CATALOG = [
     type: "非対称",
     coverCategory: "パール",
     coverName: "Propulsion MXV Pearl",
+    coreName: "Overload Asymmetric",
     surface: "4000番",
     rg: 2.48,
     diff: 0.050,
+    mbDiff: 0.015,
     weightSpecs: {
       "16P": { rg: 2.48, diff: 0.048, coreStrength: 8.8, backendCut: 8.7 },
       "15P": { rg: 2.48, diff: 0.050, coreStrength: 8.7, backendCut: 8.8 },
@@ -171,9 +173,11 @@ const DEFAULT_CATALOG = [
     type: "対称",
     coverCategory: "ハイブリッド",
     coverName: "Propulsion MXV Hybrid",
+    coreName: "Gear",
     surface: "3000番",
     rg: 2.49,
     diff: 0.046,
+    mbDiff: 0,
     weightSpecs: {
       "16P": { rg: 2.49, diff: 0.044, coreStrength: 7.0, backendCut: 7.4 },
       "15P": { rg: 2.49, diff: 0.046, coreStrength: 6.8, backendCut: 7.5 },
@@ -196,9 +200,11 @@ const DEFAULT_CATALOG = [
     type: "対称",
     coverCategory: "ソリッド",
     coverName: "Turmoil MFS Solid",
+    coreName: "Gear",
     surface: "4000番",
     rg: 2.48,
     diff: 0.034,
+    mbDiff: 0,
     weightSpecs: {
       "16P": { rg: 2.48, diff: 0.032, coreStrength: 6.4, backendCut: 5.7 },
       "15P": { rg: 2.48, diff: 0.034, coreStrength: 6.2, backendCut: 5.8 },
@@ -221,9 +227,11 @@ const DEFAULT_CATALOG = [
     type: "対称",
     coverCategory: "パール",
     coverName: "Propulsion MXR Pearl",
+    coreName: "Gear",
     surface: "5500番LSP",
     rg: 2.48,
     diff: 0.034,
+    mbDiff: 0,
     weightSpecs: {
       "16P": { rg: 2.48, diff: 0.032, coreStrength: 5.9, backendCut: 7.8 },
       "15P": { rg: 2.48, diff: 0.034, coreStrength: 5.7, backendCut: 7.9 },
@@ -246,9 +254,11 @@ const DEFAULT_CATALOG = [
     type: "対称",
     coverCategory: "ウレタン",
     coverName: "Frixion M5 Microcell",
+    coreName: "Flux",
     surface: "1000番",
     rg: 2.57,
     diff: 0.015,
+    mbDiff: 0,
     weightSpecs: {
       "16P": { rg: 2.56, diff: 0.015, coreStrength: 3.8, backendCut: 3.3 },
       "15P": { rg: 2.57, diff: 0.015, coreStrength: 3.6, backendCut: 3.4 },
@@ -271,9 +281,11 @@ const DEFAULT_CATALOG = [
     type: "非対称",
     coverCategory: "ソリッド",
     coverName: "Coercion HFS Solid",
+    coreName: "Predator V2",
     surface: "2000番",
     rg: 2.47,
     diff: 0.054,
+    mbDiff: 0.015,
     weightSpecs: {
       "16P": { rg: 2.47, diff: 0.052, coreStrength: 9.1, backendCut: 6.5 },
       "15P": { rg: 2.47, diff: 0.054, coreStrength: 9.0, backendCut: 6.6 },
@@ -294,9 +306,11 @@ const DEFAULT_CATALOG = [
     type: "対称",
     coverCategory: "ハイブリッド",
     coverName: "Performance Hybrid",
+    coreName: "Symmetric Core",
     surface: "ポリッシュ",
     rg: 2.51,
     diff: 0.042,
+    mbDiff: 0,
     weightSpecs: {
       "15P": { rg: 2.51, diff: 0.042, coreStrength: 6.0, backendCut: 7.0 },
       "14P": { rg: 2.54, diff: 0.038, coreStrength: 5.6, backendCut: 7.2 },
@@ -317,9 +331,11 @@ const DEFAULT_CATALOG = [
     type: "対称",
     coverCategory: "ハイブリッド",
     coverName: "S70R Hybrid",
+    coreName: "Grapnel 2.0",
     surface: "3000番",
     rg: 2.50,
     diff: 0.048,
+    mbDiff: 0,
     weightSpecs: {
       "15P": { rg: 2.50, diff: 0.048, coreStrength: 7.1, backendCut: 7.7 },
       "14P": { rg: 2.53, diff: 0.044, coreStrength: 6.7, backendCut: 7.9 },
@@ -340,9 +356,11 @@ const DEFAULT_CATALOG = [
     type: "対称",
     coverCategory: "ソリッド",
     coverName: "Nano Solid",
+    coreName: "Accu Drive Core",
     surface: "2000番",
     rg: 2.49,
     diff: 0.044,
+    mbDiff: 0,
     weightSpecs: {
       "15P": { rg: 2.49, diff: 0.044, coreStrength: 7.2, backendCut: 6.3 },
       "14P": { rg: 2.52, diff: 0.040, coreStrength: 6.8, backendCut: 6.5 },
@@ -362,9 +380,11 @@ const DEFAULT_CATALOG = [
     type: "スペア",
     coverCategory: "ポリ",
     coverName: "Polyester",
+    coreName: "Turmoil Core",
     surface: "ポリッシュ",
     rg: 2.75,
     diff: 0.028,
+    mbDiff: 0,
     weightSpecs: {
       "16P": { rg: 2.74, diff: 0.028, coreStrength: 1.8, backendCut: 1.5 },
       "15P": { rg: 2.75, diff: 0.028, coreStrength: 1.8, backendCut: 1.5 },
@@ -385,9 +405,11 @@ const DEFAULT_CATALOG = [
     type: "対称",
     coverCategory: "パール",
     coverName: "Reactive Pearl",
+    coreName: "Symmetric Core",
     surface: "ポリッシュ",
     rg: 2.53,
     diff: 0.036,
+    mbDiff: 0,
     weightSpecs: {
       "15P": { rg: 2.53, diff: 0.036, coreStrength: 5.5, backendCut: 6.8 },
       "14P": { rg: 2.56, diff: 0.033, coreStrength: 5.1, backendCut: 7.0 },
@@ -408,9 +430,11 @@ const DEFAULT_CATALOG = [
     type: "対称",
     coverCategory: "ソリッド",
     coverName: "TX-16 Solid Reactive",
+    coreName: "Velocity Core",
     surface: "3000番アブラロン",
     rg: 2.48,
     diff: 0.051,
+    mbDiff: 0,
     weightSpecs: {
       "15P": { rg: 2.48, diff: 0.051, coreStrength: 8.2, backendCut: 6.4 },
       "14P": { rg: 2.51, diff: 0.046, coreStrength: 7.8, backendCut: 6.6 },
@@ -430,9 +454,11 @@ const DEFAULT_CATALOG = [
     type: "非対称",
     coverCategory: "ハイブリッド",
     coverName: "NeX Hybrid Reactive",
+    coreName: "Atomic Core",
     surface: "4000番アブラロン",
     rg: 2.48,
     diff: 0.053,
+    mbDiff: 0.017,
     weightSpecs: {
       "15P": { rg: 2.48, diff: 0.053, coreStrength: 8.7, backendCut: 7.8 },
       "14P": { rg: 2.52, diff: 0.048, coreStrength: 8.3, backendCut: 8.0 },
@@ -452,9 +478,11 @@ const DEFAULT_CATALOG = [
     type: "非対称",
     coverCategory: "ソリッド",
     coverName: "HK22 - Aggression Solid",
+    coreName: "Gas Mask",
     surface: "2000番",
     rg: 2.50,
     diff: 0.058,
+    mbDiff: 0.016,
     weightSpecs: {
       "15P": { rg: 2.50, diff: 0.058, coreStrength: 8.8, backendCut: 7.2 },
       "14P": { rg: 2.53, diff: 0.053, coreStrength: 8.4, backendCut: 7.4 },
@@ -470,9 +498,9 @@ const INITIAL_NEWS = [
   {
     id: "n1",
     date: "2026-12-02",
-    title: "スコア写真3モード連動・動画圧縮＆2画面比較・レーン図ガイド搭載",
+    title: "真正面3Dレーン図・オイルパターン画像AI分析・ボール詳細＆公式スペック照合搭載",
     source: "ホーム",
-    summary: "写真から合計・各フレーム・残りピンを抽出し、投球動画の圧縮保存・スロー/2画面比較・カバー率＆相性分析・レーン図を追加しました。",
+    summary: "アジャストシート下の真正面3Dレーン図解（右1枚目〜左39枚目）、ボウリング場のオイル表画像AI解析、マイボールタップ詳細＆公式サイト整合チェックを追加しました。",
   },
 ];
 
@@ -584,10 +612,11 @@ function mergeCatalogWithDefaults(savedCatalog = []) {
       );
       map.set(item.name, {
         ...baseDef,
+        ...item,
         imageUrl: item.imageUrl || baseDef.imageUrl || "",
         imageUrls: mergedUrls,
       });
-    } else if (item.sourceUrl || item.isManual) {
+    } else if (item.sourceUrl || item.isManual || item.weightSpecs) {
       map.set(item.name, {
         ...item,
         maker: inferred.maker,
@@ -606,11 +635,12 @@ function fixBallMakersAndSpecs(balls = [], catalog = DEFAULT_CATALOG) {
     const sourceBall = catItem
       ? {
           ...catItem,
-          weightSpecs: catItem.weightSpecs,
-          rg: catItem.rg,
-          diff: catItem.diff,
-          coreStrength: catItem.coreStrength,
-          backendCut: catItem.backendCut,
+          ...b,
+          weightSpecs: b.weightSpecs || catItem.weightSpecs,
+          rg: b.rg || catItem.rg,
+          diff: b.diff || catItem.diff,
+          coreStrength: b.coreStrength || catItem.coreStrength,
+          backendCut: b.backendCut || catItem.backendCut,
         }
       : b;
     const wSpecs = getSpecsForWeight(sourceBall, b.weight || "15P");
@@ -619,8 +649,11 @@ function fixBallMakersAndSpecs(balls = [], catalog = DEFAULT_CATALOG) {
     );
     return {
       ...b,
-      maker: inferred.maker,
+      maker: b.maker || inferred.maker,
       distributor: inferred.distributor,
+      coverName: b.coverName || catItem?.coverName || "",
+      coreName: b.coreName || catItem?.coreName || "",
+      mbDiff: b.mbDiff ?? catItem?.mbDiff ?? 0,
       weightSpecs: sourceBall.weightSpecs,
       rg: wSpecs.rg,
       diff: wSpecs.diff,
@@ -758,7 +791,6 @@ async function deleteVideoBlobFromIdb(videoId) {
   }
 }
 
-// 写真を画質を保ちつつ圧縮してDataURLを返す（ボール画像・複数色登録用）
 function compressImageToDataUrl(file, maxSize = 640, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -795,7 +827,6 @@ function compressImageToDataUrl(file, maxSize = 640, quality = 0.78) {
   });
 }
 
-// 動画を画質を荒くしすぎない範囲（最大720p・1.8Mbps目安）で圧縮する
 async function compressVideoFile(file, onProgress) {
   if (typeof MediaRecorder === "undefined" || !document.createElement("canvas").captureStream) {
     return { blob: file, compressed: false };
@@ -1001,66 +1032,171 @@ function VideoPlayerBox({ videoId, label = "投球動画", compact = false }) {
   );
 }
 
-function LaneBoardGuide() {
+// 真正面からレーンを見ている3Dパース図解（右側＝1枚目・外 / 中央＝20枚目 / 左側＝39枚目・内）
+function LaneBoardGuide({ activeEntry = null }) {
+  // 板番号(1〜39, 右が1, 左が39)を遠近パース上のX座標に変換する関数
+  // t = 0 (手前ファールライン) 〜 1 (奥ピンデッキ)
+  const boardToPerspectiveX = (boardNum, t) => {
+    const b = Math.min(39, Math.max(1, Number(boardNum) || 20));
+    // 右(1枚目) -> +1, 中央(20枚目) -> 0, 左(39枚目) -> -1
+    const norm = (20 - b) / 19;
+    const centerX = 280;
+    const halfWidthNear = 195; // 手前幅 390px (x: 85..475)
+    const halfWidthFar = 64;   // 奥ピン幅 128px (x: 216..344)
+    const halfW = halfWidthNear * (1 - t) + halfWidthFar * t;
+    return centerX + norm * halfW;
+  };
+
+  const posBoard = Number(activeEntry?.pos) || 0;
+  const spatBoard = Number(activeEntry?.spat) || 0;
+  const hookBoard = Number(activeEntry?.hook) || 0;
+  const hasLine = posBoard > 0 || spatBoard > 0 || hookBoard > 0;
+
+  // 投球ライン座標（手前t=0 → スパットt=0.32 → フッキングt=0.72 → ポケット17.5枚目t=0.96）
+  const p0 = { x: boardToPerspectiveX(posBoard || 20, 0), y: 218 };
+  const p1 = { x: boardToPerspectiveX(spatBoard || posBoard || 12, 0.34), y: 158 };
+  const p2 = { x: boardToPerspectiveX(hookBoard || spatBoard || 8, 0.74), y: 88 };
+  const p3 = { x: boardToPerspectiveX(17.5, 0.96), y: 48 };
+
   return (
     <div style={{ ...styles.card, background: "#f8fafc", color: "#0f172a", border: "1px solid #cbd5e1" }}>
-      <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 6 }}>
-        🎳 レーン図解＆板枚数の数え方ガイド
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+        <strong style={{ fontSize: 14 }}>🎳 真正面3Dレーン図解＆板枚数の数え方ガイド</strong>
+        {hasLine && (
+          <span style={{ fontSize: 10, background: "#dbeafe", color: "#1d4ed8", padding: "2px 7px", borderRadius: 999, fontWeight: 700 }}>
+            入力ライン反映中
+          </span>
+        )}
       </div>
       <p style={{ fontSize: 11, color: "#334155", margin: "0 0 8px", lineHeight: 1.5 }}>
-        ボウリングのレーン幅は約39枚（39 boards）の板で構成され、<strong>右側のガター際が「1枚目」</strong>、<strong>レーン中央付近が「20枚目」</strong>、<strong>左側のガター際が「39枚目」</strong>です。右投げなら板枚数が小さいほど外（右ガター寄り）、大きいほど内（左・クロス寄り）になります。
+        真正面からピンを見た視点です。<strong>右のガター際が「1枚目（外）」</strong>、<strong>中央が「20枚目」</strong>、<strong>左のガター際が「39枚目（内）」</strong>です。
       </p>
 
-      {/* SVG レーンイラスト（アプローチ・ファールライン・スパット・ブレイクポイント・ピン） */}
-      <div style={{ background: "#0b1322", borderRadius: 10, padding: 8, overflowX: "auto" }}>
-        <svg viewBox="0 0 560 155" style={{ width: "100%", minWidth: 340, height: "auto", display: "block" }}>
-          {/* レーン床（右=1枚目 上側 / 左=39枚目 下側） */}
-          <rect x="65" y="18" width="420" height="106" fill="#d9a066" rx="4" />
-          {/* オイルゾーン（手前〜ブレイクポイント付近） */}
-          <rect x="65" y="18" width="265" height="106" fill="rgba(56, 189, 248, 0.22)" />
-          {/* 板目ライン */}
-          {[28, 38, 48, 58, 68, 78, 88, 98, 108, 114].map((y, idx) => (
-            <line key={idx} x1="65" y1={y} x2="485" y2={y} stroke="rgba(92, 54, 18, 0.35)" strokeWidth="1" />
-          ))}
-          {/* ファールライン */}
-          <line x1="95" y1="18" x2="95" y2="124" stroke="#ef4444" strokeWidth="2.5" />
-          {/* スパット（7個・15ft付近） */}
-          {[34, 48, 60, 71, 82, 94, 108].map((sy, idx) => (
-            <polygon key={idx} points={`165,${sy - 3} 175,${sy} 165,${sy + 3}`} fill="#1e293b" />
-          ))}
-          {/* ピンデッキ（10本） */}
+      <div style={{ background: "#09111f", borderRadius: 12, padding: 8, overflow: "hidden" }}>
+        <svg viewBox="0 0 560 250" style={{ width: "100%", height: "auto", display: "block" }}>
+          <defs>
+            <linearGradient id="laneWood3d" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stopColor="#eab676" />
+              <stop offset="55%" stopColor="#d49653" />
+              <stop offset="100%" stopColor="#b97a38" />
+            </linearGradient>
+            <linearGradient id="oilOverlay3d" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stopColor="rgba(56, 189, 248, 0.34)" />
+              <stop offset="85%" stopColor="rgba(56, 189, 248, 0.16)" />
+              <stop offset="100%" stopColor="rgba(56, 189, 248, 0.0)" />
+            </linearGradient>
+          </defs>
+
+          {/* 背景ピンデッキ壁 */}
+          <rect x="206" y="14" width="148" height="34" rx="4" fill="#1e293b" stroke="#334155" />
+
+          {/* 左右ガター（3D台形） */}
+          <polygon points="62,222 85,222 216,44 206,44" fill="#1e293b" />
+          <polygon points="475,222 498,222 354,44 344,44" fill="#1e293b" />
+
+          {/* レーン本体（台形3Dパース: 手前x=85..475, 奥x=216..344） */}
+          <polygon points="85,222 475,222 344,44 216,44" fill="url(#laneWood3d)" />
+
+          {/* オイルゾーン（手前〜約42ft付近まで） */}
+          <polygon points="85,222 475,222 372,82 188,82" fill="url(#oilOverlay3d)" />
+
+          {/* 遠近板目ライン（左39枚目〜中央20枚目〜右1枚目） */}
+          {[39, 35, 30, 25, 20, 15, 10, 5, 1].map((bNum) => {
+            const xNear = boardToPerspectiveX(bNum, 0);
+            const xFar = boardToPerspectiveX(bNum, 1);
+            const isCenter = bNum === 20;
+            const isEdge = bNum === 1 || bNum === 39;
+            return (
+              <line
+                key={bNum}
+                x1={xNear}
+                y1={222}
+                x2={xFar}
+                y2={44}
+                stroke={isCenter ? "rgba(15, 23, 42, 0.55)" : isEdge ? "#0f172a" : "rgba(120, 66, 18, 0.35)"}
+                strokeWidth={isCenter ? "1.6" : "1"}
+                strokeDasharray={isCenter ? "4 3" : undefined}
+              />
+            );
+          })}
+
+          {/* ファールライン（手前） */}
+          <line x1="62" y1="222" x2="498" y2="222" stroke="#ef4444" strokeWidth="3.5" />
+
+          {/* スパット（7個・15ft付近 t=0.34, y=158） */}
+          {[35, 30, 25, 20, 15, 10, 5].map((bNum) => {
+            const sx = boardToPerspectiveX(bNum, 0.34);
+            return (
+              <polygon
+                key={bNum}
+                points={`${sx},153 ${sx - 3.5},161 ${sx + 3.5},161`}
+                fill="#0f172a"
+              />
+            );
+          })}
+
+          {/* 奥のピン10本（真正面ピラミッド配列） */}
           {[
-            [452, 71],
-            [461, 61], [461, 81],
-            [470, 51], [470, 71], [470, 91],
-            [479, 41], [479, 61], [479, 81], [479, 101],
+            // 4列目（7, 8, 9, 10番ピン）
+            [236, 36], [265, 36], [295, 36], [324, 36],
+            // 3列目（4, 5, 6番ピン）
+            [250, 40], [280, 40], [310, 40],
+            // 2列目（2, 3番ピン）
+            [265, 44], [295, 44],
+            // 1列目（1番ヘッドピン）
+            [280, 48],
           ].map(([px, py], idx) => (
-            <circle key={idx} cx={px} cy={py} r="4" fill="#ffffff" stroke="#0f172a" strokeWidth="1.2" />
+            <g key={idx}>
+              <rect x={px - 2.5} y={py - 11} width="5" height="11" rx="2.5" fill="#ffffff" stroke="#0f172a" strokeWidth="0.9" />
+              <line x1={px - 2} y1={py - 8} x2={px + 2} y2={py - 8} stroke="#ef4444" strokeWidth="1" />
+            </g>
           ))}
 
-          {/* ラベル */}
-          <text x="12" y="25" fill="#38bdf8" fontSize="10" fontWeight="bold">右1枚目(外)</text>
-          <text x="12" y="74" fill="#f8fafc" fontSize="10" fontWeight="bold">中央20枚目</text>
-          <text x="12" y="122" fill="#fbbf24" fontSize="10" fontWeight="bold">左39枚目(内)</text>
-          <text x="80" y="140" fill="#fca5a5" fontSize="9">ファールライン</text>
-          <text x="155" y="140" fill="#bae6fd" fontSize="9">スパット(15ft)</text>
-          <text x="275" y="140" fill="#7dd3fc" fontSize="9">オイル長（例:42ft）</text>
-          <text x="446" y="140" fill="#ffffff" fontSize="9">ピン(1-10)</text>
+          {/* 入力中の軌道ライン（立ち位置 → スパット → フッキング → ポケット） */}
+          {hasLine && (
+            <g>
+              <path
+                d={`M ${p0.x} ${p0.y} L ${p1.x} ${p1.y} Q ${p2.x} ${p2.y} ${p3.x} ${p3.y}`}
+                fill="none"
+                stroke="#2563eb"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+              <circle cx={p0.x} cy={p0.y} r="4.5" fill="#38bdf8" stroke="#0f172a" strokeWidth="1.2" />
+              <circle cx={p1.x} cy={p1.y} r="4" fill="#fbbf24" stroke="#0f172a" strokeWidth="1.2" />
+              <circle cx={p2.x} cy={p2.y} r="4" fill="#f43f5e" stroke="#ffffff" strokeWidth="1.2" />
+            </g>
+          )}
+
+          {/* 板枚数ラベル（左＝39枚目・内 / 中央＝20枚目 / 右＝1枚目・外） */}
+          <text x="58" y="240" fill="#fbbf24" fontSize="11" fontWeight="bold" textAnchor="start">
+            ◀ 左 39枚目（内・クロス）
+          </text>
+          <text x="280" y="240" fill="#f8fafc" fontSize="11" fontWeight="bold" textAnchor="middle">
+            中央 20枚目
+          </text>
+          <text x="502" y="240" fill="#38bdf8" fontSize="11" fontWeight="bold" textAnchor="end">
+            右 1枚目（外・ガター際） ▶
+          </text>
+
+          {/* 距離ガイド */}
+          <text x="488" y="160" fill="#bae6fd" fontSize="9.5" textAnchor="end">スパット(15ft)</text>
+          <text x="425" y="86" fill="#7dd3fc" fontSize="9.5" textAnchor="end">オイル終端(約42ft)</text>
         </svg>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: 8, fontSize: 11 }}>
         <div style={{ background: "#e2e8f0", borderRadius: 8, padding: 6 }}>
-          <strong>1〜10枚目（外側）</strong>
-          <div>右ガターに近いライン。ドライが多く曲がりが出やすい。</div>
+          <strong>左 25〜39枚目（内側）</strong>
+          <div>左ガター側。外が削れて中へ寄る時のインサイドライン。</div>
         </div>
         <div style={{ background: "#e2e8f0", borderRadius: 8, padding: 6 }}>
-          <strong>15〜22枚目（中盤）</strong>
-          <div>スパット基準の軸。オイル量やキャリーダウンを確認。</div>
+          <strong>中央 15〜22枚目</strong>
+          <div>20枚目がレーンど真ん中。オイル厚めゾーンの基準。</div>
         </div>
         <div style={{ background: "#e2e8f0", borderRadius: 8, padding: 6 }}>
-          <strong>25〜39枚目（内側）</strong>
-          <div>左サイド寄り。外が削れた時に中から絞るライン。</div>
+          <strong>右 1〜10枚目（外側）</strong>
+          <div>右ガター際が1枚目。ドライで曲がりが早く出やすい。</div>
         </div>
       </div>
     </div>
@@ -1403,7 +1539,7 @@ export default function App() {
   const [showRecordForm, setShowRecordForm] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState(null);
   const [listMode, setListMode] = useState("folder");
-  const [recType, setRecType] = useState("practice"); // 入力は「練習」「競技会」のみ
+  const [recType, setRecType] = useState("practice");
   const [recDate, setRecDate] = useState(getTodayStr());
   const [recVenue, setRecVenue] = useState("");
   const [gamesList, setGamesList] = useState([createEmptyGameSlot()]);
@@ -1420,6 +1556,10 @@ export default function App() {
 
   const [laneSortPreset, setLaneSortPreset] = useState("house");
   const [arsenalSubSection, setArsenalSubSection] = useState("balls");
+  const [selectedDetailBallId, setSelectedDetailBallId] = useState(null);
+  const [verifyingBallId, setVerifyingBallId] = useState(null);
+  const [verifyFeedback, setVerifyFeedback] = useState("");
+
   const [showAddBallModal, setShowAddBallModal] = useState(false);
   const [modalSearch, setModalSearch] = useState("");
   const [modalMaker, setModalMaker] = useState("ALL");
@@ -1450,7 +1590,14 @@ export default function App() {
   const [calYear, setCalYear] = useState(2026);
   const [calMonth, setCalMonth] = useState(12);
   const [selectedDay, setSelectedDay] = useState(2);
-  const [venueForm, setVenueForm] = useState({ name: "", lanes: "", oilMemo: "" });
+  const [venueForm, setVenueForm] = useState({
+    name: "",
+    lanes: "",
+    oilMemo: "",
+    oilImageUrl: "",
+    oilAnalysis: null,
+  });
+  const [venueAnalyzing, setVenueAnalyzing] = useState(false);
   const [tourneyForm, setTourneyForm] = useState({ date: getTodayStr(), name: "", venue: "", fee: "", memo: "" });
   const [voucherForm, setVoucherForm] = useState({ shop: "", count: 1, expiry: "" });
   const [financeForm, setFinanceForm] = useState({
@@ -1606,7 +1753,6 @@ export default function App() {
     setAiMessage("アジャストシートを削除しました。");
   };
 
-  // アジャスト推移の自動サマリー（提案④）
   const adjustMoveSummary = useMemo(() => {
     const sheetsForDate = [
       ...state.adjustSheets.filter((a) => a.date === statsSelectedDate),
@@ -1625,6 +1771,15 @@ export default function App() {
     return points;
   }, [state.adjustSheets, draft, statsSelectedDate]);
 
+  // 現在のアジャストシートで最後に入力されたフレーム行を3Dレーン図にリアルタイム反映
+  const latestAdjustRow = useMemo(() => {
+    for (let i = ADJUST_ROWS.length - 1; i >= 0; i--) {
+      const row = draft.entries?.[ADJUST_ROWS[i]];
+      if (row && (row.pos || row.spat || row.hook)) return row;
+    }
+    return null;
+  }, [draft.entries]);
+
   const scopedStats = useMemo(() => {
     const filtered =
       statsScope === "all"
@@ -1638,13 +1793,9 @@ export default function App() {
     const high = totalGames ? Math.max(...allScores) : null;
     const diffToTarget = avg !== null ? avg - Number(state.targetAverage || 200) : null;
 
-    // スペア率・10ピン/7ピンカバー率の自動集計（提案②）
     let spareAttempts = 0;
-    let spareMakes = 0;
     let tenPinAttempts = 0;
-    let tenPinMakes = 0;
     let sevenPinAttempts = 0;
-    let sevenPinMakes = 0;
 
     filtered.forEach((ses) => {
       (ses.rawGames || []).forEach((g) => {
@@ -1659,10 +1810,6 @@ export default function App() {
       });
     });
 
-    const spareRate = spareAttempts > 0 ? ((spareMakes / spareAttempts) * 100).toFixed(0) : "-";
-    const tenPinRate = tenPinAttempts > 0 ? `${tenPinAttempts}回記録` : "-";
-    const sevenPinRate = sevenPinAttempts > 0 ? `${sevenPinAttempts}回記録` : "-";
-
     return {
       filtered,
       allScores,
@@ -1671,9 +1818,8 @@ export default function App() {
       high,
       diffToTarget,
       spareAttempts,
-      spareRate,
-      tenPinRate,
-      sevenPinRate,
+      tenPinRate: tenPinAttempts > 0 ? `${tenPinAttempts}回記録` : "-",
+      sevenPinRate: sevenPinAttempts > 0 ? `${sevenPinAttempts}回記録` : "-",
     };
   }, [state.sessions, statsScope, state.targetAverage]);
 
@@ -1726,11 +1872,14 @@ export default function App() {
     [scopedStats.filtered, statsSelectedDate]
   );
 
-  // ボール別の累計・平均・コンディション相性ランキング（提案③）
   const ballAnalyticsList = useMemo(() => {
     const venueOilMap = {};
     state.venues.forEach((v) => {
-      if (v.name) venueOilMap[v.name] = v.oilMemo || "標準";
+      if (v.name) {
+        venueOilMap[v.name] = v.oilAnalysis?.lengthFt
+          ? `${v.oilAnalysis.patternName || ""} ${v.oilAnalysis.lengthFt}ft`
+          : v.oilMemo || "標準";
+      }
     });
     state.adjustSheets.forEach((a) => {
       if (a.center && a.length) venueOilMap[a.center] = `${a.length}ft / ${a.ratioLeft}:${a.ratioRight}`;
@@ -1780,7 +1929,6 @@ export default function App() {
     return map;
   }, [ballAnalyticsList]);
 
-  // 動画一覧（比較選択用）
   const recordedVideos = useMemo(() => {
     return state.sessions
       .filter((s) => s.videoId)
@@ -1790,7 +1938,6 @@ export default function App() {
       }));
   }, [state.sessions]);
 
-  // スコア写真読取 → 合計スコア・各フレームスコア・（あれば）残りピンへ一括反映
   const handleScoreImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1885,7 +2032,174 @@ export default function App() {
     }
   };
 
-  // 投球動画アップロード・カメラ撮影＆圧縮保存
+  // ボウリング場登録：レーンコンディション画像アップロード＆AI分析
+  const handleVenueConditionImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setVenueAnalyzing(true);
+    setAiMessage("レーンコンディション画像を圧縮・AI解析中...");
+    try {
+      const { dataUrl, base64, mimeType } = await compressImageToDataUrl(file, 960, 0.8);
+      setVenueForm((prev) => ({ ...prev, oilImageUrl: dataUrl }));
+
+      const res = await fetch("/api/parse-ball", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "lane_condition",
+          provider: state.aiConfig.mode === "external_chatgpt" ? "chatgpt" : "gemini",
+          userApiKey: (state.aiConfig.userApiKey || "").trim(),
+          imageBase64: base64,
+          mimeType,
+          venueName: venueForm.name,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.ok || !json.analysis) {
+        throw new Error(json?.error || "レーンコンディション解析に失敗しました");
+      }
+      const an = json.analysis;
+      const autoMemo = [
+        an.patternName ? `【${an.patternName}】` : "",
+        an.lengthFt ? `${an.lengthFt}ft` : "",
+        an.oilVolumeMl ? `${an.oilVolumeMl}mL` : "",
+        an.ratio ? `(${an.ratio})` : "",
+        an.difficulty ? `[${an.difficulty}]` : "",
+        an.summary,
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      setVenueForm((prev) => ({
+        ...prev,
+        oilImageUrl: dataUrl,
+        oilAnalysis: an,
+        oilMemo: autoMemo || prev.oilMemo,
+      }));
+      setAiMessage("レーンコンディション画像をAI分析し、オイルメモへ反映しました。");
+    } catch (err) {
+      setAiMessage(`オイル分析エラー: ${err.message}`);
+    } finally {
+      setVenueAnalyzing(false);
+      e.target.value = "";
+    }
+  };
+
+  // 登録済みボウリング場に後からレーンコンディション画像をアップロード＆分析する
+  const handleAnalyzeExistingVenue = async (venueId, file) => {
+    if (!file) return;
+    const target = state.venues.find((v) => v.id === venueId);
+    setVenueAnalyzing(true);
+    setAiMessage(`「${target?.name || "センター"}」のレーンコンディション画像を解析中...`);
+    try {
+      const { dataUrl, base64, mimeType } = await compressImageToDataUrl(file, 960, 0.8);
+      const res = await fetch("/api/parse-ball", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "lane_condition",
+          provider: state.aiConfig.mode === "external_chatgpt" ? "chatgpt" : "gemini",
+          userApiKey: (state.aiConfig.userApiKey || "").trim(),
+          imageBase64: base64,
+          mimeType,
+          venueName: target?.name || "",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.ok || !json.analysis) {
+        throw new Error(json?.error || "解析エラー");
+      }
+      const an = json.analysis;
+      setState((prev) => ({
+        ...prev,
+        venues: prev.venues.map((v) =>
+          v.id === venueId
+            ? {
+                ...v,
+                oilImageUrl: dataUrl,
+                oilAnalysis: an,
+                oilMemo: `${an.patternName ? `【${an.patternName}】` : ""}${an.lengthFt ? `${an.lengthFt}ft ` : ""}${an.summary}`,
+              }
+            : v
+        ),
+      }));
+      setAiMessage(`「${target?.name}」のオイル分析を保存しました。`);
+    } catch (err) {
+      setAiMessage(`オイル分析エラー: ${err.message}`);
+    } finally {
+      setVenueAnalyzing(false);
+    }
+  };
+
+  // マイボール詳細画面からAIで公式サイトスペックと整合チェック＆自動修正
+  const handleVerifyBallWithOfficialAi = async (ball) => {
+    if (!ball) return;
+    setVerifyingBallId(ball.id);
+    setVerifyFeedback("公式サイトの公表スペックとAIで照合中...");
+    try {
+      const res = await fetch("/api/parse-ball", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "verify_ball_specs",
+          provider: state.aiConfig.mode === "external_chatgpt" ? "chatgpt" : "gemini",
+          userApiKey: (state.aiConfig.userApiKey || "").trim(),
+          ballName: ball.name,
+          enName: ball.enName || "",
+          maker: ball.maker || "",
+          weight: ball.weight || "15P",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.ok || !json.verified) {
+        throw new Error(json?.error || "公式サイト照合に失敗しました");
+      }
+
+      const v = json.verified;
+      const inferred = inferMakerAndDistributor(v.officialName || ball.name, v.enName, v.maker);
+
+      setState((prev) => ({
+        ...prev,
+        balls: prev.balls.map((b) => {
+          if (b.id !== ball.id) return b;
+          const mergedBallForWeight = {
+            ...b,
+            rg: v.rg15,
+            diff: v.diff15,
+            weightSpecs: v.weightSpecs || b.weightSpecs,
+          };
+          const wSpecs = getSpecsForWeight(mergedBallForWeight, b.weight || "15P");
+          return {
+            ...b,
+            name: v.officialName || b.name,
+            enName: v.enName || b.enName,
+            maker: v.maker || inferred.maker,
+            distributor: inferred.distributor,
+            coreType: v.coreType || b.coreType,
+            coverCategory: v.coverCategory || b.coverCategory,
+            coverName: v.coverName || b.coverName,
+            coreName: v.coreName || b.coreName,
+            surface: v.surface || b.surface,
+            mbDiff: v.mbDiff15 ?? b.mbDiff,
+            weightSpecs: v.weightSpecs || b.weightSpecs,
+            rg: wSpecs.rg,
+            diff: wSpecs.diff,
+            coreStrength: wSpecs.coreStrength,
+            backendCut: wSpecs.backendCut,
+          };
+        }),
+      }));
+
+      setVerifyFeedback(
+        `照合完了（${v.maker} / 15P: RG ${v.rg15}・Diff ${v.diff15}）：${v.note}`
+      );
+    } catch (err) {
+      setVerifyFeedback(`照合エラー: ${err.message}`);
+    } finally {
+      setVerifyingBallId(null);
+    }
+  };
+
   const handleVideoFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1899,9 +2213,7 @@ export default function App() {
       setRecVideoId(vid);
       setRecVideoLabel(file.name || "投球動画");
       const mb = (blob.size / (1024 * 1024)).toFixed(1);
-      setAiMessage(
-        `動画を保存しました（${mb}MB${compressed ? "・圧縮済" : ""}）。`
-      );
+      setAiMessage(`動画を保存しました（${mb}MB${compressed ? "・圧縮済" : ""}）。`);
     } catch (err) {
       setAiMessage(`動画保存エラー: ${err.message}`);
     } finally {
@@ -1922,7 +2234,6 @@ export default function App() {
     });
   };
 
-  // 1投目・2投目切替なしの直感ピンタップ（タップで残りピンON/OFF）
   const toggleStandingPinDirect = (frameIdx, pinNum) => {
     updateActiveGame((g) => {
       const copyPins = [...(g.standingPins || Array.from({ length: 10 }, () => []))];
@@ -2116,11 +2427,12 @@ export default function App() {
         const sourceBall = catItem
           ? {
               ...catItem,
-              weightSpecs: catItem.weightSpecs,
-              rg: catItem.rg,
-              diff: catItem.diff,
-              coreStrength: catItem.coreStrength,
-              backendCut: catItem.backendCut,
+              ...b,
+              weightSpecs: b.weightSpecs || catItem.weightSpecs,
+              rg: b.rg || catItem.rg,
+              diff: b.diff || catItem.diff,
+              coreStrength: b.coreStrength || catItem.coreStrength,
+              backendCut: b.backendCut || catItem.backendCut,
             }
           : b;
         const wSpecs = getSpecsForWeight(sourceBall, newWeight);
@@ -2137,7 +2449,6 @@ export default function App() {
     }));
   };
 
-  // 登録済みボールに端末写真を追加（複数色・色違い切替対応）
   const handleAddPhotoToRegisteredBall = async (ballId, file) => {
     if (!file) return;
     const { dataUrl } = await compressImageToDataUrl(file, 640, 0.78);
@@ -2273,9 +2584,12 @@ export default function App() {
           weight: pickWeight,
           coreType: pickingBall.type || "対称",
           coverCategory: pickingBall.coverCategory || "ハイブリッド",
+          coverName: pickingBall.coverName || "",
+          coreName: pickingBall.coreName || "",
           surface: pickSurface.trim() || pickingBall.surface || "箱出し",
           rg: wSpecs.rg,
           diff: wSpecs.diff,
+          mbDiff: pickingBall.mbDiff ?? 0,
           weightSpecs: pickingBall.weightSpecs || undefined,
           isSpare: pickingBall.type === "スペア" || pickingBall.coverCategory === "ポリ",
           isSub: pickIsSub,
@@ -2321,6 +2635,11 @@ export default function App() {
     }
     return list.sort((a, b) => Number(b.backendCut || 0) - Number(a.backendCut || 0));
   }, [ballAnalyticsList, laneSortPreset]);
+
+  const selectedDetailBall = useMemo(
+    () => ballAnalyticsList.find((b) => b.id === selectedDetailBallId) || null,
+    [ballAnalyticsList, selectedDetailBallId]
+  );
 
   const calendarCells = useMemo(() => {
     const firstDow = new Date(calYear, calMonth - 1, 1).getDay();
@@ -2377,7 +2696,6 @@ export default function App() {
 
   const currentTabTitle = TABS.find((t) => t.id === state.activeTab)?.label || "成績";
   const currentGame = gamesList[activeGameIdx] || createEmptyGameSlot();
-  const currentGameScore = calcGameScore(currentGame);
   const activeBallIdsForGame = Array.isArray(currentGame.usedBallIds) ? currentGame.usedBallIds : [];
   const previewPickedSpecs = pickingBall ? getSpecsForWeight(pickingBall, pickWeight) : null;
   const candidateImages = pickingBall
@@ -2448,7 +2766,6 @@ export default function App() {
                   : `目標まであと ${Math.abs(scopedStats.diffToTarget).toFixed(1)}ピン / ${scopedStats.totalGames}G`}
               </div>
 
-              {/* スペア・10ピン・7ピン集計（提案②） */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: 8 }}>
                 <div style={{ ...styles.innerBox, padding: 6, textAlign: "center" }}>
                   <div style={{ fontSize: 10, color: "#94a3b8" }}>残ピン記録</div>
@@ -2465,7 +2782,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* 成績表示は「競技会 / 練習 / 合算」 */}
             <div style={styles.segmentWrap}>
               {[
                 { id: "tournament", label: "競技会" },
@@ -2500,7 +2816,6 @@ export default function App() {
                 </button>
               ) : (
                 <form onSubmit={handleSaveSession} style={{ display: "grid", gap: 10 }}>
-                  {/* 記録入力の種別は「練習」「競技会」のみ */}
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                     <button type="button" onClick={() => setRecType("practice")} style={styles.pillBtn(recType === "practice")}>
                       練習
@@ -2571,7 +2886,6 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* 3項目：合計スコア / 各フレームスコア / 残りピン */}
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 4, marginBottom: 8 }}>
                       {[
                         { id: "total", label: "合計スコア" },
@@ -2618,7 +2932,6 @@ export default function App() {
                       </div>
                     )}
 
-                    {/* 残りピン入力（1投目・2投目切替なし・写真に無ければ空欄OK） */}
                     {currentGame.mode === "pins" && (
                       <div style={styles.innerBox}>
                         <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 6 }}>
@@ -2660,7 +2973,6 @@ export default function App() {
                     )}
                   </div>
 
-                  {/* 投球動画アップロード・カメラ撮影＆圧縮 */}
                   <div style={styles.innerBox}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                       <strong style={{ fontSize: 12, color: "#38bdf8" }}>🎬 投球動画（自動圧縮保存・振り返り対応）</strong>
@@ -2757,7 +3069,6 @@ export default function App() {
               )}
             </div>
 
-            {/* 2画面動画比較エリア（提案①） */}
             {recordedVideos.length > 0 && (
               <div style={styles.card}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
@@ -2790,7 +3101,6 @@ export default function App() {
               </div>
             )}
 
-            {/* 成績カレンダー */}
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                 <strong style={{ fontSize: 15 }}>📅 成績カレンダー</strong>
@@ -2932,7 +3242,6 @@ export default function App() {
                 )}
               </div>
 
-              {/* アジャスト移動履歴サマリー（提案④） */}
               {adjustMoveSummary.length > 0 && (
                 <div style={{ ...styles.innerBox, marginTop: 8 }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: "#34d399", marginBottom: 4 }}>
@@ -3083,7 +3392,7 @@ export default function App() {
             {arsenalSubSection === "balls" && (
               <>
                 <div style={styles.card}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
                     <strong style={{ fontSize: 16 }}>マイボール（{state.balls.length}球）</strong>
                     <button
                       type="button"
@@ -3095,6 +3404,9 @@ export default function App() {
                     >
                       + ボールを追加
                     </button>
+                  </div>
+                  <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 8 }}>
+                    ※ ボールをタップすると詳細スペック表示＆公式サイトAI照合ができます
                   </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 4, marginBottom: 10 }}>
@@ -3138,7 +3450,14 @@ export default function App() {
                         const imgs = Array.from(new Set([...(b.imageUrls || []), b.imageUrl].filter(Boolean)));
 
                         return (
-                          <div key={b.id} style={styles.innerBox}>
+                          <div
+                            key={b.id}
+                            onClick={() => {
+                              setVerifyFeedback("");
+                              setSelectedDetailBallId(b.id);
+                            }}
+                            style={{ ...styles.innerBox, cursor: "pointer" }}
+                          >
                             <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
                               <BallAvatar imageUrl={b.imageUrl} label={b.weight} size={50} />
                               <div style={{ flex: 1, minWidth: 0 }}>
@@ -3147,7 +3466,7 @@ export default function App() {
                                     <strong style={{ fontSize: 14 }}>{b.name}</strong>
                                     <span style={{ fontSize: 11, color: "#94a3b8", marginLeft: 6 }}>{b.maker}</span>
                                   </div>
-                                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                  <div style={{ display: "flex", alignItems: "center", gap: 6 }} onClick={(e) => e.stopPropagation()}>
                                     <select
                                       value={b.weight || "15P"}
                                       onChange={(e) => handleChangeRegisteredBallWeight(b.id, e.target.value)}
@@ -3168,7 +3487,7 @@ export default function App() {
                                 </div>
 
                                 <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>
-                                  {b.weight}公式値: RG {b.rg} / Diff {b.diff} / {b.surface}
+                                  {b.weight}公式値: RG {b.rg} / Diff {b.diff} / {b.surface} <span style={{ color: "#38bdf8" }}>› 詳細</span>
                                 </div>
 
                                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 4 }}>
@@ -3180,13 +3499,11 @@ export default function App() {
                                   </span>
                                 </div>
 
-                                {/* コンディション相性（提案③） */}
                                 <div style={{ fontSize: 11, color: "#34d399", marginTop: 3 }}>
                                   相性ベスト: {info.bestCond || "データ蓄積中"}
                                 </div>
 
-                                {/* 複数色切替＆端末写真追加 */}
-                                <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
+                                <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap", marginTop: 6 }} onClick={(e) => e.stopPropagation()}>
                                   {imgs.map((u, idx) => (
                                     <button
                                       key={u}
@@ -3235,7 +3552,7 @@ export default function App() {
                                   </div>
                                 )}
 
-                                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 5, marginTop: 8 }}>
+                                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 5, marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
                                   {[
                                     { key: "polish", label: "手磨き", date: mDates.polish },
                                     { key: "oilPull", label: "オイル抜き", date: mDates.oilPull },
@@ -3296,6 +3613,10 @@ export default function App() {
                       return (
                         <div
                           key={b.id}
+                          onClick={() => {
+                            setVerifyFeedback("");
+                            setSelectedDetailBallId(b.id);
+                          }}
                           style={{
                             position: "absolute",
                             left: `${leftPct}%`,
@@ -3308,6 +3629,7 @@ export default function App() {
                             fontSize: 10,
                             fontWeight: 700,
                             whiteSpace: "nowrap",
+                            cursor: "pointer",
                           }}
                         >
                           {b.name} ({b.weight})
@@ -3555,8 +3877,9 @@ export default function App() {
               </div>
             </div>
 
+            {/* ボウリング場登録（レーンコンディション画像アップロード＆AI分析つき） */}
             <div style={styles.card}>
-              <strong style={{ fontSize: 15 }}>ボウリング場登録</strong>
+              <strong style={{ fontSize: 15 }}>ボウリング場登録＆レーンコンディションAI分析</strong>
               <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)", gap: 6 }}>
                   <ClearableInput
@@ -3571,9 +3894,42 @@ export default function App() {
                     onChange={(e) => setVenueForm({ ...venueForm, lanes: e.target.value })}
                   />
                 </div>
+
+                {/* オイルパターン表画像アップロード＆分析 */}
+                <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                  <label style={{ ...styles.pillBtn(true), cursor: "pointer" }}>
+                    📊 {venueAnalyzing ? "AI分析中..." : "レーンコンディション画像を載せて分析"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={venueAnalyzing}
+                      onChange={handleVenueConditionImageUpload}
+                      style={{ display: "none" }}
+                    />
+                  </label>
+                  {venueForm.oilImageUrl && (
+                    <span style={{ fontSize: 11, color: "#34d399", fontWeight: 700 }}>✓ 画像添付済</span>
+                  )}
+                </div>
+
+                {venueForm.oilAnalysis && (
+                  <div style={{ ...styles.innerBox, background: "#060b14", border: "1px solid #0284c7", fontSize: 11, lineHeight: 1.5 }}>
+                    <div style={{ fontWeight: 800, color: "#38bdf8" }}>
+                      AI分析結果: {venueForm.oilAnalysis.patternName || "パターン"} ({venueForm.oilAnalysis.lengthFt}ft / {venueForm.oilAnalysis.oilVolumeMl}mL / {venueForm.oilAnalysis.ratio} / {venueForm.oilAnalysis.difficulty})
+                    </div>
+                    <div style={{ color: "#e2e8f0", marginTop: 3 }}>{venueForm.oilAnalysis.summary}</div>
+                    {venueForm.oilAnalysis.recommendedLine && (
+                      <div style={{ color: "#fbbf24", marginTop: 2 }}>推奨ライン: {venueForm.oilAnalysis.recommendedLine}</div>
+                    )}
+                    {venueForm.oilAnalysis.recommendedCover && (
+                      <div style={{ color: "#34d399", marginTop: 2 }}>推奨ボール: {venueForm.oilAnalysis.recommendedCover}</div>
+                    )}
+                  </div>
+                )}
+
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
                   <ClearableInput
-                    placeholder="オイル傾向メモ"
+                    placeholder="オイル傾向メモ（画像分析すると自動入力）"
                     value={venueForm.oilMemo}
                     onChange={(e) => setVenueForm({ ...venueForm, oilMemo: e.target.value })}
                   />
@@ -3591,15 +3947,50 @@ export default function App() {
                           center: prev.dailyAdjustDraft?.center || vName,
                         },
                       }));
-                      setVenueForm({ name: "", lanes: "", oilMemo: "" });
+                      setVenueForm({ name: "", lanes: "", oilMemo: "", oilImageUrl: "", oilAnalysis: null });
                     }}
                   >
                     追加
                   </button>
                 </div>
+
+                {aiMessage && <div style={{ fontSize: 12, color: "#38bdf8" }}>{aiMessage}</div>}
+
                 {state.venues.map((v) => (
                   <div key={v.id} style={styles.innerBox}>
-                    <strong style={{ fontSize: 13 }}>{v.name}</strong>（{v.lanes || "-"}L） {v.oilMemo && <span style={{ fontSize: 11, color: "#94a3b8" }}>/ {v.oilMemo}</span>}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <div>
+                        <strong style={{ fontSize: 13 }}>{v.name}</strong>（{v.lanes || "-"}L）
+                      </div>
+                      <label style={{ ...styles.pillBtn(false), padding: "3px 8px", fontSize: 10, cursor: "pointer" }}>
+                        📊 オイル表をAI分析
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={venueAnalyzing}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleAnalyzeExistingVenue(v.id, f);
+                            e.target.value = "";
+                          }}
+                          style={{ display: "none" }}
+                        />
+                      </label>
+                    </div>
+                    {v.oilMemo && <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>{v.oilMemo}</div>}
+                    {v.oilAnalysis && (
+                      <div style={{ fontSize: 11, color: "#38bdf8", marginTop: 4, lineHeight: 1.4 }}>
+                        {v.oilAnalysis.recommendedLine && <div>・推奨ライン: {v.oilAnalysis.recommendedLine}</div>}
+                        {v.oilAnalysis.recommendedCover && <div>・推奨ボール: {v.oilAnalysis.recommendedCover}</div>}
+                      </div>
+                    )}
+                    {v.oilImageUrl && (
+                      <img
+                        src={v.oilImageUrl}
+                        alt={`${v.name} オイルパターン`}
+                        style={{ width: "100%", maxHeight: 170, objectFit: "contain", borderRadius: 8, marginTop: 6, background: "#000" }}
+                      />
+                    )}
                   </div>
                 ))}
               </div>
@@ -3841,7 +4232,7 @@ export default function App() {
                     <option key={n} value={String(n)}>{n}</option>
                   ))}
                 </select>
-                <span>mm&nbsp;&nbsp;</span>
+                <span>mm  </span>
                 <select
                   value={draft.ratioLeft}
                   onChange={(e) => updateAdjustDraft({ ratioLeft: e.target.value })}
@@ -4019,11 +4410,107 @@ export default function App() {
               {aiMessage && <div style={{ fontSize: 12, color: "#0369a1", marginTop: 6 }}>{aiMessage}</div>}
             </div>
 
-            {/* アジャストシート下のレーン図解＆板枚数ガイド */}
-            <LaneBoardGuide />
+            {/* 真正面3Dパース レーン図解＆板枚数ガイド（右側＝1枚目・外 / 左側＝39枚目・内） */}
+            <LaneBoardGuide activeEntry={latestAdjustRow} />
           </div>
         )}
       </div>
+
+      {/* マイボール詳細モーダル＆AI公式サイト整合チェック */}
+      {selectedDetailBall && (
+        <div style={styles.modalBackdrop} onClick={() => setSelectedDetailBallId(null)}>
+          <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <strong style={{ fontSize: 16 }}>🎳 ボール詳細＆公式スペック照合</strong>
+              <button type="button" onClick={() => setSelectedDetailBallId(null)} style={styles.pillBtn(false)}>
+                ✕ 閉じる
+              </button>
+            </div>
+
+            <div style={{ display: "grid", gap: 10 }}>
+              <div style={{ ...styles.innerBox, display: "flex", gap: 12, alignItems: "center" }}>
+                <BallAvatar imageUrl={selectedDetailBall.imageUrl} label={selectedDetailBall.weight} size={62} />
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 16, fontWeight: 800 }}>{selectedDetailBall.name}</div>
+                  {selectedDetailBall.enName && (
+                    <div style={{ fontSize: 11, color: "#94a3b8" }}>{selectedDetailBall.enName}</div>
+                  )}
+                  <div style={{ fontSize: 12, color: "#38bdf8", fontWeight: 700, marginTop: 2 }}>
+                    {selectedDetailBall.maker} / {selectedDetailBall.weight} / {selectedDetailBall.coreType} / {selectedDetailBall.coverCategory}
+                  </div>
+                </div>
+              </div>
+
+              {/* AIで公式サイトとスペック整合チェック */}
+              <div style={{ ...styles.innerBox, border: "1px solid #0284c7" }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#38bdf8", marginBottom: 6 }}>
+                  数値が間違ってそうならAIで公式サイト公表値と照合・自動修正
+                </div>
+                <button
+                  type="button"
+                  disabled={verifyingBallId === selectedDetailBall.id}
+                  onClick={() => handleVerifyBallWithOfficialAi(selectedDetailBall)}
+                  style={styles.primaryGlowBtn}
+                >
+                  {verifyingBallId === selectedDetailBall.id
+                    ? "公式サイトと照合中..."
+                    : "🔍 AIで公式サイトとスペック整合を取る"}
+                </button>
+                {verifyFeedback && (
+                  <div style={{ fontSize: 12, color: "#34d399", marginTop: 8, lineHeight: 1.5 }}>
+                    {verifyFeedback}
+                  </div>
+                )}
+              </div>
+
+              {/* 詳細スペック一覧 */}
+              <div style={styles.innerBox}>
+                <strong style={{ fontSize: 13 }}>スペック詳細</strong>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 8, fontSize: 12 }}>
+                  <div>RG ({selectedDetailBall.weight}): <strong>{selectedDetailBall.rg}</strong></div>
+                  <div>Diff ({selectedDetailBall.weight}): <strong>{selectedDetailBall.diff}</strong></div>
+                  <div>MB Diff: <strong>{selectedDetailBall.mbDiff || "0 (対称)"}</strong></div>
+                  <div>表面仕上げ: <strong>{selectedDetailBall.surface}</strong></div>
+                  <div>カバーストック: <strong>{selectedDetailBall.coverName || selectedDetailBall.coverCategory}</strong></div>
+                  <div>コア名: <strong>{selectedDetailBall.coreName || selectedDetailBall.coreType}</strong></div>
+                  <div>累計投球: <strong>{selectedDetailBall.games}G</strong></div>
+                  <div>実測AVG: <strong>{selectedDetailBall.avgScore}</strong></div>
+                </div>
+                <div style={{ fontSize: 12, color: "#34d399", marginTop: 6 }}>
+                  相性ベストコンディション: {selectedDetailBall.bestCond}
+                </div>
+              </div>
+
+              {/* ポンド別公式スペック表 */}
+              <div style={styles.innerBox}>
+                <strong style={{ fontSize: 13 }}>ポンド別 RG / Diff 一覧</strong>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, marginTop: 8, textAlign: "center" }}>
+                  {["16P", "15P", "14P", "13P", "12P"].map((wKey) => {
+                    const ws = getSpecsForWeight(selectedDetailBall, wKey);
+                    const isMine = selectedDetailBall.weight === wKey;
+                    return (
+                      <div
+                        key={wKey}
+                        style={{
+                          padding: 6,
+                          borderRadius: 8,
+                          border: isMine ? "1.5px solid #38bdf8" : "1px solid #1e2d4a",
+                          background: isMine ? "rgba(56,189,248,0.15)" : "#060b14",
+                          fontSize: 11,
+                        }}
+                      >
+                        <div style={{ fontWeight: 800, color: isMine ? "#38bdf8" : "#e2e8f0" }}>{wKey}</div>
+                        <div style={{ marginTop: 2 }}>RG {ws.rg}</div>
+                        <div>Diff {ws.diff}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showAdminDrawer && (
         <div style={styles.modalBackdrop} onClick={() => setShowAdminDrawer(false)}>
@@ -4063,7 +4550,7 @@ export default function App() {
               </div>
 
               <div style={styles.innerBox}>
-                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>スコア画像解析用 AI設定</div>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>画像・スペック解析用 AI設定</div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
                   <button
                     type="button"
@@ -4127,7 +4614,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* 複数色・端末写真選択 */}
                 <div style={styles.innerBox}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                     <span style={{ fontSize: 12, fontWeight: 700, color: "#cbd5e1" }}>
