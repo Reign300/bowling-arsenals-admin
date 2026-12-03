@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     if (!apiKey) {
       return res.status(500).json({
         ok: false,
-        error: "APIキーが設定されていません（GEMINI_API_KEY または設定画面のAPIキーを確認してください）。",
+        error: "APIキーが設定されていません（設定画面からAPIキーを入力してください）。",
       });
     }
 
@@ -38,78 +38,60 @@ export default async function handler(req, res) {
       }
 
       const targetUrl = String(url).trim();
-      const htmlResp = await fetch(targetUrl, {
-        signal: AbortSignal.timeout(10000),
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        },
-      });
+      const { plainText, foundUrls } = await fetchPageDetails(targetUrl);
 
-      if (!htmlResp.ok) {
-        return res.status(502).json({
-          ok: false,
-          error: `公式ページの取得に失敗しました（HTTP ${htmlResp.status}）。`,
-        });
-      }
+      const prompt = `あなたはボウリングボールのスペックデータ抽出アシスタントです。
+以下の公式ページURLと抽出テキスト（および必要に応じてWeb検索）から、記載されている**実在の数値のみ**を正確に抽出してください。
+ページ内に記載がない数値を適当に捏造（推測）してはいけません。
 
-      const htmlText = await htmlResp.text();
-
-      const foundUrls = [];
-      const imgRegex = /(?:src|data-src|data-lazy-src)=["']([^"']+\.(?:jpg|jpeg|png|webp)(?:\?[^"']*)?)["']/gi;
-      let m;
-      while ((m = imgRegex.exec(htmlText)) !== null) {
-        const rawSrc = m[1].trim();
-        if (!rawSrc || /logo|icon|banner|sprite|avatar|btn|arrow|header|footer|sns/i.test(rawSrc)) continue;
-        try {
-          const absUrl = new URL(rawSrc, targetUrl).href;
-          if (!foundUrls.includes(absUrl)) foundUrls.push(absUrl);
-        } catch {
-          // ignore invalid url
-        }
-      }
-
-      const plainText = htmlText
-        .replace(/<script[\s\S]*?<\/script>/gi, " ")
-        .replace(/<style[\s\S]*?<\/style>/gi, " ")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 12000);
-
-      const prompt = `以下のボウリングボール公式ページ情報から、ボールのスペックを抽出し、純粋なJSONのみを返してください。
-Markdownのコードブロック（\`\`\`json など）は使わないでください。
-
-URL: ${targetUrl}
-候補画像URL一覧: ${JSON.stringify(foundUrls.slice(0, 10))}
-ページテキスト抜粋:
+対象URL: ${targetUrl}
+候補画像URL一覧: ${JSON.stringify(foundUrls.slice(0, 12))}
+ページ抽出テキスト:
 ${plainText}
 
-出力JSON形式:
+出力JSON形式（純粋なJSONのみ、Markdown記号なし）:
 {
-  "name": "日本語または英語のボール名",
+  "name": "日本語の正式ボール名",
   "enName": "英語表記（あれば）",
   "maker": "MOTIV | STORM | ROTO GRIP | 900GLOBAL | BRUNSWICK | HAMMER | RADICAL | DV8 | EBONITE | TRACK | COLUMBIA 300 | PRO-am | NANODESU | SUNBRIDGE のいずれか",
   "type": "対称 | 非対称 | スペア のいずれか",
   "coverCategory": "ソリッド | ハイブリッド | パール | ウレタン | ポリ のいずれか",
-  "surface": "表面仕上げ（例: 4000番 / 箱出し / ポリッシュ）",
-  "rg": 2.48,
-  "diff": 0.050,
+  "coverName": "カバーストック名（例: Propulsion MXV Pearl）",
+  "coreName": "コア名称（例: Overload Asymmetric）",
+  "surface": "表面仕上げ（例: 4000番 / 3000番 / ポリッシュ）",
+  "rg": 15ポンドのRG値（数値。例: 2.48）,
+  "diff": 15ポンドのDiff値（数値。例: 0.050）,
+  "mbDiff": 15ポンドのMB(マスバイアス)値（非対称のみ数値、対称は0）,
   "weightSpecs": {
-    "15P": { "rg": 2.48, "diff": 0.050, "coreStrength": 8.0, "backendCut": 8.0 },
-    "14P": { "rg": 2.51, "diff": 0.045, "coreStrength": 7.6, "backendCut": 8.2 }
+    "16P": { "rg": 2.48, "diff": 0.048 },
+    "15P": { "rg": 2.48, "diff": 0.050 },
+    "14P": { "rg": 2.51, "diff": 0.045 },
+    "13P": { "rg": 2.57, "diff": 0.036 },
+    "12P": { "rg": 2.64, "diff": 0.027 }
   },
   "imageUrl": "最もボール本体らしい候補画像URL（なければ空文字）",
   "imageUrls": ["候補画像URLの配列（最大4件）"],
   "sourceUrl": "${targetUrl}"
-}`;
+}
+※ weightSpecs はページ内の表にあるポンド（12P〜16P等）の正確なRG・Diffを入れてください。`;
 
-      const parsed = await callAiJson({ provider, apiKey, prompt });
+      const parsed = await callAiJson({
+        provider,
+        apiKey,
+        prompt,
+        useSearch: true,
+      });
+
+      const safeRg = Number(parsed?.rg) || Number(parsed?.weightSpecs?.["15P"]?.rg) || 2.5;
+      const safeDiff = Number(parsed?.diff) || Number(parsed?.weightSpecs?.["15P"]?.diff) || 0.045;
+
       return res.status(200).json({
         ok: true,
         ball: {
           ...parsed,
+          rg: safeRg,
+          diff: safeDiff,
+          mbDiff: Number(parsed?.mbDiff) || 0,
           sourceUrl: targetUrl,
           imageUrl: parsed?.imageUrl || foundUrls[0] || "",
           imageUrls:
@@ -120,33 +102,56 @@ ${plainText}
       });
     }
 
-    // 2. 公式サイトスペック照合モード
+    // 2. 公式サイトスペック照合モード（URL指定＋Web検索対応）
     if (mode === "verify_ball_specs") {
-      const prompt = `ボウリングボール「${ballName}」（英名: ${enName || "不明"} / メーカー: ${maker || "不明"} / 選択ポンド: ${weight || "15P"}）について、メーカー公式公表スペックに基づき正確な値を整理し、純粋なJSONのみを返してください。Markdown記号は不要です。
+      let pageContext = "";
+      if (url && /^https?:\/\//i.test(String(url).trim())) {
+        try {
+          const fetched = await fetchPageDetails(String(url).trim());
+          pageContext = `\n指定された公式ページ(${url})の抽出データ:\n${fetched.plainText}\n`;
+        } catch {
+          pageContext = `\n指定された公式URL: ${url}\n`;
+        }
+      }
 
-出力JSON形式:
+      const prompt = `あなたはボウリングボールの公式カタログデータ照合アシスタントです。
+以下のボールについて、**必ずWeb検索（および公式ページ情報）で実際のメーカー公表スペック表を確認し**、正確な数値だけをJSONで返してください。記憶だけで適当な数値を出力しないでください。
+
+検索対象ボール名: ${ballName}
+英語名: ${enName || "不明"}
+メーカー: ${maker || "不明"}
+選択ポンド: ${weight || "15P"}
+${pageContext}
+
+出力JSON形式（純粋なJSONのみ、Markdown記号なし）:
 {
-  "officialName": "正式名称",
+  "officialName": "日本語の正式名称",
   "enName": "英語表記",
   "maker": "MOTIV | STORM | ROTO GRIP | 900GLOBAL | BRUNSWICK | HAMMER | RADICAL | DV8 | EBONITE | TRACK | COLUMBIA 300 | PRO-am | NANODESU | SUNBRIDGE",
   "coreType": "対称 | 非対称 | スペア",
   "coverCategory": "ソリッド | ハイブリッド | パール | ウレタン | ポリ",
-  "coverName": "カバーストック名",
-  "coreName": "コア名称",
-  "surface": "箱出し表面仕上げ",
-  "rg15": 2.48,
-  "diff15": 0.050,
-  "mbDiff15": 0.015,
+  "coverName": "正式カバーストック名",
+  "coreName": "正式コア名称",
+  "surface": "箱出し表面仕上げ（例: 4000 Grit LSS / 3000番アブラロン 等）",
+  "rg15": 15Pの正確なRG値（数値）,
+  "diff15": 15Pの正確なDiff値（数値）,
+  "mbDiff15": 15Pの正確なMB(マスバイアス)値（対称は0）,
   "weightSpecs": {
-    "16P": { "rg": 2.48, "diff": 0.048, "coreStrength": 8.5, "backendCut": 8.5 },
-    "15P": { "rg": 2.48, "diff": 0.050, "coreStrength": 8.5, "backendCut": 8.5 },
-    "14P": { "rg": 2.51, "diff": 0.045, "coreStrength": 8.0, "backendCut": 8.7 },
-    "13P": { "rg": 2.57, "diff": 0.036, "coreStrength": 7.2, "backendCut": 8.2 }
+    "16P": { "rg": 2.48, "diff": 0.048 },
+    "15P": { "rg": 2.48, "diff": 0.050 },
+    "14P": { "rg": 2.51, "diff": 0.045 },
+    "13P": { "rg": 2.57, "diff": 0.036 },
+    "12P": { "rg": 2.64, "diff": 0.027 }
   },
-  "note": "照合結果の簡潔な説明"
+  "note": "照合した出典（ABS公式 / HI-SP公式 / サンブリッジ公式 / MOTIV公式など）と主要スペックの要約"
 }`;
 
-      const verified = await callAiJson({ provider, apiKey, prompt });
+      const verified = await callAiJson({
+        provider,
+        apiKey,
+        prompt,
+        useSearch: true,
+      });
       return res.status(200).json({ ok: true, verified });
     }
 
@@ -222,7 +227,83 @@ ${plainText}
   }
 }
 
-async function callAiJson({ provider, apiKey, prompt, imageBase64 = "", mimeType = "image/jpeg" }) {
+async function fetchPageDetails(targetUrl) {
+  const htmlResp = await fetch(targetUrl, {
+    signal: AbortSignal.timeout(12000),
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
+    },
+  });
+
+  if (!htmlResp.ok) {
+    throw new Error(`公式ページの取得に失敗しました（HTTP ${htmlResp.status}）。`);
+  }
+
+  const htmlText = await htmlResp.text();
+
+  const foundUrls = [];
+  const imgRegex = /(?:src|data-src|data-lazy-src|content)=["']([^"']+\.(?:jpg|jpeg|png|webp)(?:\?[^"']*)?)["']/gi;
+  let m;
+  while ((m = imgRegex.exec(htmlText)) !== null) {
+    const rawSrc = m[1].trim();
+    if (!rawSrc || /logo|icon|banner|sprite|avatar|btn|arrow|header|footer|sns|spacer/i.test(rawSrc)) continue;
+    try {
+      const absUrl = new URL(rawSrc, targetUrl).href;
+      if (!foundUrls.includes(absUrl)) foundUrls.push(absUrl);
+    } catch {
+      // ignore
+    }
+  }
+
+  // title / meta description / table / dl のスペック記述を優先抽出
+  const titleMatch = htmlText.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const titleText = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim() : "";
+
+  const tableBlocks = [];
+  const tableRegex = /<(?:table|dl)[^>]*>[\s\S]*?<\/(?:table|dl)>/gi;
+  let tm;
+  while ((tm = tableRegex.exec(htmlText)) !== null) {
+    const cleanedTable = tm[0]
+      .replace(/<[^>]+>/g, " ")
+      .replace(/ /gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (cleanedTable.length > 10) tableBlocks.push(cleanedTable);
+  }
+
+  const bodyOnly = htmlText
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<header[\s\S]*?<\/header>/gi, " ")
+    .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+    .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/ /gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const combined = [
+    titleText ? `タイトル: ${titleText}` : "",
+    tableBlocks.length ? `スペック表・一覧データ:\n${tableBlocks.join("\n").slice(0, 8000)}` : "",
+    `本文テキスト:\n${bodyOnly.slice(0, 12000)}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  return { plainText: combined, foundUrls };
+}
+
+async function callAiJson({
+  provider,
+  apiKey,
+  prompt,
+  imageBase64 = "",
+  mimeType = "image/jpeg",
+  useSearch = false,
+}) {
   if (provider === "chatgpt") {
     const content = [];
     if (imageBase64) {
@@ -266,20 +347,23 @@ async function callAiJson({ provider, apiKey, prompt, imageBase64 = "", mimeType
   }
   parts.push({ text: prompt });
 
-  const modelName = "gemini-3.5-flash-lite";
+  const modelName = "gemini-2.5-flash";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+
+  const requestBody = {
+    contents: [{ role: "user", parts }],
+    generationConfig: {
+      temperature: 0.1,
+      ...(useSearch ? {} : { responseMimeType: "application/json" }),
+    },
+    ...(useSearch ? { tools: [{ google_search: {} }] } : {}),
+  };
 
   const resp = await fetch(endpoint, {
     method: "POST",
     signal: AbortSignal.timeout(30000),
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts }],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: "application/json",
-      },
-    }),
+    body: JSON.stringify(requestBody),
   });
 
   const json = await resp.json();
@@ -294,9 +378,8 @@ async function callAiJson({ provider, apiKey, prompt, imageBase64 = "", mimeType
 
 function extractJsonObject(rawText) {
   const cleaned = String(rawText || "")
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/\s*```$/i, "")
+    .replace(/```json\s*/gi, "")
+    .replace(/```\s*/g, "")
     .trim();
 
   try {
@@ -309,35 +392,4 @@ function extractJsonObject(rawText) {
     }
     throw new Error("AI応答をJSONとして解析できませんでした。");
   }
-}
-// parse-ball.js 例: 抽出したテキストをAIに渡す前提の整形・検証ヘルパー
-export function buildBallPrompt(url, extractedText) {
-  return `
-以下のボウリングボール情報からスペックを抽出してください。
-ページ内に明記されていない数値は推測せず必ず null にしてください。
-
-URL: ${url}
-
---- 抽出テキスト ---
-${extractedText.slice(0, 12000)}
-`.trim();
-}
-
-export function normalizeBallSpecs(raw) {
-  const toNum = (v) => {
-    if (v === null || v === undefined || v === "") return null;
-    const n = Number(String(v).replace(/[^\d.-]/g, ""));
-    return Number.isFinite(n) ? n : null;
-  };
-
-  return {
-    name: raw.name ?? null,
-    brand: raw.brand ?? null,
-    coreType: raw.coreType ?? null, // Symmetrical / Asymmetrical
-    coverstock: raw.coverstock ?? null,
-    rg: toNum(raw.rg),
-    diff: toNum(raw.diff),
-    psaDiff: toNum(raw.psaDiff),
-    finish: raw.finish ?? null,
-  };
 }

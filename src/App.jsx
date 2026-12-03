@@ -2015,6 +2015,16 @@ export default function App() {
   const gainNodeRef = useRef(null);
   const mediaSourceRef = useRef(null);
   const autoPlayTriedRef = useRef(false);
+  const wasPlayingBeforeHideRef = useRef(false);
+  const bgmStateRef = useRef({ volume: 0.4, muted: false, loop: true });
+
+  useEffect(() => {
+    bgmStateRef.current = {
+      volume: Number(bgmCfg.volume ?? 0.4),
+      muted: Boolean(bgmCfg.muted),
+      loop: Boolean(bgmCfg.loop ?? true),
+    };
+  }, [bgmCfg.volume, bgmCfg.muted, bgmCfg.loop]);
 
   const applyAppGain = (volVal, isMuted) => {
     const targetGain = isMuted ? 0 : Math.min(1, Math.max(0, Number(volVal ?? 0.4)));
@@ -2045,7 +2055,7 @@ export default function App() {
     if (audioCtxRef.current.state === "suspended") {
       audioCtxRef.current.resume().catch(() => {});
     }
-    applyAppGain(bgmCfg.volume, bgmCfg.muted);
+    applyAppGain(bgmStateRef.current.volume, bgmStateRef.current.muted);
     return audioCtxRef.current;
   };
 
@@ -2060,9 +2070,9 @@ export default function App() {
       if (!el || !mounted || !targetUrl) return false;
       try {
         if (el.src !== targetUrl) el.src = targetUrl;
-        el.loop = Boolean(bgmCfg.loop ?? true);
+        el.loop = Boolean(bgmStateRef.current.loop);
         ensureWebAudioGraph();
-        applyAppGain(bgmCfg.volume, bgmCfg.muted);
+        applyAppGain(bgmStateRef.current.volume, bgmStateRef.current.muted);
         await el.play();
         if (mounted) setBgmPlaying(true);
         return true;
@@ -2110,8 +2120,10 @@ export default function App() {
 
   useEffect(() => {
     const stopMusicOnBackgroundOrClose = () => {
-      if (bgmAudioRef.current && !bgmAudioRef.current.paused) {
-        bgmAudioRef.current.pause();
+      const el = bgmAudioRef.current;
+      if (el && !el.paused) {
+        wasPlayingBeforeHideRef.current = true;
+        el.pause();
       }
       if (audioCtxRef.current && audioCtxRef.current.state === "running") {
         audioCtxRef.current.suspend().catch(() => {});
@@ -2119,18 +2131,40 @@ export default function App() {
       setBgmPlaying(false);
     };
 
+    const resumeMusicOnForeground = async () => {
+      if (document.hidden || !wasPlayingBeforeHideRef.current) return;
+      const el = bgmAudioRef.current;
+      if (!el || !el.src) return;
+      try {
+        ensureWebAudioGraph();
+        applyAppGain(bgmStateRef.current.volume, bgmStateRef.current.muted);
+        el.loop = bgmStateRef.current.loop;
+        await el.play();
+        wasPlayingBeforeHideRef.current = false;
+        setBgmPlaying(true);
+      } catch {
+        setBgmPlaying(false);
+      }
+    };
+
     const handleVisibilityChange = () => {
       if (document.hidden) {
         stopMusicOnBackgroundOrClose();
+      } else {
+        resumeMusicOnForeground();
       }
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pageshow", resumeMusicOnForeground);
+    window.addEventListener("focus", resumeMusicOnForeground);
     window.addEventListener("pagehide", stopMusicOnBackgroundOrClose);
     window.addEventListener("beforeunload", stopMusicOnBackgroundOrClose);
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pageshow", resumeMusicOnForeground);
+      window.removeEventListener("focus", resumeMusicOnForeground);
       window.removeEventListener("pagehide", stopMusicOnBackgroundOrClose);
       window.removeEventListener("beforeunload", stopMusicOnBackgroundOrClose);
     };
@@ -2170,6 +2204,7 @@ export default function App() {
   const toggleBgmPlay = async () => {
     if (!bgmAudioRef.current || !bgmAudioUrl) return;
     if (bgmPlaying) {
+      wasPlayingBeforeHideRef.current = false;
       bgmAudioRef.current.pause();
       setBgmPlaying(false);
     } else {
@@ -2273,7 +2308,7 @@ export default function App() {
   const postAiApi = async (payload) => {
     const cleanKey = String(aiCfg.userApiKey || "").trim();
     const cleanProvider = aiCfg.provider === "chatgpt" ? "chatgpt" : "gemini";
-    if (!cleanKey && payload.mode !== "official_url") {
+    if (!cleanKey) {
       throw new Error("右上の「⚙ 公式URL・設定」からご自身のAPIキーを入力してください。");
     }
     const res = await fetch("/api/parse-ball", {
@@ -3001,10 +3036,12 @@ export default function App() {
   const handleVerifyBallWithOfficialAi = async (ball) => {
     if (!ball) return;
     setVerifyingBallId(ball.id);
-    setVerifyFeedback("公式サイトの公表スペックとAIで照合中...");
+    setVerifyFeedback("公式サイトの公表スペックとWeb検索・AIで照合中...");
     try {
+      const targetUrl = String(ball.officialUrl || ball.sourceUrl || "").trim();
       const json = await postAiApi({
         mode: "verify_ball_specs",
+        url: targetUrl,
         ballName: ball.name,
         enName: ball.enName || "",
         maker: ball.maker || "",
@@ -3015,7 +3052,7 @@ export default function App() {
       const inferred = inferMakerAndDistributor(v.officialName || ball.name, v.enName, v.maker);
       const safeRg15 = Number(v.rg15) || ball.rg;
       const safeDiff15 = Number(v.diff15) || ball.diff;
-      const safeMbDiff15 = Number(v.mbDiff15) || 0;
+      const safeMbDiff15 = Number(v.mbDiff15) ?? ball.mbDiff ?? 0;
 
       setState((prev) => ({
         ...prev,
@@ -3435,14 +3472,17 @@ export default function App() {
         id: `cat_url_${Date.now()}`,
         name: b.name || "公式取込ボール",
         enName: b.enName || "",
-        maker: inferred.maker,
+        maker: b.maker || inferred.maker,
         distributor: inferred.distributor,
         releaseYm: "公式取込",
         type: b.type || "対称",
         coverCategory: b.coverCategory || "ハイブリッド",
+        coverName: b.coverName || "",
+        coreName: b.coreName || "",
         surface: b.surface || "箱出し",
         rg: Number(b.rg) || 2.5,
         diff: Number(b.diff) || 0.045,
+        mbDiff: Number(b.mbDiff) || 0,
         weightSpecs: b.weightSpecs,
         coreStrength: b.type === "非対称" ? 8.2 : b.type === "スペア" ? 1.8 : 6.5,
         backendCut: b.coverCategory === "パール" ? 8.0 : b.coverCategory === "ソリッド" ? 6.2 : 7.2,
@@ -5712,22 +5752,22 @@ export default function App() {
                               onClick={() => shiftAdjustRowFromPrev(rowIdx, btn.delta)}
                               style={{
                                 padding: "2px 6px",
-                                borderRadius: 6,
-                                border: "1px solid #0284c7",
-                                background: "#e0f2fe",
-                                color: "#0369a1",
+                                borderRadius: 5,
+                                border: "1px solid #94a3b8",
+                                background: "#f1f5f9",
+                                color: "#0f172a",
                                 fontSize: 10,
                                 fontWeight: 700,
                                 cursor: "pointer",
                               }}
                             >
-                              {btn.label}
+                              {btn.label}枚
                             </button>
                           ))}
                         </div>
                       </div>
 
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4 }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr 0.8fr 0.8fr 0.9fr", gap: 4 }}>
                         <select
                           value={row.ballNo}
                           onChange={(e) =>
@@ -5736,12 +5776,19 @@ export default function App() {
                               entries: { ...cur.entries, [rowKey]: { ...row, ballNo: e.target.value } },
                             }))
                           }
-                          style={{ padding: "4px 2px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, minWidth: 0 }}
+                          style={{ padding: "5px 4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, minWidth: 0, background: "#ffffff", color: "#0f172a" }}
                         >
-                          <option value="">球</option>
-                          {CIRCLED_NUMS.map((numLabel, idx) => (
-                            <option key={numLabel} value={numLabel}>
-                              {numLabel} {adjustTenBalls[idx] ? adjustTenBalls[idx].slice(0, 6) : ""}
+                          <option value="">Ball</option>
+                          {adjustTenBalls.map((bName, i) =>
+                            bName ? (
+                              <option key={i} value={`${CIRCLED_NUMS[i]}${bName}`}>
+                                {CIRCLED_NUMS[i]} {bName}
+                              </option>
+                            ) : null
+                          )}
+                          {CIRCLED_NUMS.map((cn, idx) => (
+                            <option key={cn} value={cn}>
+                              {cn}（番号のみ）
                             </option>
                           ))}
                         </select>
@@ -5754,18 +5801,18 @@ export default function App() {
                               entries: { ...cur.entries, [rowKey]: { ...row, pos: e.target.value } },
                             }))
                           }
-                          style={{ padding: "4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", minWidth: 0 }}
+                          style={{ padding: "5px 4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", minWidth: 0 }}
                         />
                         <input
                           value={row.spat}
-                          placeholder="スパット"
+                          placeholder="スパ"
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
                               entries: { ...cur.entries, [rowKey]: { ...row, spat: e.target.value } },
                             }))
                           }
-                          style={{ padding: "4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", minWidth: 0 }}
+                          style={{ padding: "5px 4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", minWidth: 0 }}
                         />
                         <input
                           value={row.hook}
@@ -5776,30 +5823,31 @@ export default function App() {
                               entries: { ...cur.entries, [rowKey]: { ...row, hook: e.target.value } },
                             }))
                           }
-                          style={{ padding: "4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", minWidth: 0 }}
+                          style={{ padding: "5px 4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", minWidth: 0 }}
                         />
                         <input
                           value={row.pin}
-                          placeholder="ピン"
+                          placeholder="残ピン"
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
                               entries: { ...cur.entries, [rowKey]: { ...row, pin: e.target.value } },
                             }))
                           }
-                          style={{ padding: "4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", minWidth: 0 }}
+                          style={{ padding: "5px 4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", minWidth: 0 }}
                         />
                       </div>
+
                       <input
                         value={row.note}
-                        placeholder="メモ・アジャスト内容"
+                        placeholder="フレームメモ（ポケット厚め・薄め・7番タップ等）"
                         onChange={(e) =>
                           updateAdjustDraft((cur) => ({
                             ...cur,
                             entries: { ...cur.entries, [rowKey]: { ...row, note: e.target.value } },
                           }))
                         }
-                        style={{ padding: "4px 6px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, width: "100%", boxSizing: "border-box" }}
+                        style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #e2e8f0", fontSize: 11, width: "100%", boxSizing: "border-box" }}
                       />
                     </div>
                   );
@@ -5812,9 +5860,12 @@ export default function App() {
                   rows={2}
                   value={draft.note}
                   onChange={(e) => updateAdjustDraft({ note: e.target.value })}
-                  style={{ width: "100%", boxSizing: "border-box", borderRadius: 8, border: "1px solid #94a3b8", padding: 6, fontSize: 12 }}
+                  placeholder="ゲーム全体のメモ（翌日午前0時に自動リセットされます）"
+                  style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #94a3b8", fontSize: 12, boxSizing: "border-box" }}
                 />
               </div>
+
+              {aiMessage && <div style={{ fontSize: 12, color: "#0369a1", marginTop: 6 }}>{aiMessage}</div>}
             </div>
 
             <LaneBoardGuide activeEntry={latestAdjustRow} styles={styles} />
@@ -5822,93 +5873,91 @@ export default function App() {
         )}
       </div>
 
-      {showTargetPicker && (
-        <TargetScrollPicker
-          value={Number(state.targetAverage || 200)}
-          onChange={(val) => setState((prev) => ({ ...prev, targetAverage: val }))}
-          onClose={() => setShowTargetPicker(false)}
-          ui={ui}
-          styles={styles}
-        />
-      )}
-
       {selectedDetailBall && (
         <div style={styles.modalBackdrop} onClick={() => setSelectedDetailBallId(null)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong style={{ fontSize: 15 }}>🎳 {selectedDetailBall.name} 詳細・番手履歴</strong>
+              <strong style={{ fontSize: 16 }}>🎳 ボール詳細＆表面番手履歴</strong>
               <button type="button" onClick={() => setSelectedDetailBallId(null)} style={styles.pillBtn(false)}>
-                閉じる
+                閉じる ✕
               </button>
             </div>
 
-            <div style={{ ...styles.innerBox, display: "flex", gap: 10, alignItems: "center", marginBottom: 10 }}>
-              <BallAvatar imageUrl={selectedDetailBall.imageUrl} label={selectedDetailBall.weight} size={56} ui={ui} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 800, fontSize: 15 }}>
-                  {selectedDetailBall.name} ({selectedDetailBall.weight})
-                </div>
-                <div style={{ fontSize: 12, color: ui.textMuted }}>
-                  {selectedDetailBall.maker} / {selectedDetailBall.coverCategory} / {selectedDetailBall.coreType}
-                </div>
+            <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
+              <BallAvatar imageUrl={selectedDetailBall.imageUrl} label={selectedDetailBall.weight} size={64} ui={ui} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 17, fontWeight: 800 }}>{selectedDetailBall.name}</div>
+                {selectedDetailBall.enName && (
+                  <div style={{ fontSize: 11, color: ui.textMuted }}>{selectedDetailBall.enName}</div>
+                )}
                 <div style={{ fontSize: 12, color: ui.accent, fontWeight: 700, marginTop: 2 }}>
-                  RG {selectedDetailBall.rg} / Diff {selectedDetailBall.diff} / 現番手: {selectedDetailBall.surface}
+                  {selectedDetailBall.maker} / {selectedDetailBall.distributor} / {selectedDetailBall.weight}
                 </div>
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-              <button
-                type="button"
-                disabled={verifyingBallId === selectedDetailBall.id}
-                onClick={() => handleVerifyBallWithOfficialAi(selectedDetailBall)}
-                style={styles.primaryGlowBtnSmall}
-              >
-                {verifyingBallId === selectedDetailBall.id ? "照合中..." : "🔍 公式スペックをAI照合・補正"}
-              </button>
-              {detailUrl && (
-                <a
-                  href={detailUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ ...styles.pillBtn(true), textDecoration: "none" }}
-                >
-                  🌐 公式ページを開く ↗
-                </a>
-              )}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginBottom: 10 }}>
+              <div style={styles.innerBox}>
+                <div style={{ fontSize: 11, color: ui.textMuted }}>RG / Diff ({selectedDetailBall.weight})</div>
+                <div style={{ fontSize: 15, fontWeight: 800 }}>
+                  {selectedDetailBall.rg} / {selectedDetailBall.diff}
+                </div>
+              </div>
+              <div style={styles.innerBox}>
+                <div style={{ fontSize: 11, color: ui.textMuted }}>コア / カバー</div>
+                <div style={{ fontSize: 13, fontWeight: 700 }}>
+                  {selectedDetailBall.coreType} / {selectedDetailBall.coverCategory}
+                </div>
+              </div>
+              <div style={styles.innerBox}>
+                <div style={{ fontSize: 11, color: ui.textMuted }}>現在の表面仕上げ</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: ui.accent }}>{selectedDetailBall.surface}</div>
+              </div>
+              <div style={styles.innerBox}>
+                <div style={{ fontSize: 11, color: ui.textMuted }}>累計ゲーム / 平均スコア</div>
+                <div style={{ fontSize: 13, fontWeight: 700 }}>
+                  {selectedDetailBall.games ?? 0}G / AVG {selectedDetailBall.avgScore || "-"}
+                </div>
+              </div>
             </div>
 
-            <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+            <div style={{ ...styles.innerBox, marginBottom: 10 }}>
+              <strong style={{ fontSize: 13, color: ui.accent }}>🔗 公式ページURL登録＆外部ブラウザ確認</strong>
+              <div style={{ fontSize: 11, color: ui.textMuted, margin: "4px 0 6px" }}>
+                メーカーの商品ページURLを登録しておくと、いつでもワンタップで公式サイトを開けます。
+              </div>
               <ClearableInput
                 value={detailUrl}
-                placeholder="公式ページURLを登録 (https://...)"
+                placeholder="https://www.absbowling.co.jp/... または HI-SP / サンブリッジURL"
                 onChange={(e) => {
                   const val = e.target.value;
                   setState((prev) => ({
                     ...prev,
-                    balls: prev.balls.map((x) =>
-                      x.id === selectedDetailBall.id ? { ...x, officialUrl: val, sourceUrl: val } : x
+                    balls: prev.balls.map((b) =>
+                      b.id === selectedDetailBall.id ? { ...b, officialUrl: val } : b
                     ),
                   }));
                 }}
                 style={styles.input}
                 ui={ui}
               />
+              {detailUrl && (
+                <div style={{ marginTop: 6 }}>
+                  <a
+                    href={detailUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ ...styles.primaryGlowBtnSmall, display: "inline-block", textDecoration: "none" }}
+                  >
+                    🌐 登録した公式ページを開く ↗
+                  </a>
+                </div>
+              )}
             </div>
 
-            {verifyFeedback && (
-              <div style={{ ...styles.innerBox, fontSize: 11, color: ui.accent, marginBottom: 10 }}>
-                {verifyFeedback}
-              </div>
-            )}
-
-            <div style={styles.innerBox}>
-              <strong style={{ fontSize: 13 }}>🛠 表面加工・番手変更の履歴</strong>
-              <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 2, marginBottom: 8 }}>
-                2000番→3000番→ポリッシュなどの変更記録を残せます。
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: 6, marginBottom: 6 }}>
+            <div style={{ ...styles.innerBox, marginBottom: 10 }}>
+              <strong style={{ fontSize: 13, color: ui.accent }}>🪞 表面番手・コンパウンド調整履歴</strong>
+              <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: 6, marginTop: 8 }}>
                 <input
                   type="date"
                   value={newSurfaceDate}
@@ -5917,16 +5966,16 @@ export default function App() {
                 />
                 <ClearableInput
                   value={newSurfaceVal}
-                  placeholder="新しい番手・加工 (例: 4000番 / ポリッシュ)"
+                  placeholder="変更後の仕上げ（例: 2000→3000→ABS3500番）"
                   onChange={(e) => setNewSurfaceVal(e.target.value)}
                   style={styles.input}
                   ui={ui}
                 />
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6, marginBottom: 8 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6, marginTop: 6 }}>
                 <ClearableInput
                   value={newSurfaceMemo}
-                  placeholder="メモ (例: 手前を走らせるため)"
+                  placeholder="感触・レーンメモ（任意）"
                   onChange={(e) => setNewSurfaceMemo(e.target.value)}
                   style={styles.input}
                   ui={ui}
@@ -5940,205 +5989,156 @@ export default function App() {
                 </button>
               </div>
 
-              {(selectedDetailBall.surfaceHistory || []).length === 0 ? (
-                <div style={{ fontSize: 11, color: ui.textMuted }}>
-                  まだ表面加工履歴はありません（現在の番手: {selectedDetailBall.surface}）。
-                </div>
-              ) : (
-                <div style={{ display: "grid", gap: 6 }}>
-                  {(selectedDetailBall.surfaceHistory || []).map((h) => (
-                    <div key={h.id} style={{ background: ui.cardBg, border: `1px solid ${ui.innerBorder}`, borderRadius: 8, padding: 8, fontSize: 12 }}>
-                      <strong>{h.date}</strong>：{h.fromSurface} → <span style={{ color: ui.accent, fontWeight: 700 }}>{h.toSurface}</span>
-                      {h.memo && <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 2 }}>{h.memo}</div>}
+              {(selectedDetailBall.surfaceHistory || []).length > 0 && (
+                <div style={{ display: "grid", gap: 4, marginTop: 8 }}>
+                  {selectedDetailBall.surfaceHistory.map((h) => (
+                    <div
+                      key={h.id}
+                      style={{
+                        background: ui.cardBg,
+                        border: `1px solid ${ui.innerBorder}`,
+                        borderRadius: 8,
+                        padding: 6,
+                        fontSize: 11,
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, color: ui.accent }}>
+                        {h.date}：{h.fromSurface} ➔ {h.toSurface}
+                      </div>
+                      {h.memo && <div style={{ color: ui.textSub, marginTop: 2 }}>{h.memo}</div>}
                     </div>
                   ))}
                 </div>
               )}
             </div>
+
+            {selectedDetailBall.weightSpecs && (
+              <div style={{ ...styles.innerBox, marginBottom: 10 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>ポンド別公式RG・Diff一覧</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, textAlign: "center", fontSize: 11 }}>
+                  {["16P", "15P", "14P", "13P", "12P"].map((w) => {
+                    const ws = selectedDetailBall.weightSpecs[w];
+                    return (
+                      <div key={w} style={{ background: ui.cardBg, border: `1px solid ${ui.innerBorder}`, borderRadius: 8, padding: 5 }}>
+                        <div style={{ fontWeight: 800, color: ui.accent }}>{w}</div>
+                        <div>{ws ? ws.rg : "-"}</div>
+                        <div style={{ color: ui.textMuted }}>{ws ? ws.diff : "-"}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={verifyingBallId === selectedDetailBall.id}
+              onClick={() => handleVerifyBallWithOfficialAi(selectedDetailBall)}
+              style={styles.primaryGlowBtn}
+            >
+              {verifyingBallId === selectedDetailBall.id
+                ? "公式サイト・AI照合中..."
+                : "🔍 公式スペックをAI照合・補正（Web検索＋登録URL対応）"}
+            </button>
+
+            {verifyFeedback && (
+              <div style={{ ...styles.innerBox, marginTop: 8, fontSize: 12, color: ui.accent, lineHeight: 1.5 }}>
+                {verifyFeedback}
+              </div>
+            )}
           </div>
         </div>
+      )}
+
+      {showTargetPicker && (
+        <TargetScrollPicker
+          value={state.targetAverage}
+          onChange={(val) => setState((prev) => ({ ...prev, targetAverage: val }))}
+          onClose={() => setShowTargetPicker(false)}
+          ui={ui}
+          styles={styles}
+        />
       )}
 
       {showAddBallModal && (
         <div style={styles.modalBackdrop} onClick={() => setShowAddBallModal(false)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong style={{ fontSize: 16 }}>ボールカタログから追加</strong>
+              <strong style={{ fontSize: 16 }}>+ ボールを追加</strong>
               <button type="button" onClick={() => setShowAddBallModal(false)} style={styles.pillBtn(false)}>
-                閉じる
+                閉じる ✕
               </button>
             </div>
 
-            {!pickingBall ? (
-              <>
-                <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: ui.accent, marginBottom: 6 }}>
-                    🌐 公式URLからスペック自動取込（ABS / HI-SP / サンブリッジ等）
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
-                    <ClearableInput
-                      value={officialPageUrl}
-                      placeholder="公式ボールページのURLを貼り付け"
-                      onChange={(e) => setOfficialPageUrl(e.target.value)}
-                      style={styles.input}
-                      ui={ui}
-                    />
-                    <button type="button" disabled={aiBusy} onClick={handleImportOfficialUrl} style={styles.primaryGlowBtnSmall}>
-                      {aiBusy ? "取得中..." : "取込"}
-                    </button>
-                  </div>
-                  {aiMessage && <div style={{ fontSize: 11, color: ui.accent, marginTop: 6 }}>{aiMessage}</div>}
-                </div>
-
-                <div style={{ marginBottom: 8 }}>
-                  <button type="button" onClick={() => setShowManualBallForm((v) => !v)} style={styles.pillBtn(showManualBallForm)}>
-                    {showManualBallForm ? "▲ 手動登録フォームを閉じる" : "+ カタログにないボールを手動登録"}
-                  </button>
-                </div>
-
-                {showManualBallForm && (
-                  <form onSubmit={handleAddManualCatalogBall} style={{ ...styles.innerBox, display: "grid", gap: 6, marginBottom: 10 }}>
-                    <ClearableInput
-                      value={manualBall.name}
-                      placeholder="ボール名（例: イヴォーク・ヒステリア）"
-                      onChange={(e) => setManualBall({ ...manualBall, name: e.target.value })}
-                      style={styles.input}
-                      ui={ui}
-                    />
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                      <select value={manualBall.maker} onChange={(e) => setManualBall({ ...manualBall, maker: e.target.value })} style={styles.input}>
-                        {ALL_MAKERS.map((mk) => (
-                          <option key={mk} value={mk}>
-                            {mk}
-                          </option>
-                        ))}
-                      </select>
-                      <select value={manualBall.coverCategory} onChange={(e) => setManualBall({ ...manualBall, coverCategory: e.target.value })} style={styles.input}>
-                        {Object.keys(COVER_BADGE_COLORS).map((cc) => (
-                          <option key={cc} value={cc}>
-                            {cc}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
-                      <ClearableInput value={manualBall.rg} placeholder="RG (2.48)" onChange={(e) => setManualBall({ ...manualBall, rg: e.target.value })} style={styles.input} ui={ui} />
-                      <ClearableInput value={manualBall.diff} placeholder="Diff (0.050)" onChange={(e) => setManualBall({ ...manualBall, diff: e.target.value })} style={styles.input} ui={ui} />
-                      <ClearableInput value={manualBall.surface} placeholder="表面 (4000番)" onChange={(e) => setManualBall({ ...manualBall, surface: e.target.value })} style={styles.input} ui={ui} />
-                    </div>
-                    <button type="submit" style={styles.primaryGlowBtnSmall}>
-                      カタログに追加してポンド選択へ
-                    </button>
-                  </form>
-                )}
-
-                <ClearableInput
-                  value={modalSearch}
-                  placeholder="ボール名・メーカーで検索"
-                  onChange={(e) => setModalSearch(e.target.value)}
-                  style={{ ...styles.input, marginBottom: 8 }}
-                  ui={ui}
-                />
-
-                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 6 }}>
-                  {["ALL", ...ALL_MAKERS].map((mk) => (
-                    <button key={mk} type="button" onClick={() => setModalMaker(mk)} style={{ ...styles.pillBtn(modalMaker === mk), padding: "4px 8px", fontSize: 11 }}>
-                      {mk === "ALL" ? "全メーカー" : mk}
-                    </button>
-                  ))}
-                </div>
-
-                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 6 }}>
-                  {["ALL", "対称", "非対称", "スペア"].map((cr) => (
-                    <button key={cr} type="button" onClick={() => setModalCore(cr)} style={{ ...styles.pillBtn(modalCore === cr), padding: "4px 8px", fontSize: 11 }}>
-                      {cr === "ALL" ? "全コア" : cr}
-                    </button>
-                  ))}
-                </div>
-
-                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 10 }}>
-                  {["ALL", "ポリ", "ウレタン", "ソリッド", "ハイブリッド", "パール"].map((cv) => (
-                    <button key={cv} type="button" onClick={() => setModalCover(cv)} style={{ ...styles.pillBtn(modalCover === cv), padding: "4px 8px", fontSize: 11 }}>
-                      {cv === "ALL" ? "全カバー" : cv}
-                    </button>
-                  ))}
-                </div>
-
-                <div style={{ display: "grid", gap: 8 }}>
-                  {filteredModalCatalog.map((item) => (
-                    <div key={item.id} style={{ ...styles.innerBox, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                      <div style={{ display: "flex", gap: 10, alignItems: "center", minWidth: 0 }}>
-                        <BallAvatar imageUrl={item.imageUrl} label="15P" size={42} ui={ui} />
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontWeight: 700, fontSize: 13 }}>
-                            {item.name} <span style={{ fontSize: 11, color: ui.textMuted }}>({item.maker})</span>
-                          </div>
-                          <div style={{ fontSize: 11, color: ui.textMuted }}>
-                            {item.coverCategory} / {item.type} / 15P基準 RG {item.rg} / Diff {item.diff}
-                          </div>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPickingBall(item);
-                          setPickWeight("15P");
-                          setPickSurface(item.surface || "箱出し");
-                          setPickImageUrl(item.imageUrl || "");
-                          setPickIsSub(false);
-                        }}
-                        style={styles.primaryGlowBtnSmall}
-                      >
-                        選択
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
+            {pickingBall ? (
               <div style={{ display: "grid", gap: 10 }}>
-                <div style={{ ...styles.innerBox, display: "flex", gap: 10, alignItems: "center" }}>
-                  <BallAvatar imageUrl={pickImageUrl} label={pickWeight} size={52} ui={ui} />
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: 15 }}>{pickingBall.name}</div>
-                    <div style={{ fontSize: 12, color: ui.textMuted }}>
-                      {pickingBall.maker} / {pickingBall.coverCategory} / {pickingBall.type}
-                    </div>
-                    {previewPickedSpecs && (
-                      <div style={{ fontSize: 12, color: ui.accent, fontWeight: 700, marginTop: 2 }}>
-                        {pickWeight}スペック: RG {previewPickedSpecs.rg} / Diff {previewPickedSpecs.diff}
+                <div style={styles.innerBox}>
+                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                    <BallAvatar imageUrl={pickImageUrl || pickingBall.imageUrl} label={pickWeight} size={56} ui={ui} />
+                    <div>
+                      <strong style={{ fontSize: 15 }}>{pickingBall.name}</strong>
+                      <div style={{ fontSize: 11, color: ui.textMuted }}>
+                        {pickingBall.maker} / {pickingBall.type} / {pickingBall.coverCategory}
                       </div>
-                    )}
+                      {previewPickedSpecs && (
+                        <div style={{ fontSize: 12, color: ui.accent, fontWeight: 700, marginTop: 3 }}>
+                          {pickWeight}公式スペック: RG {previewPickedSpecs.rg} / Diff {previewPickedSpecs.diff}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {candidateImages.length > 0 && (
+                    <div style={{ marginTop: 8 }}>
+                      <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 4 }}>ボール画像・カラーを選択</div>
+                      <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
+                        {candidateImages.map((imgU, idx) => (
+                          <button
+                            key={imgU}
+                            type="button"
+                            onClick={() => setPickImageUrl(imgU)}
+                            style={{
+                              padding: 4,
+                              borderRadius: 10,
+                              border: pickImageUrl === imgU ? `2px solid ${ui.accent}` : `1px solid ${ui.inputBorder}`,
+                              background: ui.cardBg,
+                              cursor: "pointer",
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "center",
+                              gap: 2,
+                            }}
+                          >
+                            <BallAvatar imageUrl={imgU} label={`#${idx + 1}`} size={40} ui={ui} />
+                            <span style={{ fontSize: 10, color: ui.text }}>パターン{idx + 1}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={{ marginTop: 8 }}>
+                    <label style={{ ...styles.pillBtn(false), cursor: "pointer", display: "inline-block" }}>
+                      📷 自分のボール写真をカメラ/アルバムから設定
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const { dataUrl } = await compressImageToDataUrl(f, 640, 0.78);
+                          setPickImageUrl(dataUrl);
+                          e.target.value = "";
+                        }}
+                        style={{ display: "none" }}
+                      />
+                    </label>
                   </div>
                 </div>
-
-                {candidateImages.length > 0 && (
-                  <div>
-                    <div style={{ fontSize: 12, color: ui.textMuted, marginBottom: 4 }}>カラーバリエーション画像を選択</div>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      {candidateImages.map((u, i) => (
-                        <button
-                          key={u}
-                          type="button"
-                          onClick={() => setPickImageUrl(u)}
-                          style={{
-                            ...styles.pillBtn(pickImageUrl === u),
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 6,
-                          }}
-                        >
-                          <img src={u} alt={`色${i + 1}`} style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover" }} />
-                          <span>パターン{i + 1}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
                 <div>
-                  <div style={{ fontSize: 12, color: ui.textMuted, marginBottom: 4 }}>ポンド数を選択（12P〜16P・各ポンドのRG/Diff反映）</div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <div style={{ fontSize: 12, marginBottom: 4 }}>ポンドを選択（選択ポンドのRG・Diff自動計算）</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6 }}>
                     {["12P", "13P", "14P", "15P", "16P"].map((w) => (
                       <button key={w} type="button" onClick={() => setPickWeight(w)} style={styles.pillBtn(pickWeight === w)}>
                         {w}
@@ -6148,27 +6148,209 @@ export default function App() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 12, color: ui.textMuted, marginBottom: 4 }}>現在の表面仕上げ・番手</div>
+                  <div style={{ fontSize: 12, marginBottom: 4 }}>現在の表面仕上げ</div>
                   <ClearableInput
                     value={pickSurface}
                     onChange={(e) => setPickSurface(e.target.value)}
+                    placeholder="例: 2000→3000→ABS3500番"
                     style={styles.input}
                     ui={ui}
                   />
                 </div>
 
-                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
                   <input type="checkbox" checked={pickIsSub} onChange={(e) => setPickIsSub(e.target.checked)} />
-                  サブ・スペア枠として扱う
+                  サブとして追加
                 </label>
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
                   <button type="button" onClick={() => setPickingBall(null)} style={{ ...styles.pillBtn(false), borderRadius: 12 }}>
-                    ← 一覧に戻る
+                    一覧へ戻る
                   </button>
                   <button type="button" onClick={confirmAddBallToArsenal} style={styles.primaryGlowBtn}>
-                    マイボールに追加する ✓
+                    この設定で追加する ✓
                   </button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: "grid", gap: 8 }}>
+                <div style={styles.innerBox}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: ui.accent, marginBottom: 4 }}>
+                    🌐 公式URLから新品ボール・画像を自動取込（ABS / HI-SP / サンブリッジ等）
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
+                    <ClearableInput
+                      value={officialPageUrl}
+                      placeholder="https://www.absbowling.co.jp/... または HI-SP / サンブリッジURL"
+                      onChange={(e) => setOfficialPageUrl(e.target.value)}
+                      style={styles.input}
+                      ui={ui}
+                    />
+                    <button type="button" disabled={aiBusy} onClick={handleImportOfficialUrl} style={styles.primaryGlowBtnSmall}>
+                      {aiBusy ? "取込中..." : "自動取得"}
+                    </button>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                    {EXTERNAL_LINKS.map((l) => (
+                      <a
+                        key={l.name}
+                        href={l.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ ...styles.pillBtn(false), fontSize: 10, textDecoration: "none" }}
+                      >
+                        {l.name} ↗
+                      </a>
+                    ))}
+                  </div>
+                  {aiMessage && <div style={{ fontSize: 11, color: ui.accent, marginTop: 6 }}>{aiMessage}</div>}
+                </div>
+
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ fontSize: 11, color: ui.textMuted }}>一覧にない場合は手動登録も可能</span>
+                  <button type="button" onClick={() => setShowManualBallForm((v) => !v)} style={styles.pillBtn(showManualBallForm)}>
+                    {showManualBallForm ? "手動入力を閉じる" : "✎ 手動で新規登録"}
+                  </button>
+                </div>
+
+                {showManualBallForm && (
+                  <form onSubmit={handleAddManualCatalogBall} style={{ ...styles.innerBox, display: "grid", gap: 6 }}>
+                    <ClearableInput
+                      value={manualBall.name}
+                      placeholder="ボール名（必須）"
+                      onChange={(e) => setManualBall({ ...manualBall, name: e.target.value })}
+                      style={styles.input}
+                      ui={ui}
+                    />
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
+                      <select value={manualBall.maker} onChange={(e) => setManualBall({ ...manualBall, maker: e.target.value })} style={styles.input}>
+                        {ALL_MAKERS.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                      <select value={manualBall.type} onChange={(e) => setManualBall({ ...manualBall, type: e.target.value })} style={styles.input}>
+                        <option value="対称">対称</option>
+                        <option value="非対称">非対称</option>
+                        <option value="スペア">スペア</option>
+                      </select>
+                      <select value={manualBall.coverCategory} onChange={(e) => setManualBall({ ...manualBall, coverCategory: e.target.value })} style={styles.input}>
+                        <option value="ソリッド">ソリッド</option>
+                        <option value="ハイブリッド">ハイブリッド</option>
+                        <option value="パール">パール</option>
+                        <option value="ウレタン">ウレタン</option>
+                        <option value="ポリ">ポリ</option>
+                      </select>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.2fr", gap: 6 }}>
+                      <ClearableInput
+                        value={manualBall.rg}
+                        placeholder="15P RG"
+                        onChange={(e) => setManualBall({ ...manualBall, rg: e.target.value })}
+                        style={styles.input}
+                        ui={ui}
+                      />
+                      <ClearableInput
+                        value={manualBall.diff}
+                        placeholder="15P Diff"
+                        onChange={(e) => setManualBall({ ...manualBall, diff: e.target.value })}
+                        style={styles.input}
+                        ui={ui}
+                      />
+                      <ClearableInput
+                        value={manualBall.surface}
+                        placeholder="仕上げ"
+                        onChange={(e) => setManualBall({ ...manualBall, surface: e.target.value })}
+                        style={styles.input}
+                        ui={ui}
+                      />
+                    </div>
+                    <button type="submit" style={styles.primaryGlowBtnSmall}>
+                      カタログへ登録して選択へ進む
+                    </button>
+                  </form>
+                )}
+
+                <ClearableInput
+                  value={modalSearch}
+                  placeholder="ボール名・英語名で検索"
+                  onChange={(e) => setModalSearch(e.target.value)}
+                  style={styles.input}
+                  ui={ui}
+                />
+
+                <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr", gap: 6 }}>
+                  <select value={modalMaker} onChange={(e) => setModalMaker(e.target.value)} style={styles.input}>
+                    <option value="ALL">メーカー（全て）</option>
+                    {Object.entries(DISTRIBUTOR_GROUPS).map(([distName, makers]) => (
+                      <optgroup key={distName} label={distName}>
+                        {makers.map((mk) => (
+                          <option key={mk} value={mk}>
+                            {mk}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <select value={modalCore} onChange={(e) => setModalCore(e.target.value)} style={styles.input}>
+                    <option value="ALL">コア（全て）</option>
+                    <option value="対称">対称</option>
+                    <option value="非対称">非対称</option>
+                    <option value="スペア">スペア</option>
+                  </select>
+                  <select value={modalCover} onChange={(e) => setModalCover(e.target.value)} style={styles.input}>
+                    <option value="ALL">カバー（全て）</option>
+                    <option value="ソリッド">ソリッド</option>
+                    <option value="ハイブリッド">ハイブリッド</option>
+                    <option value="パール">パール</option>
+                    <option value="ウレタン">ウレタン</option>
+                    <option value="ポリ">ポリ</option>
+                  </select>
+                </div>
+
+                <div style={{ display: "grid", gap: 6, maxHeight: 300, overflowY: "auto" }}>
+                  {filteredModalCatalog.map((item) => {
+                    const badge = COVER_BADGE_COLORS[item.coverCategory] || COVER_BADGE_COLORS["ハイブリッド"];
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setPickingBall(item);
+                          setPickWeight("15P");
+                          setPickSurface(item.surface || "箱出し");
+                          setPickImageUrl(item.imageUrl || "");
+                          setPickIsSub(false);
+                        }}
+                        style={{
+                          ...styles.innerBox,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          textAlign: "left",
+                          color: ui.text,
+                          cursor: "pointer",
+                        }}
+                      >
+                        <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 3)} size={40} ui={ui} />
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <strong>{item.name}</strong>
+                            <span style={{ fontSize: 11, color: ui.accent }}>選択 ›</span>
+                          </div>
+                          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 2 }}>
+                            <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 4, background: badge.bg, color: badge.text, border: `1px solid ${badge.border}` }}>
+                              {item.coverCategory}
+                            </span>
+                            <span style={{ fontSize: 11, color: ui.textMuted }}>
+                              {item.maker} / {item.type} / 15P RG {item.rg}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -6180,23 +6362,86 @@ export default function App() {
         <div style={styles.modalBackdrop} onClick={() => setShowAdminDrawer(false)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong style={{ fontSize: 15 }}>⚙ 公式URL・テーマ・アプリ内音量・API設定</strong>
+              <strong style={{ fontSize: 16 }}>⚙ テーマ・公式リンク・APIキー・BGM設定</strong>
               <button type="button" onClick={() => setShowAdminDrawer(false)} style={styles.pillBtn(false)}>
-                閉じる
+                閉じる ✕
               </button>
             </div>
 
             <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: ui.accent, marginBottom: 6 }}>
-                🎨 画面テーマ切替
+              <strong style={{ fontSize: 13 }}>🔑 AI機能用 APIキー設定（各自取得したキーを入力）</strong>
+              <p style={{ fontSize: 11, color: ui.textMuted, margin: "4px 0 8px", lineHeight: 1.5 }}>
+                スコア写真読取・レーンコンディション分析・ボール公式スペック照合に使うご自身のAPIキーを端末内のみに保存します（未入力の場合はAI機能が動作しません）。
+              </p>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 8 }}>
+                {[
+                  { id: "gemini", label: "Google Gemini API" },
+                  { id: "chatgpt", label: "OpenAI (ChatGPT) API" },
+                ].map((prov) => (
+                  <button
+                    key={prov.id}
+                    type="button"
+                    onClick={() =>
+                      setState((prev) => ({
+                        ...prev,
+                        aiConfig: { ...(prev.aiConfig || DEFAULT_STATE.aiConfig), provider: prov.id },
+                      }))
+                    }
+                    style={styles.pillBtn(aiCfg.provider === prov.id)}
+                  >
+                    {prov.label}
+                  </button>
+                ))}
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
+
+              <ClearableInput
+                type="password"
+                value={aiCfg.userApiKey || ""}
+                placeholder={
+                  aiCfg.provider === "chatgpt"
+                    ? "sk-... （OpenAI APIキーを入力）"
+                    : "AIza... （Google Gemini APIキーを入力）"
+                }
+                onChange={(e) =>
+                  setState((prev) => ({
+                    ...prev,
+                    aiConfig: { ...(prev.aiConfig || DEFAULT_STATE.aiConfig), userApiKey: e.target.value },
+                  }))
+                }
+                style={styles.input}
+                ui={ui}
+              />
+
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6, fontSize: 11 }}>
+                <a
+                  href="https://aistudio.google.com/app/apikey"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: ui.accent, fontWeight: 700, textDecoration: "underline" }}
+                >
+                  Google AI Studio でGeminiキーを取得 ↗
+                </a>
+                <a
+                  href="https://platform.openai.com/api-keys"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: ui.accent, fontWeight: 700, textDecoration: "underline" }}
+                >
+                  OpenAI でAPIキーを取得 ↗
+                </a>
+              </div>
+            </div>
+
+            <div style={{ ...styles.innerBox, marginBottom: 10 }}>
+              <strong style={{ fontSize: 13 }}>🎨 画面カラーテーマ切替</strong>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: 8 }}>
                 {Object.values(THEMES).map((th) => (
                   <button
                     key={th.id}
                     type="button"
                     onClick={() => setState((prev) => ({ ...prev, theme: th.id }))}
-                    style={{ ...styles.pillBtn(state.theme === th.id), textAlign: "center" }}
+                    style={styles.pillBtn(state.theme === th.id)}
                   >
                     {th.label}
                   </button>
@@ -6205,24 +6450,57 @@ export default function App() {
             </div>
 
             <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                <strong style={{ fontSize: 12, color: ui.accent }}>🔊 アプリ内BGM音量・ミュート（端末音量と独立）</strong>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <strong style={{ fontSize: 13 }}>🎵 BGM設定（アプリ専用音量・端末音量と別）</strong>
+                <span style={{ fontSize: 10, color: bgmPlaying ? "#10b981" : ui.textMuted, fontWeight: 700 }}>
+                  {bgmPlaying ? "● 再生中" : "■ 停止中"}
+                </span>
+              </div>
+              <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 4 }}>
+                音源: <strong>{bgmCfg.fileName || "src/assets/videoplayback.mp3"}</strong>（アプリを閉じると自動停止）
+              </div>
+
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                <button type="button" onClick={toggleBgmPlay} style={styles.primaryGlowBtnSmall}>
+                  {bgmPlaying ? "⏸ 一時停止" : "▶ 再生"}
+                </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const nextMuted = !bgmCfg.muted;
-                    ensureWebAudioGraph();
+                  onClick={() =>
                     setState((prev) => ({
                       ...prev,
-                      bgmConfig: { ...bgmCfg, muted: nextMuted },
-                    }));
+                      bgmConfig: { ...bgmCfg, muted: !bgmCfg.muted },
+                    }))
+                  }
+                  style={{
+                    ...styles.pillBtn(Boolean(bgmCfg.muted)),
+                    borderColor: bgmCfg.muted ? "#ef4444" : ui.inputBorder,
+                    color: bgmCfg.muted ? "#ef4444" : ui.textSub,
                   }}
-                  style={styles.pillBtn(Boolean(bgmCfg.muted))}
                 >
-                  {bgmCfg.muted ? "🔇 ミュート中（解除）" : "🔊 ミュートにする"}
+                  {bgmCfg.muted ? "🔇 ミュート解除" : "🔊 ミュート"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setState((prev) => ({
+                      ...prev,
+                      bgmConfig: { ...bgmCfg, loop: !bgmCfg.loop },
+                    }))
+                  }
+                  style={styles.pillBtn(Boolean(bgmCfg.loop))}
+                >
+                  🔁 ループ {bgmCfg.loop ? "ON" : "OFF"}
                 </button>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+
+              <div style={{ marginTop: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginBottom: 4 }}>
+                  <span>アプリ内BGM音量（iPhone/PC本体音量とは独立）</span>
+                  <strong style={{ color: ui.accent }}>
+                    {bgmCfg.muted ? "ミュート (0%)" : `${Math.round(Number(bgmCfg.volume ?? 0.4) * 100)}%`}
+                  </strong>
+                </div>
                 <input
                   type="range"
                   min="0"
@@ -6231,102 +6509,51 @@ export default function App() {
                   value={bgmCfg.muted ? 0 : Number(bgmCfg.volume ?? 0.4)}
                   onChange={(e) => {
                     const v = Number(e.target.value);
-                    ensureWebAudioGraph();
                     setState((prev) => ({
                       ...prev,
                       bgmConfig: {
                         ...bgmCfg,
                         volume: v,
-                        muted: v === 0 ? true : false,
+                        muted: v === 0,
                       },
                     }));
                   }}
-                  style={{ flex: 1, accentColor: ui.accent, cursor: "pointer" }}
+                  style={{ width: "100%" }}
                 />
-                <span style={{ fontSize: 12, fontWeight: 700, color: ui.accent, minWidth: 42, textAlign: "right" }}>
-                  {bgmCfg.muted ? "0%" : `${Math.round((Number(bgmCfg.volume ?? 0.4)) * 100)}%`}
-                </span>
               </div>
-              <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 4 }}>
-                ※ アプリを閉じたり画面が裏へ回ったりすると自動でBGMが停止します。
+
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                <label style={{ ...styles.pillBtn(false), cursor: "pointer", fontSize: 11 }}>
+                  📁 別の音声ファイルへ入替
+                  <input type="file" accept="audio/*" onChange={handleSelectBgmFile} style={{ display: "none" }} />
+                </label>
+                {bgmCfg.fileName && (
+                  <button type="button" onClick={handleClearBgm} style={styles.dangerBtnSmall}>
+                    同梱の videoplayback.mp3 に戻す
+                  </button>
+                )}
               </div>
             </div>
 
             <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: ui.accent, marginBottom: 6 }}>
-                🔑 各自のAI APIキー設定（Gemini / ChatGPT）
-              </div>
-              <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 6, lineHeight: 1.5 }}>
-                スコア写真読取・オイル画像分析・公式スペックAI照合で使用するご自身のAPIキーを保存します。
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 6 }}>
-                <button
-                  type="button"
-                  onClick={() => setState((prev) => ({ ...prev, aiConfig: { ...aiCfg, provider: "gemini" } }))}
-                  style={styles.pillBtn(aiCfg.provider === "gemini")}
-                >
-                  Gemini API
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setState((prev) => ({ ...prev, aiConfig: { ...aiCfg, provider: "chatgpt" } }))}
-                  style={styles.pillBtn(aiCfg.provider === "chatgpt")}
-                >
-                  ChatGPT (OpenAI) API
-                </button>
-              </div>
-              <ClearableInput
-                type="password"
-                value={aiCfg.userApiKey}
-                placeholder={aiCfg.provider === "chatgpt" ? "sk-... (OpenAI APIキー)" : "AIza... (Google Gemini APIキー)"}
-                onChange={(e) => setState((prev) => ({ ...prev, aiConfig: { ...aiCfg, userApiKey: e.target.value } }))}
-                style={styles.input}
-                ui={ui}
-              />
-            </div>
-
-            <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: ui.accent, marginBottom: 6 }}>
-                🔗 公式ボールカタログ・Douboxリンク
-              </div>
-              <div style={{ display: "grid", gap: 6 }}>
-                {EXTERNAL_LINKS.map((link) => (
-                  <a
-                    key={link.url}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      padding: "8px 10px",
-                      borderRadius: 8,
-                      background: ui.cardBg,
-                      border: `1px solid ${ui.innerBorder}`,
-                      color: ui.text,
-                      textDecoration: "none",
-                      fontSize: 12,
-                      fontWeight: 700,
-                    }}
-                  >
-                    <span>{link.name}</span>
-                    <span style={{ color: ui.accent }}>開く ↗</span>
+              <strong style={{ fontSize: 13 }}>🌐 ボウリング場・メーカー公式リンク</strong>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                {EXTERNAL_LINKS.map((l) => (
+                  <a key={l.name} href={l.url} target="_blank" rel="noopener noreferrer" style={{ ...styles.pillBtn(true), textDecoration: "none" }}>
+                    {l.name} ↗
                   </a>
                 ))}
               </div>
             </div>
 
             <div style={styles.innerBox}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: ui.accent, marginBottom: 6 }}>
-                💾 データバックアップ・復元（JSON）
-              </div>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button type="button" onClick={exportBackupJson} style={styles.primaryGlowBtnSmall}>
-                  ⬇ バックアップ保存
+              <strong style={{ fontSize: 13 }}>💾 バックアップ（別端末・更新時の復元用）</strong>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+                <button type="button" onClick={exportBackupJson} style={styles.pillBtn(true)}>
+                  JSONで書き出し
                 </button>
                 <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
-                  ⬆ バックアップ読込
+                  JSONから復元
                   <input type="file" accept="application/json" onChange={importBackupJson} style={{ display: "none" }} />
                 </label>
               </div>
@@ -6336,13 +6563,13 @@ export default function App() {
       )}
 
       <nav style={styles.bottomNav}>
-        {TABS.map((t) => {
-          const active = state.activeTab === t.id;
+        {TABS.map((tab) => {
+          const active = state.activeTab === tab.id;
           return (
             <button
-              key={t.id}
+              key={tab.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(tab.id)}
               style={{
                 background: "transparent",
                 border: "none",
@@ -6351,96 +6578,17 @@ export default function App() {
                 flexDirection: "column",
                 alignItems: "center",
                 gap: 2,
+                fontSize: 10,
+                fontWeight: active ? 700 : 500,
                 cursor: "pointer",
-                padding: "4px 0",
               }}
             >
-              <span style={{ fontSize: 17 }}>{t.icon}</span>
-              <span style={{ fontSize: 10, fontWeight: active ? 700 : 500 }}>{t.label}</span>
+              <span style={{ fontSize: 17 }}>{tab.icon}</span>
+              <span>{tab.label}</span>
             </button>
           );
         })}
       </nav>
-    </div>
-  );
-}
-import { useEffect, useRef, useState } from "react";
-
-export default function App() {
-  const audioRef = useRef(null);
-  const savedTimeRef = useRef(0);
-  const [isPlaying, setIsPlaying] = useState(false);
-
-  const playAudio = async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    try {
-      if (savedTimeRef.current > 0 && Math.abs(audio.currentTime - savedTimeRef.current) > 0.5) {
-        audio.currentTime = savedTimeRef.current;
-      }
-      await audio.play();
-      setIsPlaying(true);
-    } catch {
-      // 自動再生ブロック時はユーザー操作待ち
-      setIsPlaying(false);
-    }
-  };
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    const handleTimeUpdate = () => {
-      if (!audio.paused) {
-        savedTimeRef.current = audio.currentTime;
-      }
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        savedTimeRef.current = audio.currentTime;
-        audio.pause();
-      } else if (isPlaying) {
-        playAudio();
-      }
-    };
-
-    const handlePageShow = () => {
-      if (isPlaying && audio.paused) {
-        playAudio();
-      }
-    };
-
-    audio.addEventListener("timeupdate", handleTimeUpdate);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("pageshow", handlePageShow);
-
-    return () => {
-      audio.removeEventListener("timeupdate", handleTimeUpdate);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("pageshow", handlePageShow);
-    };
-  }, [isPlaying]);
-
-  return (
-    <div>
-      <audio ref={audioRef} src="/bgm.mp3" loop preload="auto" />
-      <button
-        type="button"
-        onClick={() => {
-          const audio = audioRef.current;
-          if (!audio) return;
-          if (audio.paused) {
-            playAudio();
-          } else {
-            savedTimeRef.current = audio.currentTime;
-            audio.pause();
-            setIsPlaying(false);
-          }
-        }}
-      >
-        {isPlaying ? "音楽を一時停止" : "音楽を再生"}
-      </button>
     </div>
   );
 }
