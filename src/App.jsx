@@ -264,15 +264,28 @@ function inferMakerAndDistributor(name = "", enName = "", currentMaker = "") {
   return { maker, distributor };
 }
 
+function findWeightSpecEntry(weightSpecs, weightStr = "15P") {
+  if (!weightSpecs || typeof weightSpecs !== "object") return null;
+  const upper = String(weightStr || "15P").toUpperCase();
+  const numOnly = upper.replace(/[^0-9]/g, "");
+  const candidates = [upper, `${numOnly}P`, numOnly, Number(numOnly)].filter((k) => k !== "" && k !== undefined);
+  for (const key of candidates) {
+    if (Object.prototype.hasOwnProperty.call(weightSpecs, key) && weightSpecs[key]) {
+      return weightSpecs[key];
+    }
+  }
+  return null;
+}
+
 function getSpecsForWeight(ball, weightStr = "15P") {
   const w = String(weightStr || "15P").toUpperCase();
-  if (ball?.weightSpecs && ball.weightSpecs[w]) {
-    const ws = ball.weightSpecs[w];
+  const ws = findWeightSpecEntry(ball?.weightSpecs, w);
+  if (ws && (ws.rg !== undefined || ws.diff !== undefined)) {
     return {
-      rg: Number(ws.rg),
-      diff: Number(ws.diff),
-      coreStrength: Number(ws.coreStrength ?? ball.coreStrength ?? 7.0),
-      backendCut: Number(ws.backendCut ?? ball.backendCut ?? 7.0),
+      rg: ws.rg !== undefined ? Number(ws.rg) : Number(ball?.rg) || 2.5,
+      diff: ws.diff !== undefined ? Number(ws.diff) : Number(ball?.diff) || 0.045,
+      coreStrength: Number(ws.coreStrength ?? ball?.coreStrength ?? 7.0),
+      backendCut: Number(ws.backendCut ?? ball?.backendCut ?? 7.0),
     };
   }
   const baseRg = Number(ball?.rg) || 2.5;
@@ -464,7 +477,10 @@ function mergeCatalogWithDefaults(savedCatalog = []) {
 }
 
 function fixBallMakersAndSpecs(balls = [], catalog = BALLS_CATALOG) {
-  const catMap = new Map(catalog.map((c) => [c.name, c]));
+  const catMap = new Map(BALLS_CATALOG.map((c) => [c.name, c]));
+  catalog.forEach((c) => {
+    if (c?.name && !catMap.has(c.name)) catMap.set(c.name, c);
+  });
   return balls.map((b) => {
     const inferred = inferMakerAndDistributor(b.name, b.enName, b.maker);
     const catItem = catMap.get(b.name);
@@ -3000,16 +3016,18 @@ export default function App() {
       ...prev,
       balls: prev.balls.map((b) => {
         if (b.id !== ballId) return b;
-        const catItem = prev.catalog.find((c) => c.name === b.name);
+        const catItem =
+          BALLS_CATALOG.find((c) => c.name === b.name) ||
+          prev.catalog.find((c) => c.name === b.name);
         const sourceBall = catItem
           ? {
               ...b,
               ...catItem,
               weightSpecs: catItem.weightSpecs || b.weightSpecs,
-              rg: catItem.rg || b.rg,
-              diff: catItem.diff || b.diff,
-              coreStrength: catItem.coreStrength || b.coreStrength,
-              backendCut: catItem.backendCut || b.backendCut,
+              rg: catItem.rg ?? b.rg,
+              diff: catItem.diff ?? b.diff,
+              coreStrength: catItem.coreStrength ?? b.coreStrength,
+              backendCut: catItem.backendCut ?? b.backendCut,
             }
           : b;
         const wSpecs = getSpecsForWeight(sourceBall, newWeight);
@@ -3138,34 +3156,52 @@ export default function App() {
 
   const confirmAddBallToArsenal = () => {
     if (!pickingBall) return;
-    const inferred = inferMakerAndDistributor(pickingBall.name, pickingBall.enName, pickingBall.maker);
-    const wSpecs = getSpecsForWeight(pickingBall, pickWeight);
-    const chosenImg = pickImageUrl || pickingBall.imageUrl || "";
-    const newBallId = `b_${Date.now()}`;
     setState((prev) => {
-      const nextBag = prev.bagBallIds.length < 10 ? [...prev.bagBallIds, newBallId] : prev.bagBallIds;
+      const catItem =
+        BALLS_CATALOG.find((c) => c.name === pickingBall.name) ||
+        prev.catalog.find((c) => c.name === pickingBall.name) ||
+        pickingBall;
+      const mergedSource = {
+        ...pickingBall,
+        ...catItem,
+        weightSpecs: catItem.weightSpecs || pickingBall.weightSpecs,
+      };
+      const inferred = inferMakerAndDistributor(
+        mergedSource.name,
+        mergedSource.enName,
+        mergedSource.maker
+      );
+      const wSpecs = getSpecsForWeight(mergedSource, pickWeight);
+      const chosenImg = pickImageUrl || mergedSource.imageUrl || "";
+      const newBallId = `b_${Date.now()}`;
+      const nextBag =
+        prev.bagBallIds.length < 10 ? [...prev.bagBallIds, newBallId] : prev.bagBallIds;
+
       const nextBalls = [
         ...prev.balls,
         {
           id: newBallId,
           slot: prev.balls.length + 1,
-          name: pickingBall.name,
-          enName: pickingBall.enName || "",
-          maker: inferred.maker,
-          distributor: inferred.distributor,
+          name: mergedSource.name,
+          enName: mergedSource.enName || "",
+          maker: mergedSource.maker || inferred.maker,
+          distributor: mergedSource.distributor || inferred.distributor,
           weight: pickWeight,
-          coreType: pickingBall.type || "対称",
-          coverCategory: pickingBall.coverCategory || "ハイブリッド",
-          coverName: pickingBall.coverName || "",
-          coreName: pickingBall.coreName || "",
-          surface: pickSurface.trim() || pickingBall.surface || "箱出し",
+          coreType: mergedSource.type || mergedSource.coreType || "対称",
+          coverCategory: mergedSource.coverCategory || "ハイブリッド",
+          coverName: mergedSource.coverName || "",
+          coreName: mergedSource.coreName || "",
+          surface: pickSurface.trim() || mergedSource.surface || "箱出し",
           rg: wSpecs.rg,
           diff: wSpecs.diff,
-          mbDiff: pickingBall.mbDiff ?? 0,
-          weightSpecs: pickingBall.weightSpecs || undefined,
-          officialUrl: pickingBall.officialUrl || pickingBall.sourceUrl || "",
-          sourceUrl: pickingBall.sourceUrl || pickingBall.officialUrl || "",
-          isSpare: pickingBall.type === "スペア" || pickingBall.coverCategory === "ポリ",
+          mbDiff: mergedSource.mbDiff ?? 0,
+          weightSpecs: mergedSource.weightSpecs,
+          officialUrl: mergedSource.officialUrl || mergedSource.sourceUrl || "",
+          sourceUrl: mergedSource.sourceUrl || mergedSource.officialUrl || "",
+          isSpare:
+            mergedSource.type === "スペア" ||
+            mergedSource.isSpare ||
+            mergedSource.coverCategory === "ポリ",
           isSub: pickIsSub,
           gamesSinceMaint: 0,
           totalGames: 0,
@@ -3175,7 +3211,9 @@ export default function App() {
           coreStrength: wSpecs.coreStrength,
           backendCut: wSpecs.backendCut,
           imageUrl: chosenImg,
-          imageUrls: Array.from(new Set([...(pickingBall.imageUrls || []), chosenImg].filter(Boolean))),
+          imageUrls: Array.from(
+            new Set([...(mergedSource.imageUrls || []), chosenImg].filter(Boolean))
+          ),
         },
       ];
       const nextBagNames = nextBag
@@ -5597,7 +5635,7 @@ export default function App() {
                 <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>ポンド別公式RG・Diff一覧</div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, textAlign: "center", fontSize: 11 }}>
                   {["16P", "15P", "14P", "13P", "12P"].map((w) => {
-                    const ws = selectedDetailBall.weightSpecs[w];
+                    const ws = findWeightSpecEntry(selectedDetailBall.weightSpecs, w);
                     return (
                       <div key={w} style={{ background: ui.cardBg, border: `1px solid ${ui.innerBorder}`, borderRadius: 8, padding: 5 }}>
                         <div style={{ fontWeight: 800, color: ui.accent }}>{w}</div>
@@ -5700,7 +5738,7 @@ export default function App() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 12, marginBottom: 4 }}>ポンドを選択（選択ポンドのRG・Diff自動計算）</div>
+                  <div style={{ fontSize: 12, marginBottom: 4 }}>ポンドを選択（カタログのポンド別スペックを反映）</div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6 }}>
                     {["12P", "13P", "14P", "15P", "16P"].map((w) => (
                       <button key={w} type="button" onClick={() => setPickWeight(w)} style={styles.pillBtn(pickWeight === w)}>
@@ -5736,182 +5774,188 @@ export default function App() {
                 </div>
               </div>
             ) : (
-              <div style={{ display: "grid", gap: 8 }}>
+              <div style={{ display: "grid", gap: 10 }}>
                 <div style={styles.innerBox}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: ui.accent, marginBottom: 4 }}>
-                    🌐 公式URLから新品ボール・画像を自動取込（ABS / HI-SP / サンブリッジ等）
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
+                  <strong style={{ fontSize: 12, color: ui.accent }}>🔗 メーカー公式URLからスペック・画像を自動取込</strong>
+                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6, marginTop: 6 }}>
                     <ClearableInput
                       value={officialPageUrl}
-                      placeholder="https://www.absbowling.co.jp/... または HI-SP / サンブリッジURL"
+                      placeholder="https://www.absbowling.co.jp/... 等"
                       onChange={(e) => setOfficialPageUrl(e.target.value)}
                       style={styles.input}
                       ui={ui}
                     />
                     <button type="button" disabled={aiBusy} onClick={handleImportOfficialUrl} style={styles.primaryGlowBtnSmall}>
-                      {aiBusy ? "取込中..." : "自動取得"}
+                      {aiBusy ? "読込中..." : "取込"}
                     </button>
                   </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-                    {EXTERNAL_LINKS.map((l) => (
-                      <a
-                        key={l.name}
-                        href={l.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ ...styles.pillBtn(false), fontSize: 10, textDecoration: "none" }}
-                      >
-                        {l.name} ↗
-                      </a>
-                    ))}
-                  </div>
-                  {aiMessage && <div style={{ fontSize: 11, color: ui.accent, marginTop: 6 }}>{aiMessage}</div>}
+                  {aiMessage && <div style={{ fontSize: 11, color: ui.accent, marginTop: 4 }}>{aiMessage}</div>}
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 11, color: ui.textMuted }}>一覧にない場合は手動登録も可能</span>
-                  <button type="button" onClick={() => setShowManualBallForm((v) => !v)} style={styles.pillBtn(showManualBallForm)}>
-                    {showManualBallForm ? "手動入力を閉じる" : "✎ 手動で新規登録"}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 11, color: ui.textMuted }}>
+                    カタログにないボールは手動登録でも追加できます
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowManualBallForm((v) => !v)}
+                    style={{ ...styles.pillBtn(showManualBallForm), fontSize: 11, padding: "4px 10px" }}
+                  >
+                    {showManualBallForm ? "手動フォームを閉じる" : "+ 手動でボール登録"}
                   </button>
                 </div>
 
                 {showManualBallForm && (
                   <form onSubmit={handleAddManualCatalogBall} style={{ ...styles.innerBox, display: "grid", gap: 6 }}>
-                    <ClearableInput
-                      value={manualBall.name}
-                      placeholder="ボール名（必須）"
-                      onChange={(e) => setManualBall({ ...manualBall, name: e.target.value })}
-                      style={styles.input}
-                      ui={ui}
-                    />
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
-                      <select value={manualBall.maker} style={styles.input} onChange={(e) => setManualBall({ ...manualBall, maker: e.target.value })}>
-                        {ALL_MAKERS.map((m) => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                      <select value={manualBall.type} style={styles.input} onChange={(e) => setManualBall({ ...manualBall, type: e.target.value })}>
-                        {["非対称", "対称", "スペア"].map((t) => (
-                          <option key={t} value={t}>
-                            {t}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        value={manualBall.coverCategory}
+                    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.5fr) minmax(0, 1fr)", gap: 6 }}>
+                      <ClearableInput
+                        value={manualBall.name}
+                        placeholder="ボール名（例: スープラ・スポーツ）"
+                        onChange={(e) => setManualBall({ ...manualBall, name: e.target.value })}
                         style={styles.input}
-                        onChange={(e) => setManualBall({ ...manualBall, coverCategory: e.target.value })}
+                        ui={ui}
+                      />
+                      <select
+                        value={manualBall.maker}
+                        onChange={(e) => setManualBall({ ...manualBall, maker: e.target.value })}
+                        style={styles.input}
                       >
-                        {["ソリッド", "ハイブリッド", "パール", "ウレタン", "ポリ"].map((c) => (
-                          <option key={c} value={c}>
-                            {c}
+                        {ALL_MAKERS.map((mk) => (
+                          <option key={mk} value={mk}>
+                            {mk}
                           </option>
                         ))}
                       </select>
                     </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.2fr", gap: 6 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 6 }}>
+                      <select
+                        value={manualBall.type}
+                        onChange={(e) => setManualBall({ ...manualBall, type: e.target.value })}
+                        style={styles.input}
+                      >
+                        <option value="対称">対称</option>
+                        <option value="非対称">非対称</option>
+                        <option value="スペア">スペア</option>
+                      </select>
+                      <select
+                        value={manualBall.coverCategory}
+                        onChange={(e) => setManualBall({ ...manualBall, coverCategory: e.target.value })}
+                        style={styles.input}
+                      >
+                        <option value="パール">パール</option>
+                        <option value="ハイブリッド">ハイブリッド</option>
+                        <option value="ソリッド">ソリッド</option>
+                        <option value="ウレタン">ウレタン</option>
+                        <option value="ポリ">ポリ</option>
+                      </select>
                       <ClearableInput
                         value={manualBall.rg}
-                        placeholder="15P RG"
+                        placeholder="RG (2.49)"
                         onChange={(e) => setManualBall({ ...manualBall, rg: e.target.value })}
                         style={styles.input}
                         ui={ui}
                       />
                       <ClearableInput
                         value={manualBall.diff}
-                        placeholder="15P Diff"
+                        placeholder="Diff (0.045)"
                         onChange={(e) => setManualBall({ ...manualBall, diff: e.target.value })}
                         style={styles.input}
                         ui={ui}
                       />
-                      <ClearableInput
-                        value={manualBall.surface}
-                        placeholder="表面仕上げ"
-                        onChange={(e) => setManualBall({ ...manualBall, surface: e.target.value })}
-                        style={styles.input}
-                        ui={ui}
-                      />
                     </div>
+                    <ClearableInput
+                      value={manualBall.surface}
+                      placeholder="表面仕上げ（例: 4000番ポリッシュ）"
+                      onChange={(e) => setManualBall({ ...manualBall, surface: e.target.value })}
+                      style={styles.input}
+                      ui={ui}
+                    />
                     <button type="submit" style={styles.primaryGlowBtnSmall}>
-                      カタログへ登録して選択へ進む
+                      カタログに追加してポンド設定へ →
                     </button>
                   </form>
                 )}
 
                 <ClearableInput
                   value={modalSearch}
-                  placeholder="ボール名・メーカーで検索（例: ベノム, MOTIV, フェイズ）"
+                  placeholder="ボール名・メーカー名で検索..."
                   onChange={(e) => setModalSearch(e.target.value)}
                   style={styles.input}
                   ui={ui}
                 />
 
-                <div style={{ display: "flex", gap: 4, overflowX: "auto", paddingBottom: 4 }}>
-                  {["ALL", ...ALL_MAKERS].map((mk) => (
-                    <button key={mk} type="button" onClick={() => setModalMaker(mk)} style={{ ...styles.pillBtn(modalMaker === mk), whiteSpace: "nowrap" }}>
-                      {mk === "ALL" ? "全メーカー" : mk}
+                <div>
+                  <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 4 }}>メーカーで絞り込み</div>
+                  <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                    <button type="button" onClick={() => setModalMaker("ALL")} style={{ ...styles.pillBtn(modalMaker === "ALL"), padding: "4px 8px", fontSize: 11 }}>
+                      すべて
                     </button>
-                  ))}
-                </div>
-
-                <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                  {["ALL", "非対称", "対称", "スペア"].map((c) => (
-                    <button key={c} type="button" onClick={() => setModalCore(c)} style={styles.pillBtn(modalCore === c)}>
-                      {c === "ALL" ? "全コア" : c}
-                    </button>
-                  ))}
-                  {["ALL", "ソリッド", "ハイブリッド", "パール", "ウレタン", "ポリ"].map((cv) => (
-                    <button key={cv} type="button" onClick={() => setModalCover(cv)} style={styles.pillBtn(modalCover === cv)}>
-                      {cv === "ALL" ? "全カバー" : cv}
-                    </button>
-                  ))}
-                </div>
-
-                <div style={{ display: "grid", gap: 6, maxHeight: 330, overflowY: "auto" }}>
-                  {filteredModalCatalog.map((item) => {
-                    const badge = COVER_BADGE_COLORS[item.coverCategory] || COVER_BADGE_COLORS["ハイブリッド"];
-                    return (
-                      <div
-                        key={item.id}
-                        style={{
-                          ...styles.innerBox,
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 8,
-                        }}
+                    {ALL_MAKERS.map((mk) => (
+                      <button
+                        key={mk}
+                        type="button"
+                        onClick={() => setModalMaker(mk)}
+                        style={{ ...styles.pillBtn(modalMaker === mk), padding: "4px 8px", fontSize: 11 }}
                       >
-                        <div style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
-                          <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 3)} size={42} ui={ui} />
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
-                              <strong style={{ fontSize: 13 }}>{item.name}</strong>
-                              <span style={{ fontSize: 10, padding: "1px 5px", borderRadius: 4, background: badge.bg, color: badge.text, border: `1px solid ${badge.border}` }}>
-                                {item.coverCategory}
-                              </span>
-                            </div>
-                            <div style={{ fontSize: 11, color: ui.textMuted }}>
-                              {item.maker} ({item.distributor}) ・ 15P: RG {item.rg} / Diff {item.diff}
-                            </div>
+                        {mk}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <div>
+                    <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 4 }}>コア形状</div>
+                    <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                      {["ALL", "対称", "非対称", "スペア"].map((c) => (
+                        <button key={c} type="button" onClick={() => setModalCore(c)} style={{ ...styles.pillBtn(modalCore === c), padding: "4px 7px", fontSize: 10 }}>
+                          {c === "ALL" ? "全コア" : c}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 4 }}>カバー種別</div>
+                    <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                      {["ALL", "パール", "ハイブリッド", "ソリッド", "ウレタン", "ポリ"].map((cv) => (
+                        <button key={cv} type="button" onClick={() => setModalCover(cv)} style={{ ...styles.pillBtn(modalCover === cv), padding: "4px 7px", fontSize: 10 }}>
+                          {cv === "ALL" ? "全カバー" : cv}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gap: 8, maxHeight: 340, overflowY: "auto" }}>
+                  {filteredModalCatalog.map((item) => {
+                    const w15 = getSpecsForWeight(item, "15P");
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setPickingBall(item);
+                          setPickWeight("15P");
+                          setPickSurface(item.surface || "箱出し");
+                          setPickImageUrl(item.imageUrl || "");
+                          setPickIsSub(false);
+                        }}
+                        style={{ ...styles.innerBox, display: "flex", gap: 10, alignItems: "center", textAlign: "left", color: ui.text, cursor: "pointer" }}
+                      >
+                        <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 3)} size={48} ui={ui} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                            <strong style={{ fontSize: 13 }}>{item.name}</strong>
+                            <span style={{ fontSize: 11, color: ui.accent, fontWeight: 700 }}>{item.maker}</span>
+                          </div>
+                          <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 2 }}>
+                            {item.type} / {item.coverCategory} / {item.surface}
+                          </div>
+                          <div style={{ fontSize: 11, color: ui.textSub, marginTop: 2 }}>
+                            15P目安: RG {w15.rg} / Diff {w15.diff}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPickingBall(item);
-                            setPickWeight("15P");
-                            setPickSurface(item.surface || "箱出し");
-                            setPickImageUrl(item.imageUrl || "");
-                            setPickIsSub(false);
-                          }}
-                          style={styles.primaryGlowBtnSmall}
-                        >
-                          選択
-                        </button>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -5925,7 +5969,7 @@ export default function App() {
         <div style={styles.modalBackdrop} onClick={() => setShowAdminDrawer(false)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong style={{ fontSize: 16 }}>⚙ 設定・テーマ・各自APIキー・BGM・バックアップ</strong>
+              <strong style={{ fontSize: 16 }}>⚙ 公式URL・表示テーマ・データ管理</strong>
               <button type="button" onClick={() => setShowAdminDrawer(false)} style={styles.pillBtn(false)}>
                 閉じる ✕
               </button>
@@ -5933,8 +5977,8 @@ export default function App() {
 
             <div style={{ display: "grid", gap: 10 }}>
               <div style={styles.innerBox}>
-                <strong style={{ fontSize: 13, color: ui.accent }}>🎨 アプリテーマ切替（ナイト / ライト / キュート）</strong>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>🎨 表示テーマ切替</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
                   {Object.values(THEMES).map((th) => (
                     <button
                       key={th.id}
@@ -5949,9 +5993,47 @@ export default function App() {
               </div>
 
               <div style={styles.innerBox}>
-                <strong style={{ fontSize: 13, color: ui.accent }}>🤖 AI解析用 APIキー設定（各自取得したキーを使用）</strong>
-                <div style={{ fontSize: 11, color: ui.textMuted, margin: "4px 0 6px", lineHeight: 1.5 }}>
-                  スコア写真読取・オイル表AI分析・公式URL取込には、ご自身で取得した <strong>Gemini APIキー</strong> または <strong>OpenAI (ChatGPT) APIキー</strong> を入力してください（端末内にのみ保存されます）。
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                  <span style={{ fontSize: 12, fontWeight: 700 }}>🔊 アプリ内BGM 音量・ミュート</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setState((prev) => ({
+                        ...prev,
+                        bgmConfig: { ...bgmCfg, muted: !bgmCfg.muted },
+                      }))
+                    }
+                    style={{ ...styles.pillBtn(Boolean(bgmCfg.muted)), padding: "3px 9px", fontSize: 11 }}
+                  >
+                    {bgmCfg.muted ? "🔇 ミュート中" : "🔊 音声ON"}
+                  </button>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={bgmCfg.muted ? 0 : Number(bgmCfg.volume ?? 0.4)}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setState((prev) => ({
+                        ...prev,
+                        bgmConfig: { ...bgmCfg, volume: v, muted: v === 0 },
+                      }));
+                    }}
+                    style={{ flex: 1 }}
+                  />
+                  <span style={{ fontSize: 11, fontWeight: 700, color: ui.accent, width: 38, textAlign: "right" }}>
+                    {Math.round((bgmCfg.muted ? 0 : Number(bgmCfg.volume ?? 0.4)) * 100)}%
+                  </span>
+                </div>
+              </div>
+
+              <div style={styles.innerBox}>
+                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>🤖 AI読取・分析用 APIキー設定（各自取得）</div>
+                <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 6, lineHeight: 1.5 }}>
+                  スコア写真読取・オイルパターン画像分析・公式URL取込で使用するAPIキーを設定できます（ブラウザ内にのみ保存されます）。
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 6 }}>
                   <button
@@ -5962,7 +6044,7 @@ export default function App() {
                         aiConfig: { ...aiCfg, provider: "gemini" },
                       }))
                     }
-                    style={styles.pillBtn(aiCfg.provider !== "chatgpt")}
+                    style={styles.pillBtn(aiCfg.provider === "gemini")}
                   >
                     Gemini API
                   </button>
@@ -5976,17 +6058,13 @@ export default function App() {
                     }
                     style={styles.pillBtn(aiCfg.provider === "chatgpt")}
                   >
-                    ChatGPT (OpenAI) API
+                    OpenAI (ChatGPT) API
                   </button>
                 </div>
                 <ClearableInput
                   type="password"
                   value={aiCfg.userApiKey}
-                  placeholder={
-                    aiCfg.provider === "chatgpt"
-                      ? "sk-... (OpenAI APIキーを入力)"
-                      : "AIza... (Google Gemini APIキーを入力)"
-                  }
+                  placeholder={aiCfg.provider === "chatgpt" ? "sk-... (OpenAI APIキー)" : "AIza... (Gemini APIキー)"}
                   onChange={(e) =>
                     setState((prev) => ({
                       ...prev,
@@ -5996,104 +6074,34 @@ export default function App() {
                   style={styles.input}
                   ui={ui}
                 />
-                <div style={{ fontSize: 10.5, color: aiCfg.userApiKey ? "#059669" : "#d97706", marginTop: 4, fontWeight: 700 }}>
-                  {aiCfg.userApiKey
-                    ? `✓ ${aiCfg.provider === "chatgpt" ? "OpenAI" : "Gemini"} APIキー設定済み`
-                    : "⚠ 未設定（AI機能を使う場合は入力してください）"}
-                </div>
               </div>
 
               <div style={styles.innerBox}>
-                <strong style={{ fontSize: 13, color: ui.accent }}>🎵 BGM（アプリ内音量＆ミュート調整）</strong>
-                <div style={{ fontSize: 11, color: ui.textMuted, margin: "4px 0 6px", lineHeight: 1.5 }}>
-                  再生中: <strong>{bgmCfg.fileName || "src/assets/videoplayback.mp3（同梱）"}</strong>（アプリを閉じると自動停止します）
-                </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
-                  <button type="button" onClick={toggleBgmPlay} style={styles.primaryGlowBtnSmall}>
-                    {bgmPlaying ? "⏸ 一時停止" : "▶ 再生"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setState((prev) => ({
-                        ...prev,
-                        bgmConfig: { ...bgmCfg, muted: !bgmCfg.muted },
-                      }))
-                    }
-                    style={styles.pillBtn(Boolean(bgmCfg.muted))}
-                  >
-                    {bgmCfg.muted ? "🔇 ミュート中" : "🔊 音声ON"}
-                  </button>
-                  <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
-                    + 別音声ファイルに変更
-                    <input type="file" accept="audio/*" onChange={handleSelectBgmFile} style={{ display: "none" }} />
-                  </label>
-                </div>
-
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 11, color: ui.textSub, whiteSpace: "nowrap" }}>
-                    アプリ内音量: {bgmCfg.muted ? "0%" : `${Math.round((bgmCfg.volume ?? 0.4) * 100)}%`}
-                  </span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.02"
-                    value={bgmCfg.muted ? 0 : bgmCfg.volume ?? 0.4}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      setState((prev) => ({
-                        ...prev,
-                        bgmConfig: {
-                          ...bgmCfg,
-                          volume: val,
-                          muted: val === 0,
-                        },
-                      }));
-                    }}
-                    style={{ width: "100%" }}
-                  />
-                </div>
-              </div>
-
-              <div style={styles.innerBox}>
-                <strong style={{ fontSize: 13 }}>メーカー公式ラインナップ（外部リンク）</strong>
-                <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>公式カタログ・オイル一覧リンク</div>
+                <div style={{ display: "grid", gap: 6 }}>
                   {EXTERNAL_LINKS.map((l) => (
                     <a
-                      key={l.name}
+                      key={l.url}
                       href={l.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        padding: "8px 10px",
-                        borderRadius: 8,
-                        background: ui.cardBg,
-                        border: `1px solid ${ui.innerBorder}`,
-                        color: ui.accent,
-                        textDecoration: "none",
-                        fontSize: 12,
-                        fontWeight: 700,
-                      }}
+                      style={{ color: ui.accent, fontSize: 12, textDecoration: "underline" }}
                     >
-                      <span>{l.name}</span>
-                      <span>↗</span>
+                      {l.name} ↗
                     </a>
                   ))}
                 </div>
               </div>
 
               <div style={styles.innerBox}>
-                <strong style={{ fontSize: 13 }}>データバックアップ（JSON保存 / 復元）</strong>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
-                  <button type="button" onClick={exportBackupJson} style={styles.pillBtn(true)}>
-                    ⬇ JSON保存
+                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>データバックアップ（JSON保存・復元）</div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button type="button" onClick={exportBackupJson} style={styles.primaryGlowBtnSmall}>
+                    JSON保存
                   </button>
-                  <label style={{ ...styles.pillBtn(false), textAlign: "center", cursor: "pointer" }}>
-                    ⬆ JSON復元
-                    <input type="file" accept=".json,application/json" onChange={importBackupJson} style={{ display: "none" }} />
+                  <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
+                    JSON復元
+                    <input type="file" accept="application/json" onChange={importBackupJson} style={{ display: "none" }} />
                   </label>
                 </div>
               </div>
@@ -6103,27 +6111,28 @@ export default function App() {
       )}
 
       <nav style={styles.bottomNav}>
-        {TABS.map((t) => {
-          const active = state.activeTab === t.id;
+        {TABS.map((tab) => {
+          const active = state.activeTab === tab.id;
           return (
             <button
-              key={t.id}
+              key={tab.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(tab.id)}
               style={{
-                background: "transparent",
+                background: active ? ui.accentSoft : "transparent",
                 border: "none",
+                borderRadius: 10,
                 color: active ? ui.accent : ui.textMuted,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
                 gap: 2,
+                padding: "4px 2px",
                 cursor: "pointer",
-                padding: 0,
               }}
             >
-              <span style={{ fontSize: 18 }}>{t.icon}</span>
-              <span style={{ fontSize: 10, fontWeight: active ? 800 : 500 }}>{t.label}</span>
+              <span style={{ fontSize: 17 }}>{tab.icon}</span>
+              <span style={{ fontSize: 10, fontWeight: active ? 700 : 500 }}>{tab.label}</span>
             </button>
           );
         })}
