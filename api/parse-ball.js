@@ -110,7 +110,7 @@ ${plainText}
           const fetched = await fetchPageDetails(String(url).trim());
           pageContext = `\n指定された公式ページ(${url})の抽出データ:\n${fetched.plainText}\n`;
         } catch {
-          pageContext = `\n指定された公式URL: ${url}\n`;
+          pageContext = `\n指定された公式URL: ${url}（ページ取得不可のためWeb検索で公式スペックを確認すること）\n`;
         }
       }
 
@@ -258,7 +258,6 @@ async function fetchPageDetails(targetUrl) {
     }
   }
 
-  // title / meta description / table / dl のスペック記述を優先抽出
   const titleMatch = htmlText.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const titleText = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim() : "";
 
@@ -347,33 +346,41 @@ async function callAiJson({
   }
   parts.push({ text: prompt });
 
-  const modelName = "gemini-2.5-flash";
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+  const candidateModels = ["gemini-3.8-flash", "gemini-3.5-flash"];
+  let lastError = null;
 
-  const requestBody = {
-    contents: [{ role: "user", parts }],
-    generationConfig: {
-      temperature: 0.1,
-      ...(useSearch ? {} : { responseMimeType: "application/json" }),
-    },
-    ...(useSearch ? { tools: [{ google_search: {} }] } : {}),
-  };
+  for (const modelName of candidateModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+    const requestBody = {
+      contents: [{ role: "user", parts }],
+      generationConfig: {
+        temperature: 0.1,
+        ...(useSearch ? {} : { responseMimeType: "application/json" }),
+      },
+      ...(useSearch ? { tools: [{ google_search: {} }] } : {}),
+    };
 
-  const resp = await fetch(endpoint, {
-    method: "POST",
-    signal: AbortSignal.timeout(30000),
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(requestBody),
-  });
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      signal: AbortSignal.timeout(30000),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(requestBody),
+    });
 
-  const json = await resp.json();
-  if (!resp.ok) {
-    throw new Error(json?.error?.message || `Gemini APIエラー (${resp.status})`);
+    const json = await resp.json();
+    if (resp.ok) {
+      const rawText =
+        json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+      return extractJsonObject(rawText);
+    }
+
+    lastError = new Error(json?.error?.message || `Gemini APIエラー (${resp.status})`);
+    if (resp.status !== 404) {
+      throw lastError;
+    }
   }
 
-  const rawText =
-    json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
-  return extractJsonObject(rawText);
+  throw lastError || new Error("Gemini APIの呼び出しに失敗しました。");
 }
 
 function extractJsonObject(rawText) {
