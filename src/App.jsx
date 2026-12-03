@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import bundledBgmUrl from "./assets/videoplayback.mp3";
+import { BALLS_CATALOG } from "./data/ballsCatalog";
 
 const STORAGE_KEY = "bowling_locker_state_v10";
 const IDB_NAME = "bowling_locker_idb";
@@ -313,365 +314,6 @@ function getSpecsForWeight(ball, weightStr = "15P") {
   };
 }
 
-const DEFAULT_CATALOG = [
-  {
-    id: "cat_abs_evoke_1",
-    name: "イヴォーク・ヒステリア",
-    enName: "EVOKE HYSTERIA",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "2026",
-    type: "非対称",
-    coverCategory: "パール",
-    coverName: "Propulsion MXV Pearl",
-    coreName: "Overload Asymmetric",
-    surface: "4000番",
-    rg: 2.48,
-    diff: 0.050,
-    mbDiff: 0.015,
-    weightSpecs: {
-      "16P": { rg: 2.48, diff: 0.048, coreStrength: 8.8, backendCut: 8.7 },
-      "15P": { rg: 2.48, diff: 0.050, coreStrength: 8.7, backendCut: 8.8 },
-      "14P": { rg: 2.51, diff: 0.045, coreStrength: 8.3, backendCut: 8.9 },
-      "13P": { rg: 2.57, diff: 0.036, coreStrength: 7.5, backendCut: 8.4 },
-      "12P": { rg: 2.64, diff: 0.027, coreStrength: 6.7, backendCut: 7.9 },
-    },
-    coreStrength: 8.7,
-    backendCut: 8.8,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_abs_1",
-    name: "ロイヤル・ベノム",
-    enName: "ROYAL VENOM",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "2026",
-    type: "対称",
-    coverCategory: "ハイブリッド",
-    coverName: "Propulsion MXV Hybrid",
-    coreName: "Gear",
-    surface: "3000番",
-    rg: 2.49,
-    diff: 0.046,
-    mbDiff: 0,
-    weightSpecs: {
-      "16P": { rg: 2.49, diff: 0.044, coreStrength: 7.0, backendCut: 7.4 },
-      "15P": { rg: 2.49, diff: 0.046, coreStrength: 6.8, backendCut: 7.5 },
-      "14P": { rg: 2.52, diff: 0.042, coreStrength: 6.4, backendCut: 7.7 },
-      "13P": { rg: 2.58, diff: 0.034, coreStrength: 5.7, backendCut: 7.2 },
-      "12P": { rg: 2.65, diff: 0.026, coreStrength: 5.0, backendCut: 6.8 },
-    },
-    coreStrength: 6.8,
-    backendCut: 7.5,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_abs_2",
-    name: "ベノム・ショック",
-    enName: "VENOM SHOCK",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "ソリッド",
-    coverName: "Turmoil MFS Solid",
-    coreName: "Gear",
-    surface: "4000番",
-    rg: 2.48,
-    diff: 0.034,
-    mbDiff: 0,
-    weightSpecs: {
-      "16P": { rg: 2.48, diff: 0.032, coreStrength: 6.4, backendCut: 5.7 },
-      "15P": { rg: 2.48, diff: 0.034, coreStrength: 6.2, backendCut: 5.8 },
-      "14P": { rg: 2.51, diff: 0.031, coreStrength: 5.8, backendCut: 6.0 },
-      "13P": { rg: 2.58, diff: 0.025, coreStrength: 5.1, backendCut: 5.5 },
-      "12P": { rg: 2.65, diff: 0.020, coreStrength: 4.5, backendCut: 5.0 },
-    },
-    coreStrength: 6.2,
-    backendCut: 5.8,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_abs_hyper",
-    name: "ハイパー・ベノム",
-    enName: "HYPER VENOM",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "パール",
-    coverName: "Propulsion MXR Pearl",
-    coreName: "Gear",
-    surface: "5500番LSP",
-    rg: 2.48,
-    diff: 0.034,
-    mbDiff: 0,
-    weightSpecs: {
-      "16P": { rg: 2.48, diff: 0.032, coreStrength: 5.9, backendCut: 7.8 },
-      "15P": { rg: 2.48, diff: 0.034, coreStrength: 5.7, backendCut: 7.9 },
-      "14P": { rg: 2.51, diff: 0.031, coreStrength: 5.3, backendCut: 8.1 },
-      "13P": { rg: 2.58, diff: 0.025, coreStrength: 4.7, backendCut: 7.6 },
-      "12P": { rg: 2.65, diff: 0.020, coreStrength: 4.1, backendCut: 7.1 },
-    },
-    coreStrength: 5.7,
-    backendCut: 7.9,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_abs_3",
-    name: "シャドウ・タンク",
-    enName: "SHADOW TANK",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "2026",
-    type: "対称",
-    coverCategory: "ウレタン",
-    coverName: "Frixion M5 Microcell",
-    coreName: "Flux",
-    surface: "1000番",
-    rg: 2.57,
-    diff: 0.015,
-    mbDiff: 0,
-    weightSpecs: {
-      "16P": { rg: 2.56, diff: 0.015, coreStrength: 3.8, backendCut: 3.3 },
-      "15P": { rg: 2.57, diff: 0.015, coreStrength: 3.6, backendCut: 3.4 },
-      "14P": { rg: 2.57, diff: 0.015, coreStrength: 3.3, backendCut: 3.5 },
-      "13P": { rg: 2.64, diff: 0.012, coreStrength: 2.9, backendCut: 3.2 },
-      "12P": { rg: 2.70, diff: 0.010, coreStrength: 2.5, backendCut: 3.0 },
-    },
-    coreStrength: 3.6,
-    backendCut: 3.4,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_abs_4",
-    name: "ジャッカル・ゴースト",
-    enName: "JACKAL GHOST",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "非対称",
-    coverCategory: "ソリッド",
-    coverName: "Coercion HFS Solid",
-    coreName: "Predator V2",
-    surface: "2000番",
-    rg: 2.47,
-    diff: 0.054,
-    mbDiff: 0.015,
-    weightSpecs: {
-      "16P": { rg: 2.47, diff: 0.052, coreStrength: 9.1, backendCut: 6.5 },
-      "15P": { rg: 2.47, diff: 0.054, coreStrength: 9.0, backendCut: 6.6 },
-      "14P": { rg: 2.50, diff: 0.049, coreStrength: 8.6, backendCut: 6.8 },
-    },
-    coreStrength: 9.0,
-    backendCut: 6.6,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_abs_elite",
-    name: "エリートパフォーマー・ハイブリッド",
-    enName: "ELITE PERFORMER HYBRID",
-    maker: "PRO-am",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "ハイブリッド",
-    coverName: "Performance Hybrid",
-    coreName: "Symmetric Core",
-    surface: "ポリッシュ",
-    rg: 2.51,
-    diff: 0.042,
-    mbDiff: 0,
-    weightSpecs: {
-      "15P": { rg: 2.51, diff: 0.042, coreStrength: 6.0, backendCut: 7.0 },
-      "14P": { rg: 2.54, diff: 0.038, coreStrength: 5.6, backendCut: 7.2 },
-      "13P": { rg: 2.60, diff: 0.030, coreStrength: 5.0, backendCut: 6.8 },
-    },
-    coreStrength: 6.0,
-    backendCut: 7.0,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_abs_5",
-    name: "ハニーバジャー・ダークアウト",
-    enName: "HONEY BADGER DARK OUT",
-    maker: "900GLOBAL",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "ハイブリッド",
-    coverName: "S70R Hybrid",
-    coreName: "Grapnel 2.0",
-    surface: "3000番",
-    rg: 2.50,
-    diff: 0.048,
-    mbDiff: 0,
-    weightSpecs: {
-      "15P": { rg: 2.50, diff: 0.048, coreStrength: 7.1, backendCut: 7.7 },
-      "14P": { rg: 2.53, diff: 0.044, coreStrength: 6.7, backendCut: 7.9 },
-      "13P": { rg: 2.58, diff: 0.037, coreStrength: 6.0, backendCut: 7.4 },
-    },
-    coreStrength: 7.1,
-    backendCut: 7.7,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_abs_6",
-    name: "ナノデス・アキュドライブ IV",
-    enName: "NANODESU ACCU DRIVE IV",
-    maker: "NANODESU",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "ソリッド",
-    coverName: "Nano Solid",
-    coreName: "Accu Drive Core",
-    surface: "2000番",
-    rg: 2.49,
-    diff: 0.044,
-    mbDiff: 0,
-    weightSpecs: {
-      "15P": { rg: 2.49, diff: 0.044, coreStrength: 7.2, backendCut: 6.3 },
-      "14P": { rg: 2.52, diff: 0.040, coreStrength: 6.8, backendCut: 6.5 },
-    },
-    coreStrength: 7.2,
-    backendCut: 6.3,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_abs_7",
-    name: "アスパイア（スペア）",
-    enName: "ASPIRE",
-    maker: "MOTIV",
-    distributor: "ABS系",
-    releaseYm: "定番",
-    type: "スペア",
-    coverCategory: "ポリ",
-    coverName: "Polyester",
-    coreName: "Turmoil Core",
-    surface: "ポリッシュ",
-    rg: 2.75,
-    diff: 0.028,
-    mbDiff: 0,
-    weightSpecs: {
-      "16P": { rg: 2.74, diff: 0.028, coreStrength: 1.8, backendCut: 1.5 },
-      "15P": { rg: 2.75, diff: 0.028, coreStrength: 1.8, backendCut: 1.5 },
-      "14P": { rg: 2.77, diff: 0.026, coreStrength: 1.6, backendCut: 1.4 },
-    },
-    coreStrength: 1.8,
-    backendCut: 1.5,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_sb_justaway",
-    name: "ジャスタウェイ",
-    enName: "JUSTAWAY",
-    maker: "SUNBRIDGE",
-    distributor: "サンブリッジ系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "パール",
-    coverName: "Reactive Pearl",
-    coreName: "Symmetric Core",
-    surface: "ポリッシュ",
-    rg: 2.53,
-    diff: 0.036,
-    mbDiff: 0,
-    weightSpecs: {
-      "15P": { rg: 2.53, diff: 0.036, coreStrength: 5.5, backendCut: 6.8 },
-      "14P": { rg: 2.56, diff: 0.033, coreStrength: 5.1, backendCut: 7.0 },
-      "13P": { rg: 2.62, diff: 0.026, coreStrength: 4.6, backendCut: 6.5 },
-    },
-    coreStrength: 5.5,
-    backendCut: 6.8,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_hisp_1",
-    name: "フェイズ II",
-    enName: "PHAZE II",
-    maker: "STORM",
-    distributor: "ハイスポーツ系",
-    releaseYm: "定番",
-    type: "対称",
-    coverCategory: "ソリッド",
-    coverName: "TX-16 Solid Reactive",
-    coreName: "Velocity Core",
-    surface: "3000番アブラロン",
-    rg: 2.48,
-    diff: 0.051,
-    mbDiff: 0,
-    weightSpecs: {
-      "15P": { rg: 2.48, diff: 0.051, coreStrength: 8.2, backendCut: 6.4 },
-      "14P": { rg: 2.51, diff: 0.046, coreStrength: 7.8, backendCut: 6.6 },
-    },
-    coreStrength: 8.2,
-    backendCut: 6.4,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_hisp_2",
-    name: "フィジックス・ブラックアウト",
-    enName: "PHYSIX BLACKOUT",
-    maker: "STORM",
-    distributor: "ハイスポーツ系",
-    releaseYm: "定番",
-    type: "非対称",
-    coverCategory: "ハイブリッド",
-    coverName: "NeX Hybrid Reactive",
-    coreName: "Atomic Core",
-    surface: "4000番アブラロン",
-    rg: 2.48,
-    diff: 0.053,
-    mbDiff: 0.017,
-    weightSpecs: {
-      "15P": { rg: 2.48, diff: 0.053, coreStrength: 8.7, backendCut: 7.8 },
-      "14P": { rg: 2.52, diff: 0.048, coreStrength: 8.3, backendCut: 8.0 },
-    },
-    coreStrength: 8.7,
-    backendCut: 7.8,
-    imageUrl: "",
-    imageUrls: [],
-  },
-  {
-    id: "cat_sb_1",
-    name: "ブラックウィドー 3.0",
-    enName: "BLACK WIDOW 3.0",
-    maker: "HAMMER",
-    distributor: "サンブリッジ系",
-    releaseYm: "定番",
-    type: "非対称",
-    coverCategory: "ソリッド",
-    coverName: "HK22 - Aggression Solid",
-    coreName: "Gas Mask",
-    surface: "2000番",
-    rg: 2.50,
-    diff: 0.058,
-    mbDiff: 0.016,
-    weightSpecs: {
-      "15P": { rg: 2.50, diff: 0.058, coreStrength: 8.8, backendCut: 7.2 },
-      "14P": { rg: 2.53, diff: 0.053, coreStrength: 8.4, backendCut: 7.4 },
-    },
-    coreStrength: 8.8,
-    backendCut: 7.2,
-    imageUrl: "",
-    imageUrls: [],
-  },
-];
-
 const INITIAL_NEWS = [
   {
     id: "n1",
@@ -766,7 +408,7 @@ const DEFAULT_STATE = {
   drillSheet: { span: "", fingerHole: "", thumbHole: "", pitch: "" },
   sessions: [],
   maintLogs: [],
-  catalog: DEFAULT_CATALOG,
+  catalog: BALLS_CATALOG,
   venues: DEFAULT_VENUES,
   tournaments: [],
   vouchers: [],
@@ -795,7 +437,7 @@ function normalizeTabId(tabId) {
 
 function mergeCatalogWithDefaults(savedCatalog = []) {
   const map = new Map();
-  DEFAULT_CATALOG.forEach((item) => map.set(item.name, item));
+  BALLS_CATALOG.forEach((item) => map.set(item.name, item));
   savedCatalog.forEach((item) => {
     if (!item?.name) return;
     const baseDef = map.get(item.name);
@@ -805,8 +447,8 @@ function mergeCatalogWithDefaults(savedCatalog = []) {
         new Set([...(baseDef.imageUrls || []), ...(item.imageUrls || []), item.imageUrl, baseDef.imageUrl].filter(Boolean))
       );
       map.set(item.name, {
-        ...baseDef,
         ...item,
+        ...baseDef,
         imageUrl: item.imageUrl || baseDef.imageUrl || "",
         imageUrls: mergedUrls,
       });
@@ -821,38 +463,45 @@ function mergeCatalogWithDefaults(savedCatalog = []) {
   return Array.from(map.values());
 }
 
-function fixBallMakersAndSpecs(balls = [], catalog = DEFAULT_CATALOG) {
+function fixBallMakersAndSpecs(balls = [], catalog = BALLS_CATALOG) {
   const catMap = new Map(catalog.map((c) => [c.name, c]));
   return balls.map((b) => {
     const inferred = inferMakerAndDistributor(b.name, b.enName, b.maker);
     const catItem = catMap.get(b.name);
     const sourceBall = catItem
       ? {
-          ...catItem,
           ...b,
-          weightSpecs: b.weightSpecs || catItem.weightSpecs,
-          rg: b.rg || catItem.rg,
-          diff: b.diff || catItem.diff,
-          coreStrength: b.coreStrength || catItem.coreStrength,
-          backendCut: b.backendCut || catItem.backendCut,
+          ...catItem,
+          id: b.id,
+          slot: b.slot,
+          weight: b.weight,
+          surface: b.surface || catItem.surface,
+          gamesSinceMaint: b.gamesSinceMaint,
+          totalGames: b.totalGames,
+          lastMaintType: b.lastMaintType,
+          maintDates: b.maintDates,
+          surfaceHistory: b.surfaceHistory,
         }
       : b;
     const wSpecs = getSpecsForWeight(sourceBall, b.weight || "15P");
     const mergedImgs = Array.from(
-      new Set([...(b.imageUrls || []), ...(catItem?.imageUrls || []), b.imageUrl, catItem?.imageUrl].filter(Boolean))
+      new Set([...(catItem?.imageUrls || []), ...(b.imageUrls || []), b.imageUrl, catItem?.imageUrl].filter(Boolean))
     );
     return {
       ...b,
-      maker: b.maker || inferred.maker,
-      distributor: inferred.distributor,
-      coverName: b.coverName || catItem?.coverName || "",
-      coreName: b.coreName || catItem?.coreName || "",
-      mbDiff: b.mbDiff ?? catItem?.mbDiff ?? 0,
+      maker: catItem?.maker || b.maker || inferred.maker,
+      distributor: catItem?.distributor || inferred.distributor,
+      coreType: catItem?.type || b.coreType || "対称",
+      coverCategory: catItem?.coverCategory || b.coverCategory || "ハイブリッド",
+      coverName: catItem?.coverName || b.coverName || "",
+      coreName: catItem?.coreName || b.coreName || "",
+      mbDiff: catItem?.mbDiff ?? b.mbDiff ?? 0,
       weightSpecs: sourceBall.weightSpecs,
       rg: wSpecs.rg,
       diff: wSpecs.diff,
       coreStrength: wSpecs.coreStrength,
       backendCut: wSpecs.backendCut,
+      officialUrl: catItem?.officialUrl || catItem?.sourceUrl || b.officialUrl || "",
       imageUrl: b.imageUrl || catItem?.imageUrl || "",
       imageUrls: mergedImgs,
       maintDates: b.maintDates || {},
@@ -2244,8 +1893,6 @@ export default function App() {
   const [laneSortPreset, setLaneSortPreset] = useState("house");
   const [arsenalSubSection, setArsenalSubSection] = useState("balls");
   const [selectedDetailBallId, setSelectedDetailBallId] = useState(null);
-  const [verifyingBallId, setVerifyingBallId] = useState(null);
-  const [verifyFeedback, setVerifyFeedback] = useState("");
   const [lastMaintUndo, setLastMaintUndo] = useState(null);
 
   const [newSurfaceDate, setNewSurfaceDate] = useState(getTodayStr());
@@ -3033,69 +2680,6 @@ export default function App() {
     }
   };
 
-  const handleVerifyBallWithOfficialAi = async (ball) => {
-    if (!ball) return;
-    setVerifyingBallId(ball.id);
-    setVerifyFeedback("公式サイトの公表スペックとWeb検索・AIで照合中...");
-    try {
-      const targetUrl = String(ball.officialUrl || ball.sourceUrl || "").trim();
-      const json = await postAiApi({
-        mode: "verify_ball_specs",
-        url: targetUrl,
-        ballName: ball.name,
-        enName: ball.enName || "",
-        maker: ball.maker || "",
-        weight: ball.weight || "15P",
-      });
-
-      const v = json.verified || {};
-      const inferred = inferMakerAndDistributor(v.officialName || ball.name, v.enName, v.maker);
-      const safeRg15 = Number(v.rg15) || ball.rg;
-      const safeDiff15 = Number(v.diff15) || ball.diff;
-      const safeMbDiff15 = Number(v.mbDiff15) ?? ball.mbDiff ?? 0;
-
-      setState((prev) => ({
-        ...prev,
-        balls: prev.balls.map((b) => {
-          if (b.id !== ball.id) return b;
-          const mergedBallForWeight = {
-            ...b,
-            rg: safeRg15,
-            diff: safeDiff15,
-            weightSpecs: v.weightSpecs || b.weightSpecs,
-          };
-          const wSpecs = getSpecsForWeight(mergedBallForWeight, b.weight || "15P");
-          return {
-            ...b,
-            name: v.officialName || b.name,
-            enName: v.enName || b.enName,
-            maker: v.maker || inferred.maker,
-            distributor: inferred.distributor,
-            coreType: v.coreType || b.coreType,
-            coverCategory: v.coverCategory || b.coverCategory,
-            coverName: v.coverName || b.coverName,
-            coreName: v.coreName || b.coreName,
-            surface: v.surface || b.surface,
-            mbDiff: safeMbDiff15,
-            weightSpecs: v.weightSpecs || b.weightSpecs,
-            rg: wSpecs.rg,
-            diff: wSpecs.diff,
-            coreStrength: wSpecs.coreStrength,
-            backendCut: wSpecs.backendCut,
-          };
-        }),
-      }));
-
-      setVerifyFeedback(
-        `照合完了（${v.maker || inferred.maker} / 15P: RG ${safeRg15}・Diff ${safeDiff15}）：${v.note || "スペックを最新値に補正しました"}`
-      );
-    } catch (err) {
-      setVerifyFeedback(`照合エラー: ${err.message}`);
-    } finally {
-      setVerifyingBallId(null);
-    }
-  };
-
   const handleVideoFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -3419,13 +3003,13 @@ export default function App() {
         const catItem = prev.catalog.find((c) => c.name === b.name);
         const sourceBall = catItem
           ? {
-              ...catItem,
               ...b,
-              weightSpecs: b.weightSpecs || catItem.weightSpecs,
-              rg: b.rg || catItem.rg,
-              diff: b.diff || catItem.diff,
-              coreStrength: b.coreStrength || catItem.coreStrength,
-              backendCut: b.backendCut || catItem.backendCut,
+              ...catItem,
+              weightSpecs: catItem.weightSpecs || b.weightSpecs,
+              rg: catItem.rg || b.rg,
+              diff: catItem.diff || b.diff,
+              coreStrength: catItem.coreStrength || b.coreStrength,
+              backendCut: catItem.backendCut || b.backendCut,
             }
           : b;
         const wSpecs = getSpecsForWeight(sourceBall, newWeight);
@@ -3579,8 +3163,8 @@ export default function App() {
           diff: wSpecs.diff,
           mbDiff: pickingBall.mbDiff ?? 0,
           weightSpecs: pickingBall.weightSpecs || undefined,
-          officialUrl: pickingBall.sourceUrl || "",
-          sourceUrl: pickingBall.sourceUrl || "",
+          officialUrl: pickingBall.officialUrl || pickingBall.sourceUrl || "",
+          sourceUrl: pickingBall.sourceUrl || pickingBall.officialUrl || "",
           isSpare: pickingBall.type === "スペア" || pickingBall.coverCategory === "ポリ",
           isSub: pickIsSub,
           gamesSinceMaint: 0,
@@ -4615,7 +4199,7 @@ export default function App() {
                     </button>
                   </div>
                   <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 8 }}>
-                    ※ ボールをタップすると詳細表示・表面番手履歴・公式URL登録・AI照合ができます
+                    ※ ボールをタップすると詳細表示・表面番手履歴・公式URL登録ができます
                   </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 4, marginBottom: 10 }}>
@@ -4664,7 +4248,6 @@ export default function App() {
                           <div
                             key={b.id}
                             onClick={() => {
-                              setVerifyFeedback("");
                               setNewSurfaceVal("");
                               setNewSurfaceMemo("");
                               setSelectedDetailBallId(b.id);
@@ -4848,10 +4431,7 @@ export default function App() {
                       return (
                         <div
                           key={b.id}
-                          onClick={() => {
-                            setVerifyFeedback("");
-                            setSelectedDetailBallId(b.id);
-                          }}
+                          onClick={() => setSelectedDetailBallId(b.id)}
                           style={{
                             position: "absolute",
                             left: `${leftPct}%`,
@@ -6013,7 +5593,7 @@ export default function App() {
             </div>
 
             {selectedDetailBall.weightSpecs && (
-              <div style={{ ...styles.innerBox, marginBottom: 10 }}>
+              <div style={styles.innerBox}>
                 <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>ポンド別公式RG・Diff一覧</div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, textAlign: "center", fontSize: 11 }}>
                   {["16P", "15P", "14P", "13P", "12P"].map((w) => {
@@ -6027,23 +5607,6 @@ export default function App() {
                     );
                   })}
                 </div>
-              </div>
-            )}
-
-            <button
-              type="button"
-              disabled={verifyingBallId === selectedDetailBall.id}
-              onClick={() => handleVerifyBallWithOfficialAi(selectedDetailBall)}
-              style={styles.primaryGlowBtn}
-            >
-              {verifyingBallId === selectedDetailBall.id
-                ? "公式サイト・AI照合中..."
-                : "🔍 公式スペックをAI照合・補正（Web検索＋登録URL対応）"}
-            </button>
-
-            {verifyFeedback && (
-              <div style={{ ...styles.innerBox, marginTop: 8, fontSize: 12, color: ui.accent, lineHeight: 1.5 }}>
-                {verifyFeedback}
               </div>
             )}
           </div>
@@ -6223,24 +5786,30 @@ export default function App() {
                       ui={ui}
                     />
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
-                      <select value={manualBall.maker} onChange={(e) => setManualBall({ ...manualBall, maker: e.target.value })} style={styles.input}>
+                      <select value={manualBall.maker} style={styles.input} onChange={(e) => setManualBall({ ...manualBall, maker: e.target.value })}>
                         {ALL_MAKERS.map((m) => (
                           <option key={m} value={m}>
                             {m}
                           </option>
                         ))}
                       </select>
-                      <select value={manualBall.type} onChange={(e) => setManualBall({ ...manualBall, type: e.target.value })} style={styles.input}>
-                        <option value="対称">対称</option>
-                        <option value="非対称">非対称</option>
-                        <option value="スペア">スペア</option>
+                      <select value={manualBall.type} style={styles.input} onChange={(e) => setManualBall({ ...manualBall, type: e.target.value })}>
+                        {["非対称", "対称", "スペア"].map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
                       </select>
-                      <select value={manualBall.coverCategory} onChange={(e) => setManualBall({ ...manualBall, coverCategory: e.target.value })} style={styles.input}>
-                        <option value="ソリッド">ソリッド</option>
-                        <option value="ハイブリッド">ハイブリッド</option>
-                        <option value="パール">パール</option>
-                        <option value="ウレタン">ウレタン</option>
-                        <option value="ポリ">ポリ</option>
+                      <select
+                        value={manualBall.coverCategory}
+                        style={styles.input}
+                        onChange={(e) => setManualBall({ ...manualBall, coverCategory: e.target.value })}
+                      >
+                        {["ソリッド", "ハイブリッド", "パール", "ウレタン", "ポリ"].map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.2fr", gap: 6 }}>
@@ -6260,7 +5829,7 @@ export default function App() {
                       />
                       <ClearableInput
                         value={manualBall.surface}
-                        placeholder="仕上げ"
+                        placeholder="表面仕上げ"
                         onChange={(e) => setManualBall({ ...manualBall, surface: e.target.value })}
                         style={styles.input}
                         ui={ui}
@@ -6274,81 +5843,75 @@ export default function App() {
 
                 <ClearableInput
                   value={modalSearch}
-                  placeholder="ボール名・英語名で検索"
+                  placeholder="ボール名・メーカーで検索（例: ベノム, MOTIV, フェイズ）"
                   onChange={(e) => setModalSearch(e.target.value)}
                   style={styles.input}
                   ui={ui}
                 />
 
-                <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr", gap: 6 }}>
-                  <select value={modalMaker} onChange={(e) => setModalMaker(e.target.value)} style={styles.input}>
-                    <option value="ALL">メーカー（全て）</option>
-                    {Object.entries(DISTRIBUTOR_GROUPS).map(([distName, makers]) => (
-                      <optgroup key={distName} label={distName}>
-                        {makers.map((mk) => (
-                          <option key={mk} value={mk}>
-                            {mk}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <select value={modalCore} onChange={(e) => setModalCore(e.target.value)} style={styles.input}>
-                    <option value="ALL">コア（全て）</option>
-                    <option value="対称">対称</option>
-                    <option value="非対称">非対称</option>
-                    <option value="スペア">スペア</option>
-                  </select>
-                  <select value={modalCover} onChange={(e) => setModalCover(e.target.value)} style={styles.input}>
-                    <option value="ALL">カバー（全て）</option>
-                    <option value="ソリッド">ソリッド</option>
-                    <option value="ハイブリッド">ハイブリッド</option>
-                    <option value="パール">パール</option>
-                    <option value="ウレタン">ウレタン</option>
-                    <option value="ポリ">ポリ</option>
-                  </select>
+                <div style={{ display: "flex", gap: 4, overflowX: "auto", paddingBottom: 4 }}>
+                  {["ALL", ...ALL_MAKERS].map((mk) => (
+                    <button key={mk} type="button" onClick={() => setModalMaker(mk)} style={{ ...styles.pillBtn(modalMaker === mk), whiteSpace: "nowrap" }}>
+                      {mk === "ALL" ? "全メーカー" : mk}
+                    </button>
+                  ))}
                 </div>
 
-                <div style={{ display: "grid", gap: 6, maxHeight: 300, overflowY: "auto" }}>
+                <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                  {["ALL", "非対称", "対称", "スペア"].map((c) => (
+                    <button key={c} type="button" onClick={() => setModalCore(c)} style={styles.pillBtn(modalCore === c)}>
+                      {c === "ALL" ? "全コア" : c}
+                    </button>
+                  ))}
+                  {["ALL", "ソリッド", "ハイブリッド", "パール", "ウレタン", "ポリ"].map((cv) => (
+                    <button key={cv} type="button" onClick={() => setModalCover(cv)} style={styles.pillBtn(modalCover === cv)}>
+                      {cv === "ALL" ? "全カバー" : cv}
+                    </button>
+                  ))}
+                </div>
+
+                <div style={{ display: "grid", gap: 6, maxHeight: 330, overflowY: "auto" }}>
                   {filteredModalCatalog.map((item) => {
                     const badge = COVER_BADGE_COLORS[item.coverCategory] || COVER_BADGE_COLORS["ハイブリッド"];
                     return (
-                      <button
+                      <div
                         key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setPickingBall(item);
-                          setPickWeight("15P");
-                          setPickSurface(item.surface || "箱出し");
-                          setPickImageUrl(item.imageUrl || "");
-                          setPickIsSub(false);
-                        }}
                         style={{
                           ...styles.innerBox,
                           display: "flex",
+                          justifyContent: "space-between",
                           alignItems: "center",
-                          gap: 10,
-                          textAlign: "left",
-                          color: ui.text,
-                          cursor: "pointer",
+                          gap: 8,
                         }}
                       >
-                        <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 3)} size={40} ui={ui} />
-                        <div style={{ flex: 1 }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <strong>{item.name}</strong>
-                            <span style={{ fontSize: 11, color: ui.accent }}>選択 ›</span>
-                          </div>
-                          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 2 }}>
-                            <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 4, background: badge.bg, color: badge.text, border: `1px solid ${badge.border}` }}>
-                              {item.coverCategory}
-                            </span>
-                            <span style={{ fontSize: 11, color: ui.textMuted }}>
-                              {item.maker} / {item.type} / 15P RG {item.rg}
-                            </span>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
+                          <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 3)} size={42} ui={ui} />
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap" }}>
+                              <strong style={{ fontSize: 13 }}>{item.name}</strong>
+                              <span style={{ fontSize: 10, padding: "1px 5px", borderRadius: 4, background: badge.bg, color: badge.text, border: `1px solid ${badge.border}` }}>
+                                {item.coverCategory}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: 11, color: ui.textMuted }}>
+                              {item.maker} ({item.distributor}) ・ 15P: RG {item.rg} / Diff {item.diff}
+                            </div>
                           </div>
                         </div>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPickingBall(item);
+                            setPickWeight("15P");
+                            setPickSurface(item.surface || "箱出し");
+                            setPickImageUrl(item.imageUrl || "");
+                            setPickIsSub(false);
+                          }}
+                          style={styles.primaryGlowBtnSmall}
+                        >
+                          選択
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -6362,200 +5925,177 @@ export default function App() {
         <div style={styles.modalBackdrop} onClick={() => setShowAdminDrawer(false)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong style={{ fontSize: 16 }}>⚙ テーマ・公式リンク・APIキー・BGM設定</strong>
+              <strong style={{ fontSize: 16 }}>⚙ 設定・テーマ・各自APIキー・BGM・バックアップ</strong>
               <button type="button" onClick={() => setShowAdminDrawer(false)} style={styles.pillBtn(false)}>
                 閉じる ✕
               </button>
             </div>
 
-            <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <strong style={{ fontSize: 13 }}>🔑 AI機能用 APIキー設定（各自取得したキーを入力）</strong>
-              <p style={{ fontSize: 11, color: ui.textMuted, margin: "4px 0 8px", lineHeight: 1.5 }}>
-                スコア写真読取・レーンコンディション分析・ボール公式スペック照合に使うご自身のAPIキーを端末内のみに保存します（未入力の場合はAI機能が動作しません）。
-              </p>
+            <div style={{ display: "grid", gap: 10 }}>
+              <div style={styles.innerBox}>
+                <strong style={{ fontSize: 13, color: ui.accent }}>🎨 アプリテーマ切替（ナイト / ライト / キュート）</strong>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: 8 }}>
+                  {Object.values(THEMES).map((th) => (
+                    <button
+                      key={th.id}
+                      type="button"
+                      onClick={() => setState((prev) => ({ ...prev, theme: th.id }))}
+                      style={styles.pillBtn(state.theme === th.id)}
+                    >
+                      {th.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 8 }}>
-                {[
-                  { id: "gemini", label: "Google Gemini API" },
-                  { id: "chatgpt", label: "OpenAI (ChatGPT) API" },
-                ].map((prov) => (
+              <div style={styles.innerBox}>
+                <strong style={{ fontSize: 13, color: ui.accent }}>🤖 AI解析用 APIキー設定（各自取得したキーを使用）</strong>
+                <div style={{ fontSize: 11, color: ui.textMuted, margin: "4px 0 6px", lineHeight: 1.5 }}>
+                  スコア写真読取・オイル表AI分析・公式URL取込には、ご自身で取得した <strong>Gemini APIキー</strong> または <strong>OpenAI (ChatGPT) APIキー</strong> を入力してください（端末内にのみ保存されます）。
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 6 }}>
                   <button
-                    key={prov.id}
                     type="button"
                     onClick={() =>
                       setState((prev) => ({
                         ...prev,
-                        aiConfig: { ...(prev.aiConfig || DEFAULT_STATE.aiConfig), provider: prov.id },
+                        aiConfig: { ...aiCfg, provider: "gemini" },
                       }))
                     }
-                    style={styles.pillBtn(aiCfg.provider === prov.id)}
+                    style={styles.pillBtn(aiCfg.provider !== "chatgpt")}
                   >
-                    {prov.label}
+                    Gemini API
                   </button>
-                ))}
-              </div>
-
-              <ClearableInput
-                type="password"
-                value={aiCfg.userApiKey || ""}
-                placeholder={
-                  aiCfg.provider === "chatgpt"
-                    ? "sk-... （OpenAI APIキーを入力）"
-                    : "AIza... （Google Gemini APIキーを入力）"
-                }
-                onChange={(e) =>
-                  setState((prev) => ({
-                    ...prev,
-                    aiConfig: { ...(prev.aiConfig || DEFAULT_STATE.aiConfig), userApiKey: e.target.value },
-                  }))
-                }
-                style={styles.input}
-                ui={ui}
-              />
-
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6, fontSize: 11 }}>
-                <a
-                  href="https://aistudio.google.com/app/apikey"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: ui.accent, fontWeight: 700, textDecoration: "underline" }}
-                >
-                  Google AI Studio でGeminiキーを取得 ↗
-                </a>
-                <a
-                  href="https://platform.openai.com/api-keys"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: ui.accent, fontWeight: 700, textDecoration: "underline" }}
-                >
-                  OpenAI でAPIキーを取得 ↗
-                </a>
-              </div>
-            </div>
-
-            <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <strong style={{ fontSize: 13 }}>🎨 画面カラーテーマ切替</strong>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: 8 }}>
-                {Object.values(THEMES).map((th) => (
                   <button
-                    key={th.id}
                     type="button"
-                    onClick={() => setState((prev) => ({ ...prev, theme: th.id }))}
-                    style={styles.pillBtn(state.theme === th.id)}
+                    onClick={() =>
+                      setState((prev) => ({
+                        ...prev,
+                        aiConfig: { ...aiCfg, provider: "chatgpt" },
+                      }))
+                    }
+                    style={styles.pillBtn(aiCfg.provider === "chatgpt")}
                   >
-                    {th.label}
+                    ChatGPT (OpenAI) API
                   </button>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                <strong style={{ fontSize: 13 }}>🎵 BGM設定（アプリ専用音量・端末音量と別）</strong>
-                <span style={{ fontSize: 10, color: bgmPlaying ? "#10b981" : ui.textMuted, fontWeight: 700 }}>
-                  {bgmPlaying ? "● 再生中" : "■ 停止中"}
-                </span>
-              </div>
-              <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 4 }}>
-                音源: <strong>{bgmCfg.fileName || "src/assets/videoplayback.mp3"}</strong>（アプリを閉じると自動停止）
-              </div>
-
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                <button type="button" onClick={toggleBgmPlay} style={styles.primaryGlowBtnSmall}>
-                  {bgmPlaying ? "⏸ 一時停止" : "▶ 再生"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setState((prev) => ({
-                      ...prev,
-                      bgmConfig: { ...bgmCfg, muted: !bgmCfg.muted },
-                    }))
-                  }
-                  style={{
-                    ...styles.pillBtn(Boolean(bgmCfg.muted)),
-                    borderColor: bgmCfg.muted ? "#ef4444" : ui.inputBorder,
-                    color: bgmCfg.muted ? "#ef4444" : ui.textSub,
-                  }}
-                >
-                  {bgmCfg.muted ? "🔇 ミュート解除" : "🔊 ミュート"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setState((prev) => ({
-                      ...prev,
-                      bgmConfig: { ...bgmCfg, loop: !bgmCfg.loop },
-                    }))
-                  }
-                  style={styles.pillBtn(Boolean(bgmCfg.loop))}
-                >
-                  🔁 ループ {bgmCfg.loop ? "ON" : "OFF"}
-                </button>
-              </div>
-
-              <div style={{ marginTop: 8 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginBottom: 4 }}>
-                  <span>アプリ内BGM音量（iPhone/PC本体音量とは独立）</span>
-                  <strong style={{ color: ui.accent }}>
-                    {bgmCfg.muted ? "ミュート (0%)" : `${Math.round(Number(bgmCfg.volume ?? 0.4) * 100)}%`}
-                  </strong>
                 </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.02"
-                  value={bgmCfg.muted ? 0 : Number(bgmCfg.volume ?? 0.4)}
-                  onChange={(e) => {
-                    const v = Number(e.target.value);
+                <ClearableInput
+                  type="password"
+                  value={aiCfg.userApiKey}
+                  placeholder={
+                    aiCfg.provider === "chatgpt"
+                      ? "sk-... (OpenAI APIキーを入力)"
+                      : "AIza... (Google Gemini APIキーを入力)"
+                  }
+                  onChange={(e) =>
                     setState((prev) => ({
                       ...prev,
-                      bgmConfig: {
-                        ...bgmCfg,
-                        volume: v,
-                        muted: v === 0,
-                      },
-                    }));
-                  }}
-                  style={{ width: "100%" }}
+                      aiConfig: { ...aiCfg, userApiKey: e.target.value },
+                    }))
+                  }
+                  style={styles.input}
+                  ui={ui}
                 />
+                <div style={{ fontSize: 10.5, color: aiCfg.userApiKey ? "#059669" : "#d97706", marginTop: 4, fontWeight: 700 }}>
+                  {aiCfg.userApiKey
+                    ? `✓ ${aiCfg.provider === "chatgpt" ? "OpenAI" : "Gemini"} APIキー設定済み`
+                    : "⚠ 未設定（AI機能を使う場合は入力してください）"}
+                </div>
               </div>
 
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                <label style={{ ...styles.pillBtn(false), cursor: "pointer", fontSize: 11 }}>
-                  📁 別の音声ファイルへ入替
-                  <input type="file" accept="audio/*" onChange={handleSelectBgmFile} style={{ display: "none" }} />
-                </label>
-                {bgmCfg.fileName && (
-                  <button type="button" onClick={handleClearBgm} style={styles.dangerBtnSmall}>
-                    同梱の videoplayback.mp3 に戻す
+              <div style={styles.innerBox}>
+                <strong style={{ fontSize: 13, color: ui.accent }}>🎵 BGM（アプリ内音量＆ミュート調整）</strong>
+                <div style={{ fontSize: 11, color: ui.textMuted, margin: "4px 0 6px", lineHeight: 1.5 }}>
+                  再生中: <strong>{bgmCfg.fileName || "src/assets/videoplayback.mp3（同梱）"}</strong>（アプリを閉じると自動停止します）
+                </div>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
+                  <button type="button" onClick={toggleBgmPlay} style={styles.primaryGlowBtnSmall}>
+                    {bgmPlaying ? "⏸ 一時停止" : "▶ 再生"}
                   </button>
-                )}
-              </div>
-            </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setState((prev) => ({
+                        ...prev,
+                        bgmConfig: { ...bgmCfg, muted: !bgmCfg.muted },
+                      }))
+                    }
+                    style={styles.pillBtn(Boolean(bgmCfg.muted))}
+                  >
+                    {bgmCfg.muted ? "🔇 ミュート中" : "🔊 音声ON"}
+                  </button>
+                  <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
+                    + 別音声ファイルに変更
+                    <input type="file" accept="audio/*" onChange={handleSelectBgmFile} style={{ display: "none" }} />
+                  </label>
+                </div>
 
-            <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <strong style={{ fontSize: 13 }}>🌐 ボウリング場・メーカー公式リンク</strong>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
-                {EXTERNAL_LINKS.map((l) => (
-                  <a key={l.name} href={l.url} target="_blank" rel="noopener noreferrer" style={{ ...styles.pillBtn(true), textDecoration: "none" }}>
-                    {l.name} ↗
-                  </a>
-                ))}
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 11, color: ui.textSub, whiteSpace: "nowrap" }}>
+                    アプリ内音量: {bgmCfg.muted ? "0%" : `${Math.round((bgmCfg.volume ?? 0.4) * 100)}%`}
+                  </span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.02"
+                    value={bgmCfg.muted ? 0 : bgmCfg.volume ?? 0.4}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setState((prev) => ({
+                        ...prev,
+                        bgmConfig: {
+                          ...bgmCfg,
+                          volume: val,
+                          muted: val === 0,
+                        },
+                      }));
+                    }}
+                    style={{ width: "100%" }}
+                  />
+                </div>
               </div>
-            </div>
 
-            <div style={styles.innerBox}>
-              <strong style={{ fontSize: 13 }}>💾 バックアップ（別端末・更新時の復元用）</strong>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-                <button type="button" onClick={exportBackupJson} style={styles.pillBtn(true)}>
-                  JSONで書き出し
-                </button>
-                <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
-                  JSONから復元
-                  <input type="file" accept="application/json" onChange={importBackupJson} style={{ display: "none" }} />
-                </label>
+              <div style={styles.innerBox}>
+                <strong style={{ fontSize: 13 }}>メーカー公式ラインナップ（外部リンク）</strong>
+                <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
+                  {EXTERNAL_LINKS.map((l) => (
+                    <a
+                      key={l.name}
+                      href={l.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        padding: "8px 10px",
+                        borderRadius: 8,
+                        background: ui.cardBg,
+                        border: `1px solid ${ui.innerBorder}`,
+                        color: ui.accent,
+                        textDecoration: "none",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span>{l.name}</span>
+                      <span>↗</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+
+              <div style={styles.innerBox}>
+                <strong style={{ fontSize: 13 }}>データバックアップ（JSON保存 / 復元）</strong>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+                  <button type="button" onClick={exportBackupJson} style={styles.pillBtn(true)}>
+                    ⬇ JSON保存
+                  </button>
+                  <label style={{ ...styles.pillBtn(false), textAlign: "center", cursor: "pointer" }}>
+                    ⬆ JSON復元
+                    <input type="file" accept=".json,application/json" onChange={importBackupJson} style={{ display: "none" }} />
+                  </label>
+                </div>
               </div>
             </div>
           </div>
@@ -6563,13 +6103,13 @@ export default function App() {
       )}
 
       <nav style={styles.bottomNav}>
-        {TABS.map((tab) => {
-          const active = state.activeTab === tab.id;
+        {TABS.map((t) => {
+          const active = state.activeTab === t.id;
           return (
             <button
-              key={tab.id}
+              key={t.id}
               type="button"
-              onClick={() => setTab(tab.id)}
+              onClick={() => setTab(t.id)}
               style={{
                 background: "transparent",
                 border: "none",
@@ -6578,13 +6118,12 @@ export default function App() {
                 flexDirection: "column",
                 alignItems: "center",
                 gap: 2,
-                fontSize: 10,
-                fontWeight: active ? 700 : 500,
                 cursor: "pointer",
+                padding: 0,
               }}
             >
-              <span style={{ fontSize: 17 }}>{tab.icon}</span>
-              <span>{tab.label}</span>
+              <span style={{ fontSize: 18 }}>{t.icon}</span>
+              <span style={{ fontSize: 10, fontWeight: active ? 800 : 500 }}>{t.label}</span>
             </button>
           );
         })}
