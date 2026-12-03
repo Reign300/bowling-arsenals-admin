@@ -39,6 +39,7 @@ export default async function handler(req, res) {
 
       const targetUrl = String(url).trim();
       const htmlResp = await fetch(targetUrl, {
+        signal: AbortSignal.timeout(10000),
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -55,12 +56,11 @@ export default async function handler(req, res) {
 
       const htmlText = await htmlResp.text();
 
-      // 画像URLを抽出
       const foundUrls = [];
       const imgRegex = /(?:src|data-src|data-lazy-src)=["']([^"']+\.(?:jpg|jpeg|png|webp)(?:\?[^"']*)?)["']/gi;
       let m;
       while ((m = imgRegex.exec(htmlText)) !== null) {
-        let rawSrc = m[1].trim();
+        const rawSrc = m[1].trim();
         if (!rawSrc || /logo|icon|banner|sprite|avatar|btn|arrow|header|footer|sns/i.test(rawSrc)) continue;
         try {
           const absUrl = new URL(rawSrc, targetUrl).href;
@@ -70,7 +70,6 @@ export default async function handler(req, res) {
         }
       }
 
-      // テキスト抽出
       const plainText = htmlText
         .replace(/<script[\s\S]*?<\/script>/gi, " ")
         .replace(/<style[\s\S]*?<\/style>/gi, " ")
@@ -113,16 +112,17 @@ ${plainText}
           ...parsed,
           sourceUrl: targetUrl,
           imageUrl: parsed?.imageUrl || foundUrls[0] || "",
-          imageUrls: Array.isArray(parsed?.imageUrls) && parsed.imageUrls.length
-            ? parsed.imageUrls
-            : foundUrls.slice(0, 4),
+          imageUrls:
+            Array.isArray(parsed?.imageUrls) && parsed.imageUrls.length
+              ? parsed.imageUrls
+              : foundUrls.slice(0, 4),
         },
       });
     }
 
     // 2. 公式サイトスペック照合モード
     if (mode === "verify_ball_specs") {
-      const prompt = `ボウリングボール「${ballName}」（英名: ${enName || "不明"} / メーカー: ${maker \vert{}\vert{} "不明"} / 選択ポンド: ${weight || "15P"}）について、メーカー公式公表スペックに基づき正確な値を整理し、純粋なJSONのみを返してください。Markdown記号は不要です。
+      const prompt = `ボウリングボール「${ballName}」（英名: ${enName || "不明"} / メーカー: ${maker || "不明"} / 選択ポンド: ${weight || "15P"}）について、メーカー公式公表スペックに基づき正確な値を整理し、純粋なJSONのみを返してください。Markdown記号は不要です。
 
 出力JSON形式:
 {
@@ -181,7 +181,7 @@ ${plainText}
       return res.status(200).json({ ok: true, analysis });
     }
 
-    // 4. スコア写真読取モード（スコア・日付・使用レーン・会場ヒント抽出）
+    // 4. スコア写真読取モード
     if (!imageBase64) {
       return res.status(400).json({ ok: false, error: "画像データがありません。" });
     }
@@ -235,6 +235,7 @@ async function callAiJson({ provider, apiKey, prompt, imageBase64 = "", mimeType
 
     const resp = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
+      signal: AbortSignal.timeout(30000),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
@@ -254,7 +255,6 @@ async function callAiJson({ provider, apiKey, prompt, imageBase64 = "", mimeType
     return extractJsonObject(rawText);
   }
 
-  // Gemini API
   const parts = [];
   if (imageBase64) {
     parts.push({
@@ -272,6 +272,7 @@ async function callAiJson({ provider, apiKey, prompt, imageBase64 = "", mimeType
 
   const resp = await fetch(endpoint, {
     method: "POST",
+    signal: AbortSignal.timeout(30000),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ role: "user", parts }],
