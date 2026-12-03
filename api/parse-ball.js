@@ -266,9 +266,8 @@ async function callAiJson({ provider, apiKey, prompt, imageBase64 = "", mimeType
   }
   parts.push({ text: prompt });
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-    apiKey
-  )}`;
+  const modelName = "gemini-3.5-flash-lite";
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
 
   const resp = await fetch(endpoint, {
     method: "POST",
