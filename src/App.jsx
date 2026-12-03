@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+﻿import React, { useEffect, useMemo, useRef, useState } from "react";
 import bundledBgmUrl from "./assets/videoplayback.mp3";
-import { BALLS_CATALOG } from "./data/ballsCatalog";
+import { BALLS_CATALOG } from "./data/ballCatalog";
 
 const STORAGE_KEY = "bowling_locker_state_v10";
 const IDB_NAME = "bowling_locker_idb";
@@ -8,19 +8,19 @@ const IDB_STORE = "kv";
 const DOUBOX_VENUES_URL = "https://www.doubox-app.com/venues";
 
 const TABS = [
-  { id: "stats", label: "成績", icon: "📊" },
-  { id: "arsenal", label: "アーセナル", icon: "🎳" },
-  { id: "home", label: "ホーム", icon: "🏠" },
-  { id: "tools", label: "ツール", icon: "🧰" },
-  { id: "adjust", label: "アジャスト", icon: "📐" },
+  { id: "stats", label: "謌千ｸｾ", icon: "投" },
+  { id: "arsenal", label: "繧｢繝ｼ繧ｻ繝翫Ν", icon: "宍" },
+  { id: "home", label: "繝帙・繝", icon: "匠" },
+  { id: "tools", label: "繝・・繝ｫ", icon: "ｧｰ" },
+  { id: "adjust", label: "繧｢繧ｸ繝｣繧ｹ繝・, icon: "盗" },
 ];
 
-const CIRCLED_NUMS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"];
+const CIRCLED_NUMS = ["竭", "竭｡", "竭｢", "竭｣", "竭､", "竭･", "竭ｦ", "竭ｧ", "竭ｨ", "竭ｩ"];
 
 const THEMES = {
   night: {
     id: "night",
-    label: "🌙 ナイト",
+    label: "嫌 繝翫う繝・,
     shellBg: "#070d19",
     text: "#f1f5f9",
     textMuted: "#94a3b8",
@@ -44,7 +44,7 @@ const THEMES = {
   },
   light: {
     id: "light",
-    label: "☀️ ライト",
+    label: "笘・・繝ｩ繧､繝・,
     shellBg: "#f8fafc",
     text: "#0f172a",
     textMuted: "#64748b",
@@ -68,7 +68,7 @@ const THEMES = {
   },
   cute: {
     id: "cute",
-    label: "🩷 キュート",
+    label: "ｩｷ 繧ｭ繝･繝ｼ繝・,
     shellBg: "#fff5f8",
     text: "#3b1528",
     textMuted: "#9d4edd",
@@ -93,9 +93,9 @@ const THEMES = {
 };
 
 const DISTRIBUTOR_GROUPS = {
-  ABS系: ["MOTIV", "900GLOBAL", "NANODESU", "COLUMBIA 300", "PRO-am"],
-  ハイスポーツ系: ["STORM", "ROTO GRIP"],
-  サンブリッジ系: ["BRUNSWICK", "HAMMER", "RADICAL", "DV8", "EBONITE", "TRACK", "SUNBRIDGE"],
+  ABS邉ｻ: ["MOTIV", "900GLOBAL", "NANODESU", "COLUMBIA 300", "PRO-am"],
+  繝上う繧ｹ繝昴・繝・ｳｻ: ["STORM", "ROTO GRIP"],
+  繧ｵ繝ｳ繝悶Μ繝・ず邉ｻ: ["BRUNSWICK", "HAMMER", "RADICAL", "DV8", "EBONITE", "TRACK", "SUNBRIDGE"],
 };
 
 const ALL_MAKERS = [
@@ -116,35 +116,35 @@ const ALL_MAKERS = [
 ];
 
 const EXTERNAL_LINKS = [
-  { name: "Doubox ボウリング場・オイル一覧", url: DOUBOX_VENUES_URL },
-  { name: "ABS ボール一覧", url: "https://www.absbowling.co.jp/product-category/cat01/" },
-  { name: "HI-SP ボール一覧", url: "https://hi-sp.co.jp/product-category/ball/" },
-  { name: "サンブリッジ ボール一覧", url: "https://www.sunbridge-group.com/product/product_cat/ball/" },
+  { name: "Doubox 繝懊え繝ｪ繝ｳ繧ｰ蝣ｴ繝ｻ繧ｪ繧､繝ｫ荳隕ｧ", url: DOUBOX_VENUES_URL },
+  { name: "ABS 繝懊・繝ｫ荳隕ｧ", url: "https://www.absbowling.co.jp/product-category/cat01/" },
+  { name: "HI-SP 繝懊・繝ｫ荳隕ｧ", url: "https://hi-sp.co.jp/product-category/ball/" },
+  { name: "繧ｵ繝ｳ繝悶Μ繝・ず 繝懊・繝ｫ荳隕ｧ", url: "https://www.sunbridge-group.com/product/product_cat/ball/" },
 ];
 
 const COVER_BADGE_COLORS = {
-  ポリ: { bg: "#1e3a5f", text: "#93c5fd", border: "#3b82f6" },
-  ウレタン: { bg: "#422006", text: "#fcd34d", border: "#f59e0b" },
-  ソリッド: { bg: "#451a1a", text: "#fca5a5", border: "#ef4444" },
-  ハイブリッド: { bg: "#064e3b", text: "#6ee7b7", border: "#10b981" },
-  パール: { bg: "#311042", text: "#d8b4fe", border: "#a855f7" },
+  繝昴Μ: { bg: "#1e3a5f", text: "#93c5fd", border: "#3b82f6" },
+  繧ｦ繝ｬ繧ｿ繝ｳ: { bg: "#422006", text: "#fcd34d", border: "#f59e0b" },
+  繧ｽ繝ｪ繝・ラ: { bg: "#451a1a", text: "#fca5a5", border: "#ef4444" },
+  繝上う繝悶Μ繝・ラ: { bg: "#064e3b", text: "#6ee7b7", border: "#10b981" },
+  繝代・繝ｫ: { bg: "#311042", text: "#d8b4fe", border: "#a855f7" },
 };
 
 const DEFAULT_VENUES = [
   {
     id: "v_def_corona_sendai",
-    name: "コロナキャットボウル仙台店",
-    prefecture: "宮城県",
+    name: "繧ｳ繝ｭ繝翫く繝｣繝・ヨ繝懊え繝ｫ莉吝床蠎・,
+    prefecture: "螳ｮ蝓守恁",
     lanes: "36",
-    oilMemo: "ホームセンター / 各種チャレンジ・スポーツコンディション実施",
+    oilMemo: "繝帙・繝繧ｻ繝ｳ繧ｿ繝ｼ / 蜷・ｨｮ繝√Ε繝ｬ繝ｳ繧ｸ繝ｻ繧ｹ繝昴・繝・さ繝ｳ繝・ぅ繧ｷ繝ｧ繝ｳ螳滓命",
     douboxUrl: DOUBOX_VENUES_URL,
     oilImageUrl: "",
     oilAnalysis: null,
   },
   {
     id: "v_def_bogey_sendai",
-    name: "ボウルサンシャイン仙台",
-    prefecture: "宮城県",
+    name: "繝懊え繝ｫ繧ｵ繝ｳ繧ｷ繝｣繧､繝ｳ莉吝床",
+    prefecture: "螳ｮ蝓守恁",
     lanes: "32",
     oilMemo: "",
     douboxUrl: DOUBOX_VENUES_URL,
@@ -153,8 +153,8 @@ const DEFAULT_VENUES = [
   },
   {
     id: "v_def_round1_sendai_kurumi",
-    name: "ラウンドワンスタジアム 仙台苦竹店",
-    prefecture: "宮城県",
+    name: "繝ｩ繧ｦ繝ｳ繝峨Ρ繝ｳ繧ｹ繧ｿ繧ｸ繧｢繝 莉吝床闍ｦ遶ｹ蠎・,
+    prefecture: "螳ｮ蝓守恁",
     lanes: "36",
     oilMemo: "",
     douboxUrl: DOUBOX_VENUES_URL,
@@ -163,8 +163,8 @@ const DEFAULT_VENUES = [
   },
   {
     id: "v_def_round1_sendai_izumi",
-    name: "ラウンドワン 仙台泉店",
-    prefecture: "宮城県",
+    name: "繝ｩ繧ｦ繝ｳ繝峨Ρ繝ｳ 莉吝床豕牙ｺ・,
+    prefecture: "螳ｮ蝓守恁",
     lanes: "32",
     oilMemo: "",
     douboxUrl: DOUBOX_VENUES_URL,
@@ -173,18 +173,18 @@ const DEFAULT_VENUES = [
   },
   {
     id: "v_def_tsuruoka_yamate",
-    name: "鶴岡ヤマテボウル",
-    prefecture: "山形県",
+    name: "鮓ｴ蟯｡繝､繝槭ユ繝懊え繝ｫ",
+    prefecture: "螻ｱ蠖｢逵・,
     lanes: "24",
-    oilMemo: "山形遠征・プロチャレ会場",
+    oilMemo: "螻ｱ蠖｢驕蠕√・繝励Ο繝√Ε繝ｬ莨壼ｴ",
     douboxUrl: DOUBOX_VENUES_URL,
     oilImageUrl: "",
     oilAnalysis: null,
   },
   {
     id: "v_def_yamagata_family",
-    name: "山形ファミリーボウル",
-    prefecture: "山形県",
+    name: "螻ｱ蠖｢繝輔ぃ繝溘Μ繝ｼ繝懊え繝ｫ",
+    prefecture: "螻ｱ蠖｢逵・,
     lanes: "32",
     oilMemo: "",
     douboxUrl: DOUBOX_VENUES_URL,
@@ -193,8 +193,8 @@ const DEFAULT_VENUES = [
   },
   {
     id: "v_def_utsunomiya_gold",
-    name: "宇都宮ゴールドレーン",
-    prefecture: "栃木県",
+    name: "螳・・螳ｮ繧ｴ繝ｼ繝ｫ繝峨Ξ繝ｼ繝ｳ",
+    prefecture: "譬・惠逵・,
     lanes: "36",
     oilMemo: "",
     douboxUrl: DOUBOX_VENUES_URL,
@@ -203,8 +203,8 @@ const DEFAULT_VENUES = [
   },
   {
     id: "v_def_oyama_gold",
-    name: "小山ゴールドレーン",
-    prefecture: "栃木県",
+    name: "蟆丞ｱｱ繧ｴ繝ｼ繝ｫ繝峨Ξ繝ｼ繝ｳ",
+    prefecture: "譬・惠逵・,
     lanes: "36",
     oilMemo: "",
     douboxUrl: DOUBOX_VENUES_URL,
@@ -230,37 +230,37 @@ function mergeVenuesWithDefaults(savedVenues = []) {
 
 function inferMakerAndDistributor(name = "", enName = "", currentMaker = "") {
   const combined = `${name} ${enName}`.toUpperCase();
-  if (/EVOKE|イヴォーク|VENOM|ベノム|TANK|タンク|JACKAL|ジャッカル|ASPIRE|アスパイア|PRIMAL|プライマル|SUPRA|スープラ|FORGE|フォージ|NUCLEAR|SUBZERO|MOTIV/.test(combined)) {
-    return { maker: "MOTIV", distributor: "ABS系" };
+  if (/EVOKE|繧､繝ｴ繧ｩ繝ｼ繧ｯ|VENOM|繝吶ヮ繝|TANK|繧ｿ繝ｳ繧ｯ|JACKAL|繧ｸ繝｣繝・き繝ｫ|ASPIRE|繧｢繧ｹ繝代う繧｢|PRIMAL|繝励Λ繧､繝槭Ν|SUPRA|繧ｹ繝ｼ繝励Λ|FORGE|繝輔か繝ｼ繧ｸ|NUCLEAR|SUBZERO|MOTIV/.test(combined)) {
+    return { maker: "MOTIV", distributor: "ABS邉ｻ" };
   }
-  if (/HONEY BADGER|ハニーバジャー|ZEN|ゼン|900GLOBAL/.test(combined)) {
-    return { maker: "900GLOBAL", distributor: "ABS系" };
+  if (/HONEY BADGER|繝上ル繝ｼ繝舌ず繝｣繝ｼ|ZEN|繧ｼ繝ｳ|900GLOBAL/.test(combined)) {
+    return { maker: "900GLOBAL", distributor: "ABS邉ｻ" };
   }
-  if (/NANODESU|ナノデス|ACCU|アキュ/.test(combined)) {
-    return { maker: "NANODESU", distributor: "ABS系" };
+  if (/NANODESU|繝翫ヮ繝・せ|ACCU|繧｢繧ｭ繝･/.test(combined)) {
+    return { maker: "NANODESU", distributor: "ABS邉ｻ" };
   }
-  if (/ELITE|エリートパフォーマー|PRO-AM/.test(combined)) {
-    return { maker: "PRO-am", distributor: "ABS系" };
+  if (/ELITE|繧ｨ繝ｪ繝ｼ繝医ヱ繝輔か繝ｼ繝槭・|PRO-AM/.test(combined)) {
+    return { maker: "PRO-am", distributor: "ABS邉ｻ" };
   }
-  if (/JUSTAWAY|ジャスタウェイ|SUNBRIDGE/.test(combined)) {
-    return { maker: "SUNBRIDGE", distributor: "サンブリッジ系" };
+  if (/JUSTAWAY|繧ｸ繝｣繧ｹ繧ｿ繧ｦ繧ｧ繧､|SUNBRIDGE/.test(combined)) {
+    return { maker: "SUNBRIDGE", distributor: "繧ｵ繝ｳ繝悶Μ繝・ず邉ｻ" };
   }
-  if (/WIDOW|ウィドー|HAMMER|ハンマー|PURPLE HAMMER/.test(combined)) {
-    return { maker: "HAMMER", distributor: "サンブリッジ系" };
+  if (/WIDOW|繧ｦ繧｣繝峨・|HAMMER|繝上Φ繝槭・|PURPLE HAMMER/.test(combined)) {
+    return { maker: "HAMMER", distributor: "繧ｵ繝ｳ繝悶Μ繝・ず邉ｻ" };
   }
-  if (/MESMERIZE|メズマライズ|BRUNSWICK|ブランズウィック/.test(combined)) {
-    return { maker: "BRUNSWICK", distributor: "サンブリッジ系" };
+  if (/MESMERIZE|繝｡繧ｺ繝槭Λ繧､繧ｺ|BRUNSWICK|繝悶Λ繝ｳ繧ｺ繧ｦ繧｣繝・け/.test(combined)) {
+    return { maker: "BRUNSWICK", distributor: "繧ｵ繝ｳ繝悶Μ繝・ず邉ｻ" };
   }
-  if (/ATTENTION|アテンション|IDOL|アイドル|ROTO|ロト/.test(combined)) {
-    return { maker: "ROTO GRIP", distributor: "ハイスポーツ系" };
+  if (/ATTENTION|繧｢繝・Φ繧ｷ繝ｧ繝ｳ|IDOL|繧｢繧､繝峨Ν|ROTO|繝ｭ繝・.test(combined)) {
+    return { maker: "ROTO GRIP", distributor: "繝上う繧ｹ繝昴・繝・ｳｻ" };
   }
-  if (/PHAZE|フェイズ|PHYSIX|フィジックス|MARVEL|マーベル|ION|アイオン|STORM|ストーム/.test(combined)) {
-    return { maker: "STORM", distributor: "ハイスポーツ系" };
+  if (/PHAZE|繝輔ぉ繧､繧ｺ|PHYSIX|繝輔ぅ繧ｸ繝・け繧ｹ|MARVEL|繝槭・繝吶Ν|ION|繧｢繧､繧ｪ繝ｳ|STORM|繧ｹ繝医・繝/.test(combined)) {
+    return { maker: "STORM", distributor: "繝上う繧ｹ繝昴・繝・ｳｻ" };
   }
   const maker = currentMaker || "MOTIV";
-  let distributor = "ABS系";
-  if (DISTRIBUTOR_GROUPS.ハイスポーツ系.includes(maker)) distributor = "ハイスポーツ系";
-  else if (DISTRIBUTOR_GROUPS.サンブリッジ系.includes(maker)) distributor = "サンブリッジ系";
+  let distributor = "ABS邉ｻ";
+  if (DISTRIBUTOR_GROUPS.繝上う繧ｹ繝昴・繝・ｳｻ.includes(maker)) distributor = "繝上う繧ｹ繝昴・繝・ｳｻ";
+  else if (DISTRIBUTOR_GROUPS.繧ｵ繝ｳ繝悶Μ繝・ず邉ｻ.includes(maker)) distributor = "繧ｵ繝ｳ繝悶Μ繝・ず邉ｻ";
   return { maker, distributor };
 }
 
@@ -323,7 +323,7 @@ function getSpecsForWeight(ball, weightStr = "15P") {
   const baseMb = Number(src?.mbDiff) || 0;
   const baseCore = Number(src?.coreStrength) || 7.0;
   const baseCut = Number(src?.backendCut) || 7.0;
-  const isSpare = src?.type === "スペア" || src?.isSpare || src?.coverCategory === "ポリ";
+  const isSpare = src?.type === "繧ｹ繝壹い" || src?.isSpare || src?.coverCategory === "繝昴Μ";
 
   if (w === "15P") return { rg: baseRg, diff: baseDiff, mbDiff: baseMb, coreStrength: baseCore, backendCut: baseCut };
   if (w === "16P") {
@@ -366,10 +366,10 @@ const INITIAL_NEWS = [
   {
     id: "n1",
     date: "2026-12-03",
-    title: "3Dアプローチ（5枚毎黒ドット・全39枚板目）＆各自APIキー設定対応",
-    source: "ホーム",
+    title: "3D繧｢繝励Ο繝ｼ繝・ｼ・譫壽ｯ朱ｻ偵ラ繝・ヨ繝ｻ蜈ｨ39譫壽攸逶ｮ・会ｼ・推閾ｪAPI繧ｭ繝ｼ險ｭ螳壼ｯｾ蠢・,
+    source: "繝帙・繝",
     summary:
-      "アジャスト画面の3D図にアプローチ（5枚ごとの黒ドット・39枚の板目描写）を追加し、設定から各自取得したGemini/OpenAI APIキーを登録できるようにしました。",
+      "繧｢繧ｸ繝｣繧ｹ繝育判髱｢縺ｮ3D蝗ｳ縺ｫ繧｢繝励Ο繝ｼ繝・ｼ・譫壹＃縺ｨ縺ｮ鮟偵ラ繝・ヨ繝ｻ39譫壹・譚ｿ逶ｮ謠丞・・峨ｒ霑ｽ蜉縺励∬ｨｭ螳壹°繧牙推閾ｪ蜿門ｾ励＠縺檬emini/OpenAI API繧ｭ繝ｼ繧堤匳骭ｲ縺ｧ縺阪ｋ繧医≧縺ｫ縺励∪縺励◆縲・,
   },
 ];
 
@@ -451,7 +451,7 @@ const DEFAULT_STATE = {
   },
   balls: [],
   bagBallIds: [],
-  shoes: [{ id: "s1", name: "メインシューズ", slide: "S8", heel: "H2", games: 0, memo: "" }],
+  shoes: [{ id: "s1", name: "繝｡繧､繝ｳ繧ｷ繝･繝ｼ繧ｺ", slide: "S8", heel: "H2", games: 0, memo: "" }],
   drillSheet: { span: "", fingerHole: "", thumbHole: "", pitch: "" },
   sessions: [],
   maintLogs: [],
@@ -487,7 +487,7 @@ function mergeCatalogWithDefaults(savedCatalog = []) {
   BALLS_CATALOG.forEach((item) => {
     map.set(item.name, {
       ...item,
-      surface: "箱出し",
+      surface: "邂ｱ蜃ｺ縺・,
     });
   });
   savedCatalog.forEach((item) => {
@@ -501,7 +501,7 @@ function mergeCatalogWithDefaults(savedCatalog = []) {
       map.set(item.name, {
         ...item,
         ...baseDef,
-        surface: "箱出し",
+        surface: "邂ｱ蜃ｺ縺・,
         imageUrl: item.imageUrl || baseDef.imageUrl || "",
         imageUrls: mergedUrls,
       });
@@ -510,7 +510,7 @@ function mergeCatalogWithDefaults(savedCatalog = []) {
         ...item,
         maker: inferred.maker,
         distributor: inferred.distributor,
-        surface: "箱出し",
+        surface: "邂ｱ蜃ｺ縺・,
       });
     }
   });
@@ -528,7 +528,7 @@ function fixBallMakersAndSpecs(balls = [], catalog = BALLS_CATALOG) {
           id: b.id,
           slot: b.slot,
           weight: b.weight,
-          surface: b.surface || "箱出し",
+          surface: b.surface || "邂ｱ蜃ｺ縺・,
           gamesSinceMaint: b.gamesSinceMaint,
           totalGames: b.totalGames,
           lastMaintType: b.lastMaintType,
@@ -544,11 +544,11 @@ function fixBallMakersAndSpecs(balls = [], catalog = BALLS_CATALOG) {
       ...b,
       maker: catItem?.maker || b.maker || inferred.maker,
       distributor: catItem?.distributor || inferred.distributor,
-      coreType: catItem?.type || b.coreType || "対称",
-      coverCategory: catItem?.coverCategory || b.coverCategory || "ハイブリッド",
+      coreType: catItem?.type || b.coreType || "蟇ｾ遘ｰ",
+      coverCategory: catItem?.coverCategory || b.coverCategory || "繝上う繝悶Μ繝・ラ",
       coverName: catItem?.coverName || b.coverName || "",
       coreName: catItem?.coreName || b.coreName || "",
-      surface: b.surface || "箱出し",
+      surface: b.surface || "邂ｱ蜃ｺ縺・,
       mbDiff: wSpecs.mbDiff ?? catItem?.mbDiff ?? b.mbDiff ?? 0,
       weightSpecs: sourceBall.weightSpecs,
       rg: wSpecs.rg,
@@ -769,7 +769,7 @@ async function compressVideoFile(file, onProgress) {
     video.playsInline = true;
     await new Promise((res, rej) => {
       video.onloadedmetadata = () => res();
-      video.onerror = () => rej(new Error("動画の読み込みに失敗しました"));
+      video.onerror = () => rej(new Error("蜍慕判縺ｮ隱ｭ縺ｿ霎ｼ縺ｿ縺ｫ螟ｱ謨励＠縺ｾ縺励◆"));
     });
 
     const maxDim = 720;
@@ -847,7 +847,7 @@ async function compressVideoFile(file, onProgress) {
   }
 }
 
-function VideoPlayerBox({ videoId, label = "投球動画", compact = false, ui, styles }) {
+function VideoPlayerBox({ videoId, label = "謚慕帥蜍慕判", compact = false, ui, styles }) {
   const [srcUrl, setSrcUrl] = useState("");
   const [rate, setRate] = useState(1);
   const [lapStart, setLapStart] = useState(null);
@@ -892,8 +892,7 @@ function VideoPlayerBox({ videoId, label = "投球動画", compact = false, ui, 
   if (!srcUrl) {
     return (
       <div style={{ ...styles.innerBox, fontSize: 11, color: ui.textMuted, textAlign: "center", padding: 12 }}>
-        動画データなし
-      </div>
+        蜍慕判繝・・繧ｿ縺ｪ縺・      </div>
     );
   }
 
@@ -950,24 +949,22 @@ function VideoPlayerBox({ videoId, label = "投球動画", compact = false, ui, 
             cursor: "pointer",
           }}
         >
-          {lapStart ? "⏱ 計測中（タップで停止）" : "⏱ 投球/回転テンポ計測"}
+          {lapStart ? "竢ｱ 險域ｸｬ荳ｭ・医ち繝・・縺ｧ蛛懈ｭ｢・・ : "竢ｱ 謚慕帥/蝗櫁ｻ｢繝・Φ繝晁ｨ域ｸｬ"}
         </button>
         {lapSec && (
           <span style={{ fontSize: 10, color: ui.accent, fontWeight: 700 }}>
-            経過 {lapSec}s（目安球速 {Math.min(45, Math.max(15, Math.round((18.28 / Number(lapSec)) * 3.6)))}km/h）
-          </span>
+            邨碁℃ {lapSec}s・育岼螳臥帥騾・{Math.min(45, Math.max(15, Math.round((18.28 / Number(lapSec)) * 3.6)))}km/h・・          </span>
         )}
       </div>
     </div>
   );
 }
 
-function ScoreTrendChart({ points = [], targetAvg = 200, title = "ゲーム別スコア推移", ui, styles }) {
+function ScoreTrendChart({ points = [], targetAvg = 200, title = "繧ｲ繝ｼ繝蛻･繧ｹ繧ｳ繧｢謗ｨ遘ｻ", ui, styles }) {
   if (!points.length) {
     return (
       <div style={{ ...styles.innerBox, fontSize: 11, color: ui.textMuted, textAlign: "center", padding: 14 }}>
-        該当するスコアデータがありません（記録すると推移グラフが表示されます）。
-      </div>
+        隧ｲ蠖薙☆繧九せ繧ｳ繧｢繝・・繧ｿ縺後≠繧翫∪縺帙ｓ・郁ｨ倬鹸縺吶ｋ縺ｨ謗ｨ遘ｻ繧ｰ繝ｩ繝輔′陦ｨ遉ｺ縺輔ｌ縺ｾ縺呻ｼ峨・      </div>
     );
   }
 
@@ -994,8 +991,8 @@ function ScoreTrendChart({ points = [], targetAvg = 200, title = "ゲーム別�
   return (
     <div style={styles.innerBox}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, flexWrap: "wrap", gap: 4 }}>
-        <strong style={{ fontSize: 12, color: ui.accent }}>📈 {title}（直近{recent.length}G）</strong>
-        <span style={{ fontSize: 10, color: "#f59e0b", fontWeight: 700 }}>--- 目標 {targetAvg}</span>
+        <strong style={{ fontSize: 12, color: ui.accent }}>嶋 {title}・育峩霑捜recent.length}G・・/strong>
+        <span style={{ fontSize: 10, color: "#f59e0b", fontWeight: 700 }}>--- 逶ｮ讓・{targetAvg}</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }}>
         {[minVal, Math.round((minVal + maxVal) / 2), maxVal].map((tick) => {
@@ -1089,16 +1086,15 @@ function LaneBoardGuide({ activeEntry = null, styles }) {
   return (
     <div style={{ ...styles.card, background: "#f8fafc", color: "#0f172a", border: "1px solid #cbd5e1" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-        <strong style={{ fontSize: 14 }}>🎳 真正面3Dレーン＆アプローチ板目図解</strong>
+        <strong style={{ fontSize: 14 }}>宍 逵滓ｭ｣髱｢3D繝ｬ繝ｼ繝ｳ・・い繝励Ο繝ｼ繝∵攸逶ｮ蝗ｳ隗｣</strong>
         {hasLine && (
           <span style={{ fontSize: 10, background: "#dbeafe", color: "#1d4ed8", padding: "2px 7px", borderRadius: 999, fontWeight: 700 }}>
-            入力ライン反映中
+            蜈･蜉帙Λ繧､繝ｳ蜿肴丐荳ｭ
           </span>
         )}
       </div>
       <p style={{ fontSize: 11, color: "#334155", margin: "0 0 8px", lineHeight: 1.5 }}>
-        手前の<strong>アプローチ（5枚ごとの黒ドット付き）</strong>から奥の<strong>フックポイント帯</strong>・ピンまで<strong>全39枚の板目</strong>を描画しています。右ガター際が<strong>1枚目</strong>、中央黒点が<strong>20枚目</strong>、左ガター際が<strong>39枚目</strong>です。
-      </p>
+        謇句燕縺ｮ<strong>繧｢繝励Ο繝ｼ繝・ｼ・譫壹＃縺ｨ縺ｮ鮟偵ラ繝・ヨ莉倥″・・/strong>縺九ｉ螂･縺ｮ<strong>繝輔ャ繧ｯ繝昴う繝ｳ繝亥ｸｯ</strong>繝ｻ繝斐Φ縺ｾ縺ｧ<strong>蜈ｨ39譫壹・譚ｿ逶ｮ</strong>繧呈緒逕ｻ縺励※縺・∪縺吶ょ承繧ｬ繧ｿ繝ｼ髫帙′<strong>1譫夂岼</strong>縲∽ｸｭ螟ｮ鮟堤せ縺・strong>20譫夂岼</strong>縲∝ｷｦ繧ｬ繧ｿ繝ｼ髫帙′<strong>39譫夂岼</strong>縺ｧ縺吶・      </p>
 
       <div style={{ background: "#09111f", borderRadius: 12, padding: 8, overflow: "hidden" }}>
         <svg viewBox="0 0 560 296" style={{ width: "100%", height: "auto", display: "block" }}>
@@ -1268,40 +1264,39 @@ function LaneBoardGuide({ activeEntry = null, styles }) {
           )}
 
           <text x="46" y="286" fill="#fbbf24" fontSize="11" fontWeight="bold" textAnchor="start">
-            ◀ 左 39枚目（内・アプローチ黒点35）
-          </text>
+            笳 蟾ｦ 39譫夂岼・亥・繝ｻ繧｢繝励Ο繝ｼ繝・ｻ堤せ35・・          </text>
           <text x="280" y="286" fill="#f8fafc" fontSize="11" fontWeight="bold" textAnchor="middle">
-            中央 20枚目
+            荳ｭ螟ｮ 20譫夂岼
           </text>
           <text x="514" y="286" fill="#38bdf8" fontSize="11" fontWeight="bold" textAnchor="end">
-            右 1枚目（外・黒点5） ▶
+            蜿ｳ 1譫夂岼・亥､悶・鮟堤せ5・・笆ｶ
           </text>
 
           <text x="488" y="154" fill="#bae6fd" fontSize="9.5" textAnchor="end">
-            スパット(15ft)
+            繧ｹ繝代ャ繝・15ft)
           </text>
           <text x="452" y="81" fill="#fde047" fontSize="9.5" fontWeight="bold" textAnchor="end">
-            フックポイント帯(約38〜42ft)
+            繝輔ャ繧ｯ繝昴う繝ｳ繝亥ｸｯ(邏・8縲・2ft)
           </text>
         </svg>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 6, marginTop: 8, fontSize: 10.5 }}>
         <div style={{ background: "#e2e8f0", borderRadius: 8, padding: 6 }}>
-          <strong>アプローチ黒点</strong>
-          <div>5枚毎(5〜35)に配置。立ち位置の基準。</div>
+          <strong>繧｢繝励Ο繝ｼ繝・ｻ堤せ</strong>
+          <div>5譫壽ｯ・5縲・5)縺ｫ驟咲ｽｮ縲らｫ九■菴咲ｽｮ縺ｮ蝓ｺ貅悶・/div>
         </div>
         <div style={{ background: "#e2e8f0", borderRadius: 8, padding: 6 }}>
-          <strong>中央 20枚目</strong>
-          <div>アプローチ・スパット中央の大ドット。</div>
+          <strong>荳ｭ螟ｮ 20譫夂岼</strong>
+          <div>繧｢繝励Ο繝ｼ繝√・繧ｹ繝代ャ繝井ｸｭ螟ｮ縺ｮ螟ｧ繝峨ャ繝医・/div>
         </div>
         <div style={{ background: "#fef3c7", borderRadius: 8, padding: 6 }}>
-          <strong>フックポイント帯</strong>
-          <div>ドライへ出て曲がり始める折り返し域。</div>
+          <strong>繝輔ャ繧ｯ繝昴う繝ｳ繝亥ｸｯ</strong>
+          <div>繝峨Λ繧､縺ｸ蜃ｺ縺ｦ譖ｲ縺後ｊ蟋九ａ繧区釜繧願ｿ斐＠蝓溘・/div>
         </div>
         <div style={{ background: "#e2e8f0", borderRadius: 8, padding: 6 }}>
-          <strong>右 1〜10枚目</strong>
-          <div>右ガター際が1枚目。外ほど早く反応。</div>
+          <strong>蜿ｳ 1縲・0譫夂岼</strong>
+          <div>蜿ｳ繧ｬ繧ｿ繝ｼ髫帙′1譫夂岼縲ょ､悶⊇縺ｩ譌ｩ縺丞渚蠢懊・/div>
         </div>
       </div>
     </div>
@@ -1324,7 +1319,7 @@ function ClearableInput({ value, onChange, placeholder, type = "text", style = {
       {value !== "" && value !== undefined && value !== null && (
         <button
           type="button"
-          aria-label="クリア"
+          aria-label="繧ｯ繝ｪ繧｢"
           onClick={() => onChange({ target: { value: "" } })}
           style={{
             position: "absolute",
@@ -1342,8 +1337,7 @@ function ClearableInput({ value, onChange, placeholder, type = "text", style = {
             padding: 0,
           }}
         >
-          ×
-        </button>
+          ﾃ・        </button>
       )}
     </div>
   );
@@ -1353,7 +1347,7 @@ function VenueComboInput({
   value,
   onChange,
   venues = [],
-  placeholder = "センター名を選択または直接入力",
+  placeholder = "繧ｻ繝ｳ繧ｿ繝ｼ蜷阪ｒ驕ｸ謚槭∪縺溘・逶ｴ謗･蜈･蜉・,
   ui,
   styles,
   compact = false,
@@ -1372,7 +1366,7 @@ function VenueComboInput({
           ui={ui}
         />
         <select
-          aria-label="登録済みセンターから選択"
+          aria-label="逋ｻ骭ｲ貂医∩繧ｻ繝ｳ繧ｿ繝ｼ縺九ｉ驕ｸ謚・
           value={matchedVenue ? matchedVenue.name : ""}
           onChange={(e) => {
             if (e.target.value) onChange(e.target.value);
@@ -1385,7 +1379,7 @@ function VenueComboInput({
             fontSize: 11,
           }}
         >
-          <option value="">▼ 一覧から選択</option>
+          <option value="">笆ｼ 荳隕ｧ縺九ｉ驕ｸ謚・/option>
           {venues.map((v) => (
             <option key={v.id} value={v.name}>
               {v.prefecture ? `[${v.prefecture}] ` : ""}
@@ -1402,7 +1396,7 @@ function VenueComboInput({
           rel="noopener noreferrer"
           style={{ color: compact ? "#0369a1" : ui.accent, fontWeight: 700, textDecoration: "underline" }}
         >
-          🎳 {matchedVenue ? `${matchedVenue.name}のオイル/詳細 (Doubox) ↗` : "Doubox ボウリング場・オイル一覧を開く ↗"}
+          宍 {matchedVenue ? `${matchedVenue.name}縺ｮ繧ｪ繧､繝ｫ/隧ｳ邏ｰ (Doubox) 竊輿 : "Doubox 繝懊え繝ｪ繝ｳ繧ｰ蝣ｴ繝ｻ繧ｪ繧､繝ｫ荳隕ｧ繧帝幕縺・竊・}
         </a>
         {matchedVenue?.oilMemo && (
           <span style={{ color: compact ? "#475569" : ui.textMuted, fontSize: 10 }}>
@@ -1482,9 +1476,9 @@ function TargetScrollPicker({ value, onChange, onClose, ui, styles }) {
     <div style={styles.modalBackdrop} onClick={onClose}>
       <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-          <strong style={{ fontSize: 15 }}>目標アベレージ（スクロール選択）</strong>
+          <strong style={{ fontSize: 15 }}>逶ｮ讓吶い繝吶Ξ繝ｼ繧ｸ・医せ繧ｯ繝ｭ繝ｼ繝ｫ驕ｸ謚橸ｼ・/strong>
           <button type="button" onClick={onClose} style={styles.primaryGlowBtnSmall}>
-            決定 ({value})
+            豎ｺ螳・({value})
           </button>
         </div>
         <div
@@ -1933,7 +1927,7 @@ export default function App() {
   const [modalCover, setModalCover] = useState("ALL");
   const [pickingBall, setPickingBall] = useState(null);
   const [pickWeight, setPickWeight] = useState("15P");
-  const [pickSurface, setPickSurface] = useState("箱出し");
+  const [pickSurface, setPickSurface] = useState("邂ｱ蜃ｺ縺・);
   const [pickImageUrl, setPickImageUrl] = useState("");
   const [pickIsSub, setPickIsSub] = useState(false);
 
@@ -1942,9 +1936,9 @@ export default function App() {
   const [manualBall, setManualBall] = useState({
     name: "",
     maker: "MOTIV",
-    type: "対称",
-    coverCategory: "ハイブリッド",
-    surface: "箱出し",
+    type: "蟇ｾ遘ｰ",
+    coverCategory: "繝上う繝悶Μ繝・ラ",
+    surface: "邂ｱ蜃ｺ縺・,
     rg: "2.49",
     diff: "0.045",
     imageUrl: "",
@@ -1971,7 +1965,7 @@ export default function App() {
   const [financeForm, setFinanceForm] = useState({
     date: getTodayStr(),
     kind: "expense",
-    category: "ゲーム代",
+    category: "繧ｲ繝ｼ繝莉｣",
     amount: "",
   });
 
@@ -1979,7 +1973,7 @@ export default function App() {
     const cleanKey = String(aiCfg.userApiKey || "").trim();
     const cleanProvider = aiCfg.provider === "chatgpt" ? "chatgpt" : "gemini";
     if (!cleanKey) {
-      throw new Error("右上の「⚙ 公式URL・設定」からご自身のAPIキーを入力してください。");
+      throw new Error("蜿ｳ荳翫・縲娯囮 蜈ｬ蠑酋RL繝ｻ險ｭ螳壹阪°繧峨＃閾ｪ霄ｫ縺ｮAPI繧ｭ繝ｼ繧貞・蜉帙＠縺ｦ縺上□縺輔＞縲・);
     }
     const res = await fetch("/api/parse-ball", {
       method: "POST",
@@ -1995,10 +1989,10 @@ export default function App() {
     try {
       json = JSON.parse(rawText);
     } catch {
-      throw new Error(`サーバー応答の解析に失敗しました (HTTP ${res.status})`);
+      throw new Error(`繧ｵ繝ｼ繝舌・蠢懃ｭ斐・隗｣譫舌↓螟ｱ謨励＠縺ｾ縺励◆ (HTTP ${res.status})`);
     }
     if (!res.ok || !json?.ok) {
-      throw new Error(json?.error || `通信エラー (${res.status})`);
+      throw new Error(json?.error || `騾壻ｿ｡繧ｨ繝ｩ繝ｼ (${res.status})`);
     }
     return json;
   };
@@ -2081,7 +2075,7 @@ export default function App() {
       .map((id) => state.balls.find((b) => b.id === id)?.name || "")
       .filter(Boolean);
     updateAdjustDraft({ balls: normalizeTenBallSlots(names) });
-    setAiMessage(`本日の持ち込み（${names.length}球）を①〜⑩へ反映しました。`);
+    setAiMessage(`譛ｬ譌･縺ｮ謖√■霎ｼ縺ｿ・・{names.length}逅・ｼ峨ｒ竭縲懌束縺ｸ蜿肴丐縺励∪縺励◆縲Ａ);
   };
 
   const updateAdjustDraft = (updater) => {
@@ -2101,13 +2095,13 @@ export default function App() {
         id: sessionId,
         date: targetDate,
         type: "practice",
-        venue: centerName || "センター未設定",
+        venue: centerName || "繧ｻ繝ｳ繧ｿ繝ｼ譛ｪ險ｭ螳・,
         lane: "",
         scores: [scoreNum],
         totalGames: 1,
         usedBallIds: [],
         gameBallIds: [[]],
-        memo: `アジャストシート Game ${gameNumber} 自動連携`,
+        memo: `繧｢繧ｸ繝｣繧ｹ繝医す繝ｼ繝・Game ${gameNumber} 閾ｪ蜍暮｣謳ｺ`,
       };
       const nextSessions =
         existingIdx >= 0
@@ -2148,7 +2142,7 @@ export default function App() {
       entries: createEmptyGameEntries(),
       note: "",
     }));
-    setAiMessage(`Game ${prevGame} へ戻りました。`);
+    setAiMessage(`Game ${prevGame} 縺ｸ謌ｻ繧翫∪縺励◆縲Ａ);
   };
 
   const turnAdjustToNextGame = () => {
@@ -2162,7 +2156,7 @@ export default function App() {
       entries: createEmptyGameEntries(),
       note: "",
     }));
-    setAiMessage(`Game ${curG} を成績へ保存し、Game ${nextGame} へめくりました。`);
+    setAiMessage(`Game ${curG} 繧呈・邵ｾ縺ｸ菫晏ｭ倥＠縲；ame ${nextGame} 縺ｸ繧√￥繧翫∪縺励◆縲Ａ);
   };
 
   const saveAdjustSheetToHistory = () => {
@@ -2181,7 +2175,7 @@ export default function App() {
         adjustSheets: [record, ...filteredOld],
       };
     });
-    setAiMessage(`Game ${curG} を保存し、成績とカレンダーへ反映しました。`);
+    setAiMessage(`Game ${curG} 繧剃ｿ晏ｭ倥＠縲∵・邵ｾ縺ｨ繧ｫ繝ｬ繝ｳ繝繝ｼ縺ｸ蜿肴丐縺励∪縺励◆縲Ａ);
   };
 
   const deleteAdjustSheet = (sheet) => {
@@ -2197,7 +2191,7 @@ export default function App() {
         adjustSheets: prev.adjustSheets.filter((a) => a.id !== sheet.id),
       }));
     }
-    setAiMessage("アジャストシートを削除しました。");
+    setAiMessage("繧｢繧ｸ繝｣繧ｹ繝医す繝ｼ繝医ｒ蜑企勁縺励∪縺励◆縲・);
   };
 
   const shiftAdjustRowFromPrev = (rowIdx, deltaBoards) => {
@@ -2238,7 +2232,7 @@ export default function App() {
       ADJUST_ROWS.forEach((rk) => {
         const r = sh.entries?.[rk];
         if (r && (r.pos || r.spat || r.hook)) {
-          points.push(`G${sh.gameNo}(${rk}F): 立ち${r.pos || "-"}→スパ${r.spat || "-"}→フ${r.hook || "-"}`);
+          points.push(`G${sh.gameNo}(${rk}F): 遶九■${r.pos || "-"}竊偵せ繝・{r.spat || "-"}竊偵ヵ${r.hook || "-"}`);
         }
       });
     });
@@ -2310,8 +2304,8 @@ export default function App() {
       high,
       diffToTarget,
       spareAttempts,
-      tenPinRate: tenPinAttempts > 0 ? `${tenPinAttempts}回記録` : "-",
-      sevenPinRate: sevenPinAttempts > 0 ? `${sevenPinAttempts}回記録` : "-",
+      tenPinRate: tenPinAttempts > 0 ? `${tenPinAttempts}蝗櫁ｨ倬鹸` : "-",
+      sevenPinRate: sevenPinAttempts > 0 ? `${sevenPinAttempts}蝗櫁ｨ倬鹸` : "-",
     };
   }, [state.sessions, statsScope, statsBallFilterId, state.targetAverage]);
 
@@ -2370,7 +2364,7 @@ export default function App() {
       if (v.name) {
         venueOilMap[v.name] = v.oilAnalysis?.lengthFt
           ? `${v.oilAnalysis.patternName || ""} ${v.oilAnalysis.lengthFt}ft`
-          : v.oilMemo || "標準";
+          : v.oilMemo || "讓呎ｺ・;
       }
     });
     state.adjustSheets.forEach((a) => {
@@ -2384,7 +2378,7 @@ export default function App() {
 
       state.sessions.forEach((ses) => {
         const validScores = (ses.scores || []).map(Number).filter((n) => !Number.isNaN(n) && n > 0);
-        const condTag = venueOilMap[ses.venue] || (ses.type === "tournament" ? "競技会" : "練習レーン");
+        const condTag = venueOilMap[ses.venue] || (ses.type === "tournament" ? "遶ｶ謚莨・ : "邱ｴ鄙偵Ξ繝ｼ繝ｳ");
         validScores.forEach((sc, idx) => {
           const gBalls = Array.isArray(ses.gameBallIds?.[idx])
             ? ses.gameBallIds[idx]
@@ -2409,7 +2403,7 @@ export default function App() {
         games: Number(b.totalGames || 0),
         scoredGames,
         avgScore,
-        bestCond: bestCondEntry ? `${bestCondEntry.tag} (AVG ${bestCondEntry.avg.toFixed(1)})` : "データ蓄積中",
+        bestCond: bestCondEntry ? `${bestCondEntry.tag} (AVG ${bestCondEntry.avg.toFixed(1)})` : "繝・・繧ｿ闢・ｩ堺ｸｭ",
       };
     });
   }, [state.balls, state.sessions, state.venues, state.adjustSheets]);
@@ -2427,7 +2421,7 @@ export default function App() {
       .filter((s) => s.videoId)
       .map((s) => ({
         id: s.videoId,
-        label: `${s.date} ${s.venue} (${s.videoLabel || "投球動画"})`,
+        label: `${s.date} ${s.venue} (${s.videoLabel || "謚慕帥蜍慕判"})`,
       }));
   }, [state.sessions]);
 
@@ -2503,8 +2497,8 @@ export default function App() {
 
     ctx.fillStyle = subTxt;
     ctx.font = "bold 20px sans-serif";
-    ctx.fillText(`SCORES: ${scores.length ? scores.join(" / ") : "記録なし"}`, 48, 315);
-    ctx.fillText(`BALLS: ${usedNames.length ? usedNames.join(" , ") : "未選択"}`, 48, 355);
+    ctx.fillText(`SCORES: ${scores.length ? scores.join(" / ") : "險倬鹸縺ｪ縺・}`, 48, 315);
+    ctx.fillText(`BALLS: ${usedNames.length ? usedNames.join(" , ") : "譛ｪ驕ｸ謚・}`, 48, 355);
 
     if (shareComment.trim()) {
       ctx.fillStyle = mainTxt;
@@ -2523,7 +2517,7 @@ export default function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     setAiBusy(true);
-    setAiMessage("スコア写真を解析中（スコア・日付・使用レーン抽出）...");
+    setAiMessage("繧ｹ繧ｳ繧｢蜀咏悄繧定ｧ｣譫蝉ｸｭ・医せ繧ｳ繧｢繝ｻ譌･莉倥・菴ｿ逕ｨ繝ｬ繝ｼ繝ｳ謚ｽ蜃ｺ・・..");
     try {
       const { base64, mimeType } = await compressImageToDataUrl(file, 1100, 0.8);
       const json = await postAiApi({
@@ -2562,11 +2556,11 @@ export default function App() {
       }
 
       const detectedMetaParts = [
-        parsedDate ? `日付: ${parsedDate}` : "",
-        parsedLane ? `レーン: ${parsedLane}` : "",
-        d.venueHint ? `会場: ${d.venueHint}` : "",
+        parsedDate ? `譌･莉・ ${parsedDate}` : "",
+        parsedLane ? `繝ｬ繝ｼ繝ｳ: ${parsedLane}` : "",
+        d.venueHint ? `莨壼ｴ: ${d.venueHint}` : "",
       ].filter(Boolean);
-      const metaSummary = detectedMetaParts.length ? ` / ${detectedMetaParts.join("・")}` : "";
+      const metaSummary = detectedMetaParts.length ? ` / ${detectedMetaParts.join("繝ｻ")}` : "";
 
       if (extractedGames.length > 0) {
         const fallbackBalls = gamesList[activeGameIdx]?.usedBallIds || [];
@@ -2602,7 +2596,7 @@ export default function App() {
         });
         setGamesList(nextSlots);
         setActiveGameIdx(0);
-        setAiMessage(`読取完了（${nextSlots.length}G分${metaSummary}）：スコア・日付・レーンへ反映しました。`);
+        setAiMessage(`隱ｭ蜿門ｮ御ｺ・ｼ・{nextSlots.length}G蛻・{metaSummary}・会ｼ壹せ繧ｳ繧｢繝ｻ譌･莉倥・繝ｬ繝ｼ繝ｳ縺ｸ蜿肴丐縺励∪縺励◆縲Ａ);
       } else if (Array.isArray(d.scores) && d.scores.length > 0) {
         setGamesList(
           d.scores.map((sc) => ({
@@ -2612,12 +2606,12 @@ export default function App() {
           }))
         );
         setActiveGameIdx(0);
-        setAiMessage(`スコア読取完了：${d.scores.join(" / ")}${metaSummary}`);
+        setAiMessage(`繧ｹ繧ｳ繧｢隱ｭ蜿門ｮ御ｺ・ｼ・{d.scores.join(" / ")}${metaSummary}`);
       } else {
-        setAiMessage(`スコアを読み取れませんでした${metaSummary}。直接入力してください。`);
+        setAiMessage(`繧ｹ繧ｳ繧｢繧定ｪｭ縺ｿ蜿悶ｌ縺ｾ縺帙ｓ縺ｧ縺励◆${metaSummary}縲ら峩謗･蜈･蜉帙＠縺ｦ縺上□縺輔＞縲Ａ);
       }
     } catch (err) {
-      setAiMessage(`読取エラー: ${err.message}`);
+      setAiMessage(`隱ｭ蜿悶お繝ｩ繝ｼ: ${err.message}`);
     } finally {
       setAiBusy(false);
       e.target.value = "";
@@ -2628,7 +2622,7 @@ export default function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     setVenueAnalyzing(true);
-    setAiMessage("レーンコンディション画像を圧縮・AI解析中...");
+    setAiMessage("繝ｬ繝ｼ繝ｳ繧ｳ繝ｳ繝・ぅ繧ｷ繝ｧ繝ｳ逕ｻ蜒上ｒ蝨ｧ邵ｮ繝ｻAI隗｣譫蝉ｸｭ...");
     try {
       const { dataUrl, base64, mimeType } = await compressImageToDataUrl(file, 960, 0.8);
       setVenueForm((prev) => ({ ...prev, oilImageUrl: dataUrl }));
@@ -2642,7 +2636,7 @@ export default function App() {
 
       const an = json.analysis || {};
       const autoMemo = [
-        an.patternName ? `【${an.patternName}】` : "",
+        an.patternName ? `縲・{an.patternName}縲疏 : "",
         an.lengthFt ? `${an.lengthFt}ft` : "",
         an.oilVolumeMl ? `${an.oilVolumeMl}mL` : "",
         an.ratio ? `(${an.ratio})` : "",
@@ -2658,9 +2652,9 @@ export default function App() {
         oilAnalysis: an,
         oilMemo: autoMemo || prev.oilMemo,
       }));
-      setAiMessage("レーンコンディション画像をAI分析し、オイルメモへ反映しました。");
+      setAiMessage("繝ｬ繝ｼ繝ｳ繧ｳ繝ｳ繝・ぅ繧ｷ繝ｧ繝ｳ逕ｻ蜒上ｒAI蛻・梵縺励√が繧､繝ｫ繝｡繝｢縺ｸ蜿肴丐縺励∪縺励◆縲・);
     } catch (err) {
-      setAiMessage(`オイル分析エラー: ${err.message}`);
+      setAiMessage(`繧ｪ繧､繝ｫ蛻・梵繧ｨ繝ｩ繝ｼ: ${err.message}`);
     } finally {
       setVenueAnalyzing(false);
       e.target.value = "";
@@ -2671,7 +2665,7 @@ export default function App() {
     if (!file) return;
     const target = state.venues.find((v) => v.id === venueId);
     setVenueAnalyzing(true);
-    setAiMessage(`「${target?.name || "センター"}」のレーンコンディション画像を解析中...`);
+    setAiMessage(`縲・{target?.name || "繧ｻ繝ｳ繧ｿ繝ｼ"}縲阪・繝ｬ繝ｼ繝ｳ繧ｳ繝ｳ繝・ぅ繧ｷ繝ｧ繝ｳ逕ｻ蜒上ｒ隗｣譫蝉ｸｭ...`);
     try {
       const { dataUrl, base64, mimeType } = await compressImageToDataUrl(file, 960, 0.8);
       const json = await postAiApi({
@@ -2690,14 +2684,14 @@ export default function App() {
                 ...v,
                 oilImageUrl: dataUrl,
                 oilAnalysis: an,
-                oilMemo: `${an.patternName ? `【${an.patternName}】` : ""}${an.lengthFt ? `${an.lengthFt}ft ` : ""}${an.summary || ""}`,
+                oilMemo: `${an.patternName ? `縲・{an.patternName}縲疏 : ""}${an.lengthFt ? `${an.lengthFt}ft ` : ""}${an.summary || ""}`,
               }
             : v
         ),
       }));
-      setAiMessage(`「${target?.name}」のオイル分析を保存しました。`);
+      setAiMessage(`縲・{target?.name}縲阪・繧ｪ繧､繝ｫ蛻・梵繧剃ｿ晏ｭ倥＠縺ｾ縺励◆縲Ａ);
     } catch (err) {
-      setAiMessage(`オイル分析エラー: ${err.message}`);
+      setAiMessage(`繧ｪ繧､繝ｫ蛻・梵繧ｨ繝ｩ繝ｼ: ${err.message}`);
     } finally {
       setVenueAnalyzing(false);
     }
@@ -2707,18 +2701,18 @@ export default function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     setVideoCompressPct(5);
-    setAiMessage("動画を画質を保ちつつ圧縮中...");
+    setAiMessage("蜍慕判繧堤判雉ｪ繧剃ｿ昴■縺､縺､蝨ｧ邵ｮ荳ｭ...");
     try {
       const { blob, compressed } = await compressVideoFile(file, (pct) => setVideoCompressPct(pct));
       const vid = `vid_${Date.now()}`;
       await saveVideoBlobToIdb(vid, blob);
       if (recVideoId) await deleteVideoBlobFromIdb(recVideoId);
       setRecVideoId(vid);
-      setRecVideoLabel(file.name || "投球動画");
+      setRecVideoLabel(file.name || "謚慕帥蜍慕判");
       const mb = (blob.size / (1024 * 1024)).toFixed(1);
-      setAiMessage(`動画を保存しました（${mb}MB${compressed ? "・圧縮済" : ""}）。`);
+      setAiMessage(`蜍慕判繧剃ｿ晏ｭ倥＠縺ｾ縺励◆・・{mb}MB${compressed ? "繝ｻ蝨ｧ邵ｮ貂・ : ""}・峨Ａ);
     } catch (err) {
-      setAiMessage(`動画保存エラー: ${err.message}`);
+      setAiMessage(`蜍慕判菫晏ｭ倥お繝ｩ繝ｼ: ${err.message}`);
     } finally {
       setVideoCompressPct(null);
       e.target.value = "";
@@ -2753,7 +2747,7 @@ export default function App() {
     setEditingSessionId(ses.id);
     setRecType(ses.type === "tournament" ? "tournament" : "practice");
     setRecDate(ses.date || getTodayStr());
-    setRecVenue(ses.venue === "センター未設定" ? "" : ses.venue || "");
+    setRecVenue(ses.venue === "繧ｻ繝ｳ繧ｿ繝ｼ譛ｪ險ｭ螳・ ? "" : ses.venue || "");
     setRecLane(ses.lane || "");
     setRecMemo(ses.memo || "");
     setRecVideoId(ses.videoId || "");
@@ -2806,7 +2800,7 @@ export default function App() {
         }),
       };
     });
-    setAiMessage("ゲーム記録を削除しました。");
+    setAiMessage("繧ｲ繝ｼ繝險倬鹸繧貞炎髯､縺励∪縺励◆縲・);
   };
 
   const handleSaveSession = (e) => {
@@ -2843,7 +2837,7 @@ export default function App() {
         });
       }
 
-      const trimmedVenue = recVenue.trim() || "センター未設定";
+      const trimmedVenue = recVenue.trim() || "繧ｻ繝ｳ繧ｿ繝ｼ譛ｪ險ｭ螳・;
       const sessionObj = {
         id: editingSessionId || `ses_${Date.now()}`,
         date: recDate,
@@ -2861,7 +2855,7 @@ export default function App() {
       };
 
       const alreadyHasVenue =
-        trimmedVenue === "センター未設定" || prev.venues.some((v) => v.name === trimmedVenue);
+        trimmedVenue === "繧ｻ繝ｳ繧ｿ繝ｼ譛ｪ險ｭ螳・ || prev.venues.some((v) => v.name === trimmedVenue);
       const nextVenues = alreadyHasVenue
         ? prev.venues
         : [
@@ -2924,7 +2918,7 @@ export default function App() {
       maintKey,
       actionLabel,
       prevGamesSinceMaint: Number(targetBall.gamesSinceMaint || 0),
-      prevLastMaintType: targetBall.lastMaintType || "新規登録",
+      prevLastMaintType: targetBall.lastMaintType || "譁ｰ隕冗匳骭ｲ",
       prevMaintDate: targetBall.maintDates?.[maintKey] || "",
       logId,
     });
@@ -2998,7 +2992,7 @@ export default function App() {
     const entry = {
       id: `surf_${Date.now()}`,
       date: newSurfaceDate || getTodayStr(),
-      fromSurface: target.surface || "箱出し",
+      fromSurface: target.surface || "邂ｱ蜃ｺ縺・,
       toSurface: newSurfaceVal.trim(),
       memo: newSurfaceMemo.trim(),
     };
@@ -3068,7 +3062,7 @@ export default function App() {
     const trimmed = officialPageUrl.trim();
     if (!trimmed) return;
     setAiBusy(true);
-    setAiMessage("メーカー公式サイトからスペック表・画像を抽出中...");
+    setAiMessage("繝｡繝ｼ繧ｫ繝ｼ蜈ｬ蠑上し繧､繝医°繧峨せ繝壹ャ繧ｯ陦ｨ繝ｻ逕ｻ蜒上ｒ謚ｽ蜃ｺ荳ｭ...");
     try {
       const json = await postAiApi({
         mode: "official_url",
@@ -3079,22 +3073,22 @@ export default function App() {
       const inferred = inferMakerAndDistributor(b.name, b.enName, b.maker);
       const newCatItem = {
         id: `cat_url_${Date.now()}`,
-        name: b.name || "公式取込ボール",
+        name: b.name || "蜈ｬ蠑丞叙霎ｼ繝懊・繝ｫ",
         enName: b.enName || "",
         maker: b.maker || inferred.maker,
         distributor: inferred.distributor,
-        releaseYm: "公式取込",
-        type: b.type || "対称",
-        coverCategory: b.coverCategory || "ハイブリッド",
+        releaseYm: "蜈ｬ蠑丞叙霎ｼ",
+        type: b.type || "蟇ｾ遘ｰ",
+        coverCategory: b.coverCategory || "繝上う繝悶Μ繝・ラ",
         coverName: b.coverName || "",
         coreName: b.coreName || "",
-        surface: "箱出し",
+        surface: "邂ｱ蜃ｺ縺・,
         rg: Number(b.rg) || 2.5,
         diff: Number(b.diff) || 0.045,
         mbDiff: Number(b.mbDiff) || 0,
         weightSpecs: b.weightSpecs,
-        coreStrength: b.type === "非対称" ? 8.2 : b.type === "スペア" ? 1.8 : 6.5,
-        backendCut: b.coverCategory === "パール" ? 8.0 : b.coverCategory === "ソリッド" ? 6.2 : 7.2,
+        coreStrength: b.type === "髱槫ｯｾ遘ｰ" ? 8.2 : b.type === "繧ｹ繝壹い" ? 1.8 : 6.5,
+        backendCut: b.coverCategory === "繝代・繝ｫ" ? 8.0 : b.coverCategory === "繧ｽ繝ｪ繝・ラ" ? 6.2 : 7.2,
         imageUrl: b.imageUrl || "",
         imageUrls: Array.isArray(b.imageUrls) ? b.imageUrls : b.imageUrl ? [b.imageUrl] : [],
         sourceUrl: b.sourceUrl || trimmed,
@@ -3107,12 +3101,12 @@ export default function App() {
       setOfficialPageUrl("");
       setPickingBall(newCatItem);
       setPickWeight("15P");
-      setPickSurface("箱出し");
+      setPickSurface("邂ｱ蜃ｺ縺・);
       setPickImageUrl(newCatItem.imageUrl || "");
       setPickIsSub(false);
-      setAiMessage(`「${newCatItem.name}」を取り込みました。`);
+      setAiMessage(`縲・{newCatItem.name}縲阪ｒ蜿悶ｊ霎ｼ縺ｿ縺ｾ縺励◆縲Ａ);
     } catch (err) {
-      setAiMessage(`取込エラー: ${err.message}`);
+      setAiMessage(`蜿冶ｾｼ繧ｨ繝ｩ繝ｼ: ${err.message}`);
     } finally {
       setAiBusy(false);
     }
@@ -3128,14 +3122,14 @@ export default function App() {
       enName: "",
       maker: manualBall.maker || inferred.maker,
       distributor: inferred.distributor,
-      releaseYm: "手動登録",
+      releaseYm: "謇句虚逋ｻ骭ｲ",
       type: manualBall.type,
       coverCategory: manualBall.coverCategory,
-      surface: "箱出し",
+      surface: "邂ｱ蜃ｺ縺・,
       rg: Number(manualBall.rg) || 2.5,
       diff: Number(manualBall.diff) || 0.045,
-      coreStrength: manualBall.type === "非対称" ? 8.2 : manualBall.type === "スペア" ? 1.8 : 6.5,
-      backendCut: manualBall.coverCategory === "パール" ? 8.0 : 6.8,
+      coreStrength: manualBall.type === "髱槫ｯｾ遘ｰ" ? 8.2 : manualBall.type === "繧ｹ繝壹い" ? 1.8 : 6.5,
+      backendCut: manualBall.coverCategory === "繝代・繝ｫ" ? 8.0 : 6.8,
       imageUrl: manualBall.imageUrl.trim(),
       imageUrls: manualBall.imageUrl.trim() ? [manualBall.imageUrl.trim()] : [],
       isManual: true,
@@ -3147,14 +3141,14 @@ export default function App() {
     setShowManualBallForm(false);
     setPickingBall(newCatItem);
     setPickWeight("15P");
-    setPickSurface("箱出し");
+    setPickSurface("邂ｱ蜃ｺ縺・);
     setPickImageUrl(newCatItem.imageUrl || "");
     setManualBall({
       name: "",
       maker: "MOTIV",
-      type: "対称",
-      coverCategory: "ハイブリッド",
-      surface: "箱出し",
+      type: "蟇ｾ遘ｰ",
+      coverCategory: "繝上う繝悶Μ繝・ラ",
+      surface: "邂ｱ蜃ｺ縺・,
       rg: "2.49",
       diff: "0.045",
       imageUrl: "",
@@ -3192,11 +3186,11 @@ export default function App() {
           maker: mergedSource.maker || inferred.maker,
           distributor: mergedSource.distributor || inferred.distributor,
           weight: pickWeight,
-          coreType: mergedSource.type || mergedSource.coreType || "対称",
-          coverCategory: mergedSource.coverCategory || "ハイブリッド",
+          coreType: mergedSource.type || mergedSource.coreType || "蟇ｾ遘ｰ",
+          coverCategory: mergedSource.coverCategory || "繝上う繝悶Μ繝・ラ",
           coverName: mergedSource.coverName || "",
           coreName: mergedSource.coreName || "",
-          surface: pickSurface.trim() || "箱出し",
+          surface: pickSurface.trim() || "邂ｱ蜃ｺ縺・,
           rg: wSpecs.rg,
           diff: wSpecs.diff,
           mbDiff: wSpecs.mbDiff ?? mergedSource.mbDiff ?? 0,
@@ -3204,13 +3198,13 @@ export default function App() {
           officialUrl: mergedSource.officialUrl || mergedSource.sourceUrl || "",
           sourceUrl: mergedSource.sourceUrl || mergedSource.officialUrl || "",
           isSpare:
-            mergedSource.type === "スペア" ||
+            mergedSource.type === "繧ｹ繝壹い" ||
             mergedSource.isSpare ||
-            mergedSource.coverCategory === "ポリ",
+            mergedSource.coverCategory === "繝昴Μ",
           isSub: pickIsSub,
           gamesSinceMaint: 0,
           totalGames: 0,
-          lastMaintType: "新規登録",
+          lastMaintType: "譁ｰ隕冗匳骭ｲ",
           maintDates: {},
           surfaceHistory: [],
           coreStrength: wSpecs.coreStrength,
@@ -3328,15 +3322,15 @@ export default function App() {
         activeTab: normalizeTabId(parsed.activeTab),
       });
       setState(next);
-      setAiMessage("バックアップを復元しました。");
+      setAiMessage("繝舌ャ繧ｯ繧｢繝・・繧貞ｾｩ蜈・＠縺ｾ縺励◆縲・);
     } catch {
-      setAiMessage("JSONの読み込みに失敗しました。");
+      setAiMessage("JSON縺ｮ隱ｭ縺ｿ霎ｼ縺ｿ縺ｫ螟ｱ謨励＠縺ｾ縺励◆縲・);
     } finally {
       e.target.value = "";
     }
   };
 
-  const currentTabTitle = TABS.find((t) => t.id === state.activeTab)?.label || "成績";
+  const currentTabTitle = TABS.find((t) => t.id === state.activeTab)?.label || "謌千ｸｾ";
   const currentGame = gamesList[activeGameIdx] || createEmptyGameSlot();
   const activeBallIdsForGame = Array.isArray(currentGame.usedBallIds) ? currentGame.usedBallIds : [];
   const previewPickedSpecs = pickingBall ? getSpecsForWeight(pickingBall, pickWeight) : null;
@@ -3392,37 +3386,36 @@ export default function App() {
               whiteSpace: "nowrap",
             }}
           >
-            ⚙ 公式URL・設定
-          </button>
+            笞・蜈ｬ蠑酋RL繝ｻ險ｭ螳・          </button>
         </header>
 
         {state.activeTab === "stats" && (
           <div style={{ display: "grid", gap: 12 }}>
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <strong style={{ fontSize: 15 }}>◎ 目標アベレージ＆ボール別分析</strong>
+                <strong style={{ fontSize: 15 }}>笳・逶ｮ讓吶い繝吶Ξ繝ｼ繧ｸ・・・繝ｼ繝ｫ蛻･蛻・梵</strong>
                 <button
                   type="button"
                   onClick={() => setShowTargetPicker(true)}
                   style={{ background: "transparent", border: "none", color: ui.accent, fontSize: 12, fontWeight: 700, cursor: "pointer" }}
                 >
-                  スクロール選択 ›
+                  繧ｹ繧ｯ繝ｭ繝ｼ繝ｫ驕ｸ謚・窶ｺ
                 </button>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                 <div onClick={() => setShowTargetPicker(true)} style={{ ...styles.innerBox, textAlign: "center", cursor: "pointer" }}>
-                  <div style={{ fontSize: 11, color: ui.textMuted }}>目標</div>
+                  <div style={{ fontSize: 11, color: ui.textMuted }}>逶ｮ讓・/div>
                   <div style={{ fontSize: 28, fontWeight: 800 }}>{state.targetAverage}</div>
                 </div>
                 <div style={{ ...styles.innerBox, textAlign: "center" }}>
                   <div style={{ fontSize: 11, color: ui.textMuted }}>
                     {selectedFilterBallObj
-                      ? `${selectedFilterBallObj.name} アベ`
+                      ? `${selectedFilterBallObj.name} 繧｢繝兪
                       : statsScope === "tournament"
-                      ? "競技会アベ"
+                      ? "遶ｶ謚莨壹い繝・
                       : statsScope === "practice"
-                      ? "練習アベ"
-                      : "合算アベ"}
+                      ? "邱ｴ鄙偵い繝・
+                      : "蜷育ｮ励い繝・}
                   </div>
                   <div style={{ fontSize: 28, fontWeight: 800, color: ui.accent }}>
                     {scopedStats.avg !== null ? scopedStats.avg.toFixed(1) : "-"}
@@ -3431,25 +3424,23 @@ export default function App() {
               </div>
               <div style={{ fontSize: 12, color: ui.textSub, marginTop: 8 }}>
                 {scopedStats.avg === null
-                  ? "ゲームを記録すると、目標との差が表示されます。"
+                  ? "繧ｲ繝ｼ繝繧定ｨ倬鹸縺吶ｋ縺ｨ縲∫岼讓吶→縺ｮ蟾ｮ縺瑚｡ｨ遉ｺ縺輔ｌ縺ｾ縺吶・
                   : scopedStats.diffToTarget >= 0
-                  ? `目標達成中（+${scopedStats.diffToTarget.toFixed(1)}ピン） / ${scopedStats.totalGames}G（HIGH ${scopedStats.high}）`
-                  : `目標まであと ${Math.abs(scopedStats.diffToTarget).toFixed(1)}ピン / ${scopedStats.totalGames}G（HIGH ${scopedStats.high}）`}
+                  ? `逶ｮ讓咎＃謌蝉ｸｭ・・${scopedStats.diffToTarget.toFixed(1)}繝斐Φ・・/ ${scopedStats.totalGames}G・・IGH ${scopedStats.high}・荏
+                  : `逶ｮ讓吶∪縺ｧ縺ゅ→ ${Math.abs(scopedStats.diffToTarget).toFixed(1)}繝斐Φ / ${scopedStats.totalGames}G・・IGH ${scopedStats.high}・荏}
               </div>
 
               {ballAnalyticsList.length > 0 && (
                 <div style={{ marginTop: 10 }}>
                   <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 4 }}>
-                    🎳 使用ボール別アベレージ切替（タップでグラフ＆アベ絞込）：
-                  </div>
+                    宍 菴ｿ逕ｨ繝懊・繝ｫ蛻･繧｢繝吶Ξ繝ｼ繧ｸ蛻・崛・医ち繝・・縺ｧ繧ｰ繝ｩ繝包ｼ・い繝咏ｵ櫁ｾｼ・会ｼ・                  </div>
                   <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 4 }}>
                     <button
                       type="button"
                       onClick={() => setStatsBallFilterId("ALL")}
                       style={{ ...styles.pillBtn(statsBallFilterId === "ALL"), whiteSpace: "nowrap" }}
                     >
-                      全ボール合算
-                    </button>
+                      蜈ｨ繝懊・繝ｫ蜷育ｮ・                    </button>
                     {ballAnalyticsList.map((b) => (
                       <button
                         key={b.id}
@@ -3468,7 +3459,7 @@ export default function App() {
                 <ScoreTrendChart
                   points={scopedStats.chronologicalPoints}
                   targetAvg={state.targetAverage}
-                  title={selectedFilterBallObj ? `${selectedFilterBallObj.name} スコア推移` : "スコア推移"}
+                  title={selectedFilterBallObj ? `${selectedFilterBallObj.name} 繧ｹ繧ｳ繧｢謗ｨ遘ｻ` : "繧ｹ繧ｳ繧｢謗ｨ遘ｻ"}
                   ui={ui}
                   styles={styles}
                 />
@@ -3476,15 +3467,15 @@ export default function App() {
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: 8 }}>
                 <div style={{ ...styles.innerBox, padding: 6, textAlign: "center" }}>
-                  <div style={{ fontSize: 10, color: ui.textMuted }}>残ピン記録</div>
+                  <div style={{ fontSize: 10, color: ui.textMuted }}>谿九ヴ繝ｳ險倬鹸</div>
                   <div style={{ fontSize: 12, fontWeight: 800, color: ui.accent }}>{scopedStats.spareAttempts}F</div>
                 </div>
                 <div style={{ ...styles.innerBox, padding: 6, textAlign: "center" }}>
-                  <div style={{ fontSize: 10, color: ui.textMuted }}>10ピン残</div>
+                  <div style={{ fontSize: 10, color: ui.textMuted }}>10繝斐Φ谿・/div>
                   <div style={{ fontSize: 12, fontWeight: 800, color: "#d97706" }}>{scopedStats.tenPinRate}</div>
                 </div>
                 <div style={{ ...styles.innerBox, padding: 6, textAlign: "center" }}>
-                  <div style={{ fontSize: 10, color: ui.textMuted }}>7ピン残</div>
+                  <div style={{ fontSize: 10, color: ui.textMuted }}>7繝斐Φ谿・/div>
                   <div style={{ fontSize: 12, fontWeight: 800, color: "#059669" }}>{scopedStats.sevenPinRate}</div>
                 </div>
               </div>
@@ -3492,9 +3483,9 @@ export default function App() {
 
             <div style={styles.segmentWrap}>
               {[
-                { id: "tournament", label: "競技会" },
-                { id: "practice", label: "練習" },
-                { id: "all", label: "合算" },
+                { id: "tournament", label: "遶ｶ謚莨・ },
+                { id: "practice", label: "邱ｴ鄙・ },
+                { id: "all", label: "蜷育ｮ・ },
               ].map((seg) => (
                 <button key={seg.id} type="button" onClick={() => setStatsScope(seg.id)} style={styles.segmentBtn(statsScope === seg.id)}>
                   {seg.label}
@@ -3505,7 +3496,7 @@ export default function App() {
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <strong style={{ fontSize: 15 }}>
-                  {editingSessionId ? "スコア記録を再編集中" : "スコア記録"}
+                  {editingSessionId ? "繧ｹ繧ｳ繧｢險倬鹸繧貞・邱ｨ髮・ｸｭ" : "繧ｹ繧ｳ繧｢險倬鹸"}
                 </strong>
                 <span style={{ fontSize: 12, color: ui.textMuted }}>HIGH: {scopedStats.high ?? "-"}</span>
               </div>
@@ -3520,7 +3511,7 @@ export default function App() {
                   }}
                   style={styles.primaryGlowBtn}
                 >
-                  ゲームを記録する
+                  繧ｲ繝ｼ繝繧定ｨ倬鹸縺吶ｋ
                 </button>
               ) : (
                 <form onSubmit={handleSaveSession} style={{ display: "grid", gap: 10 }}>
@@ -3543,7 +3534,7 @@ export default function App() {
                         gap: 6,
                       }}
                     >
-                      📷 {aiBusy ? "読取中..." : "カメラ撮影して読取（日付・レーン自動入力）"}
+                      胴 {aiBusy ? "隱ｭ蜿紋ｸｭ..." : "繧ｫ繝｡繝ｩ謦ｮ蠖ｱ縺励※隱ｭ蜿厄ｼ域律莉倥・繝ｬ繝ｼ繝ｳ閾ｪ蜍募・蜉幢ｼ・}
                       <input
                         type="file"
                         accept="image/*"
@@ -3554,8 +3545,7 @@ export default function App() {
                       />
                     </label>
                     <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
-                      🖼 写真から読取
-                      <input
+                      名 蜀咏悄縺九ｉ隱ｭ蜿・                      <input
                         type="file"
                         accept="image/*"
                         disabled={aiBusy}
@@ -3567,11 +3557,9 @@ export default function App() {
 
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                     <button type="button" onClick={() => setRecType("practice")} style={styles.pillBtn(recType === "practice")}>
-                      練習
-                    </button>
+                      邱ｴ鄙・                    </button>
                     <button type="button" onClick={() => setRecType("tournament")} style={styles.pillBtn(recType === "tournament")}>
-                      競技会
-                    </button>
+                      遶ｶ謚莨・                    </button>
                     <input
                       type="date"
                       value={recDate}
@@ -3581,7 +3569,7 @@ export default function App() {
                     <div style={{ width: 130 }}>
                       <ClearableInput
                         value={recLane}
-                        placeholder="使用レーン (11-12L)"
+                        placeholder="菴ｿ逕ｨ繝ｬ繝ｼ繝ｳ (11-12L)"
                         onChange={(e) => setRecLane(e.target.value)}
                         style={styles.input}
                         ui={ui}
@@ -3593,7 +3581,7 @@ export default function App() {
                     value={recVenue}
                     onChange={setRecVenue}
                     venues={state.venues}
-                    placeholder="センター名（一覧から選択 or 自由入力）"
+                    placeholder="繧ｻ繝ｳ繧ｿ繝ｼ蜷搾ｼ井ｸ隕ｧ縺九ｉ驕ｸ謚・or 閾ｪ逕ｱ蜈･蜉幢ｼ・
                     ui={ui}
                     styles={styles}
                   />
@@ -3619,7 +3607,7 @@ export default function App() {
                           }}
                           style={styles.pillBtn(true)}
                         >
-                          + 1G追加
+                          + 1G霑ｽ蜉
                         </button>
                         {gamesList.length > 1 && (
                           <button
@@ -3631,7 +3619,7 @@ export default function App() {
                             }}
                             style={styles.pillBtn(false)}
                           >
-                            - 削除
+                            - 蜑企勁
                           </button>
                         )}
                       </div>
@@ -3639,9 +3627,9 @@ export default function App() {
 
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 4, marginBottom: 8 }}>
                       {[
-                        { id: "total", label: "合計スコア" },
-                        { id: "frames", label: "各フレームスコア" },
-                        { id: "pins", label: "残りピン" },
+                        { id: "total", label: "蜷郁ｨ医せ繧ｳ繧｢" },
+                        { id: "frames", label: "蜷・ヵ繝ｬ繝ｼ繝繧ｹ繧ｳ繧｢" },
+                        { id: "pins", label: "谿九ｊ繝斐Φ" },
                       ].map((m) => (
                         <button key={m.id} type="button" onClick={() => updateActiveGame((g) => ({ ...g, mode: m.id }))} style={styles.segmentBtn(currentGame.mode === m.id)}>
                           {m.label}
@@ -3651,11 +3639,11 @@ export default function App() {
 
                     {currentGame.mode === "total" && (
                       <div style={styles.innerBox}>
-                        <div style={{ fontSize: 12, color: ui.textMuted, marginBottom: 4 }}>{activeGameIdx + 1}G目 合計スコア</div>
+                        <div style={{ fontSize: 12, color: ui.textMuted, marginBottom: 4 }}>{activeGameIdx + 1}G逶ｮ 蜷郁ｨ医せ繧ｳ繧｢</div>
                         <ClearableInput
                           type="number"
                           value={currentGame.totalScore}
-                          placeholder="例: 215"
+                          placeholder="萓・ 215"
                           onChange={(e) => updateActiveGame((g) => ({ ...g, totalScore: e.target.value }))}
                           style={{ ...styles.input, fontSize: 20, fontWeight: 800, textAlign: "center" }}
                           ui={ui}
@@ -3667,11 +3655,11 @@ export default function App() {
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6 }}>
                         {currentGame.frames.map((fr, fIdx) => (
                           <div key={fIdx} style={{ ...styles.innerBox, padding: 6 }}>
-                            <div style={{ fontSize: 10, color: ui.textMuted, textAlign: "center", marginBottom: 3 }}>{fIdx + 1}F スコア</div>
+                            <div style={{ fontSize: 10, color: ui.textMuted, textAlign: "center", marginBottom: 3 }}>{fIdx + 1}F 繧ｹ繧ｳ繧｢</div>
                             <ClearableInput
                               type="number"
                               value={fr.fScore}
-                              placeholder="スコア"
+                              placeholder="繧ｹ繧ｳ繧｢"
                               onChange={(e) => {
                                 const copy = [...currentGame.frames];
                                 copy[fIdx] = { ...copy[fIdx], fScore: e.target.value };
@@ -3688,13 +3676,12 @@ export default function App() {
                     {currentGame.mode === "pins" && (
                       <div style={styles.innerBox}>
                         <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 6 }}>
-                          {activeGameIdx + 1}G目 残りピン（写真に表記がなければ空欄のままでOK・タップで残ピン切替）
-                        </div>
+                          {activeGameIdx + 1}G逶ｮ 谿九ｊ繝斐Φ・亥・逵溘↓陦ｨ險倥′縺ｪ縺代ｌ縺ｰ遨ｺ谺・・縺ｾ縺ｾ縺ｧOK繝ｻ繧ｿ繝・・縺ｧ谿九ヴ繝ｳ蛻・崛・・                        </div>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6 }}>
                           {(currentGame.standingPins || Array.from({ length: 10 }, () => [])).map((stArr, fIdx) => (
                             <div key={fIdx} style={{ background: ui.cardBg, border: `1px solid ${ui.innerBorder}`, borderRadius: 8, padding: 6 }}>
                               <div style={{ fontSize: 10, color: ui.textMuted, textAlign: "center", marginBottom: 4 }}>
-                                {fIdx + 1}F {stArr.length ? `(${stArr.join(",")})` : "(未入力/X)"}
+                                {fIdx + 1}F {stArr.length ? `(${stArr.join(",")})` : "(譛ｪ蜈･蜉・X)"}
                               </div>
                               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 2 }}>
                                 {[7, 8, 9, 10, 4, 5, 6, 2, 3, 1].map((p) => {
@@ -3728,10 +3715,10 @@ export default function App() {
 
                   <div style={styles.innerBox}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                      <strong style={{ fontSize: 12, color: ui.accent }}>🎬 投球動画（自動圧縮保存・振り返り対応）</strong>
+                      <strong style={{ fontSize: 12, color: ui.accent }}>汐 謚慕帥蜍慕判・郁・蜍募悸邵ｮ菫晏ｭ倥・謖ｯ繧願ｿ斐ｊ蟇ｾ蠢懶ｼ・/strong>
                       <div style={{ display: "flex", gap: 6 }}>
                         <label style={{ ...styles.pillBtn(false), cursor: "pointer", padding: "4px 9px", fontSize: 11 }}>
-                          📹 カメラ撮影
+                          道 繧ｫ繝｡繝ｩ謦ｮ蠖ｱ
                           <input
                             type="file"
                             accept="video/*"
@@ -3742,8 +3729,7 @@ export default function App() {
                           />
                         </label>
                         <label style={{ ...styles.pillBtn(false), cursor: "pointer", padding: "4px 9px", fontSize: 11 }}>
-                          📁 動画選択
-                          <input
+                          刀 蜍慕判驕ｸ謚・                          <input
                             type="file"
                             accept="video/*"
                             disabled={videoCompressPct !== null}
@@ -3754,13 +3740,13 @@ export default function App() {
                       </div>
                     </div>
                     {videoCompressPct !== null && (
-                      <div style={{ fontSize: 11, color: "#d97706", marginTop: 4 }}>圧縮中... {videoCompressPct}%</div>
+                      <div style={{ fontSize: 11, color: "#d97706", marginTop: 4 }}>蝨ｧ邵ｮ荳ｭ... {videoCompressPct}%</div>
                     )}
                     {recVideoId && (
                       <div style={{ marginTop: 6 }}>
                         <VideoPlayerBox
                           videoId={recVideoId}
-                          label={recVideoLabel || "登録予定の動画"}
+                          label={recVideoLabel || "逋ｻ骭ｲ莠亥ｮ壹・蜍慕判"}
                           compact
                           ui={ui}
                           styles={styles}
@@ -3771,8 +3757,7 @@ export default function App() {
 
                   <div>
                     <div style={{ fontSize: 12, color: ui.textSub, fontWeight: 700, marginBottom: 6 }}>
-                      {activeGameIdx + 1}G目で使ったボールを選択
-                    </div>
+                      {activeGameIdx + 1}G逶ｮ縺ｧ菴ｿ縺｣縺溘・繝ｼ繝ｫ繧帝∈謚・                    </div>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       {state.balls.map((ball) => {
                         const active = activeBallIdsForGame.includes(ball.id);
@@ -3805,7 +3790,7 @@ export default function App() {
 
                   <ClearableInput
                     value={recMemo}
-                    placeholder="メモ"
+                    placeholder="繝｡繝｢"
                     onChange={(e) => setRecMemo(e.target.value)}
                     style={styles.input}
                     ui={ui}
@@ -3820,10 +3805,9 @@ export default function App() {
                       }}
                       style={{ ...styles.pillBtn(false), borderRadius: 12 }}
                     >
-                      閉じる
-                    </button>
+                      髢峨§繧・                    </button>
                     <button type="submit" style={styles.primaryGlowBtn}>
-                      {editingSessionId ? "変更を保存する ✓" : "保存する ✓"}
+                      {editingSessionId ? "螟画峩繧剃ｿ晏ｭ倥☆繧・笨・ : "菫晏ｭ倥☆繧・笨・}
                     </button>
                   </div>
                 </form>
@@ -3833,13 +3817,13 @@ export default function App() {
             {recordedVideos.length > 0 && (
               <div style={styles.card}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-                  <strong style={{ fontSize: 14 }}>🎥 投球動画プレイヤー＆2画面比較</strong>
+                  <strong style={{ fontSize: 14 }}>磁 謚慕帥蜍慕判繝励Ξ繧､繝､繝ｼ・・逕ｻ髱｢豈碑ｼ・/strong>
                   <select
                     value={compareVideoId}
                     onChange={(e) => setCompareVideoId(e.target.value)}
                     style={{ ...styles.input, width: "auto", fontSize: 11, padding: "4px 8px" }}
                   >
-                    <option value="">比較動画を並べる（任意）</option>
+                    <option value="">豈碑ｼ・虚逕ｻ繧剃ｸｦ縺ｹ繧具ｼ井ｻｻ諢擾ｼ・/option>
                     {recordedVideos.map((v) => (
                       <option key={v.id} value={v.id}>
                         {v.label}
@@ -3858,7 +3842,7 @@ export default function App() {
                   {compareVideoId && (
                     <VideoPlayerBox
                       videoId={compareVideoId}
-                      label={recordedVideos.find((x) => x.id === compareVideoId)?.label || "比較動画"}
+                      label={recordedVideos.find((x) => x.id === compareVideoId)?.label || "豈碑ｼ・虚逕ｻ"}
                       compact
                       ui={ui}
                       styles={styles}
@@ -3870,7 +3854,7 @@ export default function App() {
 
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-                <strong style={{ fontSize: 15 }}>📅 成績カレンダー</strong>
+                <strong style={{ fontSize: 15 }}>套 謌千ｸｾ繧ｫ繝ｬ繝ｳ繝繝ｼ</strong>
                 <div style={{ display: "flex", gap: 6 }}>
                   <select
                     value={statsCalYear}
@@ -3879,7 +3863,7 @@ export default function App() {
                   >
                     {[2025, 2026, 2027, 2028, 2029, 2030].map((y) => (
                       <option key={y} value={y}>
-                        {y}年
+                        {y}蟷ｴ
                       </option>
                     ))}
                   </select>
@@ -3890,15 +3874,14 @@ export default function App() {
                   >
                     {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                       <option key={m} value={m}>
-                        {m}月
-                      </option>
+                        {m}譛・                      </option>
                     ))}
                   </select>
                 </div>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 3, textAlign: "center", fontSize: 11, color: ui.textMuted, marginBottom: 4 }}>
-                {["日", "月", "火", "水", "木", "金", "土"].map((d) => (
+                {["譌･", "譛・, "轣ｫ", "豌ｴ", "譛ｨ", "驥・, "蝨・].map((d) => (
                   <div key={d}>{d}</div>
                 ))}
               </div>
@@ -3935,8 +3918,8 @@ export default function App() {
                     >
                       <span style={{ fontSize: 11, fontWeight: 700 }}>
                         {day}
-                        {hasAdjust ? "📐" : ""}
-                        {hasVideo ? "🎬" : ""}
+                        {hasAdjust ? "盗" : ""}
+                        {hasVideo ? "汐" : ""}
                       </span>
                       <span style={{ fontSize: 10, fontWeight: 800, color: dayStat ? ui.accent : ui.textMuted, lineHeight: 1.1 }}>
                         {dayStat ? dayStat.avg : "-"}
@@ -3949,8 +3932,8 @@ export default function App() {
               <div style={{ ...styles.innerBox, marginTop: 10 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                   <strong style={{ fontSize: 13, color: ui.accent }}>
-                    🎳 {statsSelectedDate} のゲーム記録
-                    {dailyAvgMap[statsSelectedDate] ? `（AVG ${dailyAvgMap[statsSelectedDate].avg}）` : ""}
+                    宍 {statsSelectedDate} 縺ｮ繧ｲ繝ｼ繝險倬鹸
+                    {dailyAvgMap[statsSelectedDate] ? `・・VG ${dailyAvgMap[statsSelectedDate].avg}・荏 : ""}
                   </strong>
                   <button
                     type="button"
@@ -3964,12 +3947,12 @@ export default function App() {
                     }}
                     style={{ ...styles.pillBtn(true), padding: "3px 8px", fontSize: 11 }}
                   >
-                    + この日に追加
+                    + 縺薙・譌･縺ｫ霑ｽ蜉
                   </button>
                 </div>
 
                 {selectedDateSessions.length === 0 ? (
-                  <div style={{ fontSize: 11, color: ui.textMuted }}>この日のスコア記録はありません。</div>
+                  <div style={{ fontSize: 11, color: ui.textMuted }}>縺薙・譌･縺ｮ繧ｹ繧ｳ繧｢險倬鹸縺ｯ縺ゅｊ縺ｾ縺帙ｓ縲・/div>
                 ) : (
                   <div style={{ display: "grid", gap: 6 }}>
                     {selectedDateSessions.map((ses) => {
@@ -3978,8 +3961,8 @@ export default function App() {
                         <div key={ses.id} style={{ background: ui.cardBg, border: `1px solid ${ui.innerBorder}`, borderRadius: 10, padding: 8 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                             <div style={{ fontSize: 12, fontWeight: 700 }}>
-                              [{ses.type === "tournament" ? "競技会" : "練習"}] {ses.venue}
-                              {ses.lane ? ` (${ses.lane})` : ""} ・ {ses.scores.length}G ・ AVG {sAvg}
+                              [{ses.type === "tournament" ? "遶ｶ謚莨・ : "邱ｴ鄙・}] {ses.venue}
+                              {ses.lane ? ` (${ses.lane})` : ""} 繝ｻ {ses.scores.length}G 繝ｻ AVG {sAvg}
                             </div>
                             <div style={{ display: "flex", gap: 4 }}>
                               <button
@@ -3987,26 +3970,25 @@ export default function App() {
                                 onClick={() => startEditSession(ses)}
                                 style={{ ...styles.pillBtn(true), padding: "4px 9px", fontSize: 11 }}
                               >
-                                再編集
-                              </button>
+                                蜀咲ｷｨ髮・                              </button>
                               <button type="button" onClick={() => deleteSession(ses.id)} style={styles.dangerBtnSmall}>
-                                削除
+                                蜑企勁
                               </button>
                             </div>
                           </div>
-                          <div style={{ fontSize: 11, color: ui.textSub, marginTop: 4 }}>スコア: {ses.scores.join(" / ")}</div>
+                          <div style={{ fontSize: 11, color: ui.textSub, marginTop: 4 }}>繧ｹ繧ｳ繧｢: {ses.scores.join(" / ")}</div>
                           {ses.videoId && (
                             <div style={{ marginTop: 6 }}>
                               <VideoPlayerBox
                                 videoId={ses.videoId}
-                                label={ses.videoLabel || "当日の投球動画"}
+                                label={ses.videoLabel || "蠖捺律縺ｮ謚慕帥蜍慕判"}
                                 compact
                                 ui={ui}
                                 styles={styles}
                               />
                             </div>
                           )}
-                          {ses.memo && <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 4 }}>メモ: {ses.memo}</div>}
+                          {ses.memo && <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 4 }}>繝｡繝｢: {ses.memo}</div>}
                         </div>
                       );
                     })}
@@ -4017,17 +3999,17 @@ export default function App() {
               {adjustMoveSummary.length > 0 && (
                 <div style={{ ...styles.innerBox, marginTop: 8 }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: "#059669", marginBottom: 4 }}>
-                    🧭 レーン変化の移動履歴サマリー
+                    ｧｭ 繝ｬ繝ｼ繝ｳ螟牙喧縺ｮ遘ｻ蜍募ｱ･豁ｴ繧ｵ繝槭Μ繝ｼ
                   </div>
                   <div style={{ fontSize: 11, color: ui.textSub, lineHeight: 1.5 }}>
-                    {adjustMoveSummary.join("  ⇒  ")}
+                    {adjustMoveSummary.join("  竍・ ")}
                   </div>
                 </div>
               )}
 
               <div style={{ ...styles.innerBox, marginTop: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
-                  <strong style={{ fontSize: 13, color: ui.accent }}>📐 {statsSelectedDate} のアジャストシート</strong>
+                  <strong style={{ fontSize: 13, color: ui.accent }}>盗 {statsSelectedDate} 縺ｮ繧｢繧ｸ繝｣繧ｹ繝医す繝ｼ繝・/strong>
                   <button
                     type="button"
                     onClick={() => {
@@ -4036,12 +4018,11 @@ export default function App() {
                     }}
                     style={{ ...styles.pillBtn(true), padding: "4px 9px", fontSize: 11 }}
                   >
-                    シートを編集 ↗
-                  </button>
+                    繧ｷ繝ｼ繝医ｒ邱ｨ髮・竊・                  </button>
                 </div>
 
                 {selectedDateAdjustSheets.length === 0 ? (
-                  <div style={{ fontSize: 11, color: ui.textMuted }}>この日のアジャストシートはありません。</div>
+                  <div style={{ fontSize: 11, color: ui.textMuted }}>縺薙・譌･縺ｮ繧｢繧ｸ繝｣繧ｹ繝医す繝ｼ繝医・縺ゅｊ縺ｾ縺帙ｓ縲・/div>
                 ) : (
                   <div style={{ display: "grid", gap: 8 }}>
                     {selectedDateAdjustSheets.map((sheet) => {
@@ -4053,7 +4034,7 @@ export default function App() {
                         <div key={sheet.id} style={{ background: "#f8fafc", color: "#0f172a", borderRadius: 10, padding: 8, fontSize: 11 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 4 }}>
                             <div style={{ fontWeight: 800 }}>
-                              Game {sheet.gameNo}（SCORE: {sheet.score}） / {sheet.center || "センター未設定"} ・ {sheet.length}ft {sheet.oilVol}mm ({sheet.ratioLeft}:{sheet.ratioRight})
+                              Game {sheet.gameNo}・・CORE: {sheet.score}・・/ {sheet.center || "繧ｻ繝ｳ繧ｿ繝ｼ譛ｪ險ｭ螳・} 繝ｻ {sheet.length}ft {sheet.oilVol}mm ({sheet.ratioLeft}:{sheet.ratioRight})
                             </div>
                             <button
                               type="button"
@@ -4070,7 +4051,7 @@ export default function App() {
                                 flexShrink: 0,
                               }}
                             >
-                              削除
+                              蜑企勁
                             </button>
                           </div>
                           {activeRows.length > 0 ? (
@@ -4079,13 +4060,13 @@ export default function App() {
                                 const r = sheet.entries[rk];
                                 return (
                                   <div key={rk}>
-                                    <strong>{rk}F:</strong> {r.ballNo} 立ち{r.pos || "-"} / スパット{r.spat || "-"} / フック{r.hook || "-"} {r.pin} {r.note}
+                                    <strong>{rk}F:</strong> {r.ballNo} 遶九■{r.pos || "-"} / 繧ｹ繝代ャ繝・r.spat || "-"} / 繝輔ャ繧ｯ{r.hook || "-"} {r.pin} {r.note}
                                   </div>
                                 );
                               })}
                             </div>
                           ) : (
-                            <div style={{ color: "#64748b" }}>フレーム別数値の入力なし</div>
+                            <div style={{ color: "#64748b" }}>繝輔Ξ繝ｼ繝蛻･謨ｰ蛟､縺ｮ蜈･蜉帙↑縺・/div>
                           )}
                           {sheet.note && <div style={{ marginTop: 4, color: "#0369a1" }}>Note: {sheet.note}</div>}
                         </div>
@@ -4097,17 +4078,16 @@ export default function App() {
             </div>
 
             <div style={styles.card}>
-              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8 }}>ゲーム一覧</div>
+              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8 }}>繧ｲ繝ｼ繝荳隕ｧ</div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, marginBottom: 8, background: ui.innerBg, padding: 4, borderRadius: 10 }}>
                 <button type="button" onClick={() => setListMode("folder")} style={styles.segmentBtn(listMode === "folder")}>
-                  まとめて見る
+                  縺ｾ縺ｨ繧√※隕九ｋ
                 </button>
                 <button type="button" onClick={() => setListMode("flat")} style={styles.segmentBtn(listMode === "flat")}>
-                  ずらっと並べる
-                </button>
+                  縺壹ｉ縺｣縺ｨ荳ｦ縺ｹ繧・                </button>
               </div>
               {scopedStats.filtered.length === 0 ? (
-                <div style={{ fontSize: 12, color: ui.textMuted }}>まだ記録がありません。</div>
+                <div style={{ fontSize: 12, color: ui.textMuted }}>縺ｾ縺險倬鹸縺後≠繧翫∪縺帙ｓ縲・/div>
               ) : listMode === "folder" ? (
                 <div style={{ display: "grid", gap: 8 }}>
                   {scopedStats.filtered.map((ses) => {
@@ -4116,19 +4096,18 @@ export default function App() {
                       <div key={ses.id} style={styles.innerBox}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                           <div style={{ fontSize: 13, fontWeight: 700 }}>
-                            📁 [{ses.type === "tournament" ? "競技会" : "練習"}] {ses.date} {ses.venue}
-                            {ses.lane ? ` (${ses.lane})` : ""} ・ {ses.scores.length}G ・ AVG {sAvg} {ses.videoId ? "🎬" : ""}
+                            刀 [{ses.type === "tournament" ? "遶ｶ謚莨・ : "邱ｴ鄙・}] {ses.date} {ses.venue}
+                            {ses.lane ? ` (${ses.lane})` : ""} 繝ｻ {ses.scores.length}G 繝ｻ AVG {sAvg} {ses.videoId ? "汐" : ""}
                           </div>
                           <div style={{ display: "flex", gap: 4 }}>
                             <button type="button" onClick={() => startEditSession(ses)} style={{ ...styles.pillBtn(true), padding: "3px 8px", fontSize: 11 }}>
-                              再編集
-                            </button>
+                              蜀咲ｷｨ髮・                            </button>
                             <button type="button" onClick={() => deleteSession(ses.id)} style={styles.dangerBtnSmall}>
-                              削除
+                              蜑企勁
                             </button>
                           </div>
                         </div>
-                        <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 4 }}>スコア: {ses.scores.join(" / ")}</div>
+                        <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 4 }}>繧ｹ繧ｳ繧｢: {ses.scores.join(" / ")}</div>
                       </div>
                     );
                   })}
@@ -4156,11 +4135,10 @@ export default function App() {
           <div style={{ display: "grid", gap: 12 }}>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button type="button" onClick={() => setArsenalSubSection("balls")} style={styles.pillBtn(arsenalSubSection === "balls")}>
-                マイボール＆2D分析
+                繝槭う繝懊・繝ｫ・・D蛻・梵
               </button>
               <button type="button" onClick={() => setArsenalSubSection("gear")} style={styles.pillBtn(arsenalSubSection === "gear")}>
-                シューズ＆メジャーシート
-              </button>
+                繧ｷ繝･繝ｼ繧ｺ・・Γ繧ｸ繝｣繝ｼ繧ｷ繝ｼ繝・              </button>
             </div>
 
             {arsenalSubSection === "balls" && (
@@ -4177,10 +4155,10 @@ export default function App() {
                     }}
                   >
                     <span style={{ fontSize: 12 }}>
-                      「{lastMaintUndo.ballName}」の<strong>{lastMaintUndo.actionLabel}</strong>を記録しました
+                      縲鶏lastMaintUndo.ballName}縲阪・<strong>{lastMaintUndo.actionLabel}</strong>繧定ｨ倬鹸縺励∪縺励◆
                     </span>
                     <button type="button" onClick={handleUndoMaintenanceAction} style={styles.primaryGlowBtnSmall}>
-                      ↩ 取り消す
+                      竊ｩ 蜿悶ｊ豸医☆
                     </button>
                   </div>
                 )}
@@ -4188,18 +4166,17 @@ export default function App() {
                 {state.balls.length > 0 && (
                   <div style={styles.card}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
-                      <strong style={{ fontSize: 14 }}>🎒 本日の持ち込みラインナップ（{bagIds.length}/10球）</strong>
+                      <strong style={{ fontSize: 14 }}>賜 譛ｬ譌･縺ｮ謖√■霎ｼ縺ｿ繝ｩ繧､繝ｳ繝翫ャ繝暦ｼ・bagIds.length}/10逅・ｼ・/strong>
                       <button
                         type="button"
                         onClick={applyBagToAdjustDraft}
                         style={{ ...styles.pillBtn(true), padding: "4px 9px", fontSize: 11 }}
                       >
-                        アジャスト①〜⑩へ反映
+                        繧｢繧ｸ繝｣繧ｹ繝遺蔵縲懌束縺ｸ蜿肴丐
                       </button>
                     </div>
                     <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 6 }}>
-                      タップした順に①〜⑩の番号が付き、アジャストシートのボール選択にそのまま並びます。
-                    </div>
+                      繧ｿ繝・・縺励◆鬆・↓竭縲懌束縺ｮ逡ｪ蜿ｷ縺御ｻ倥″縲√い繧ｸ繝｣繧ｹ繝医す繝ｼ繝医・繝懊・繝ｫ驕ｸ謚槭↓縺昴・縺ｾ縺ｾ荳ｦ縺ｳ縺ｾ縺吶・                    </div>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       {state.balls.map((b) => {
                         const slotIdx = bagIds.indexOf(b.id);
@@ -4229,7 +4206,7 @@ export default function App() {
 
                 <div style={styles.card}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                    <strong style={{ fontSize: 16 }}>マイボール（{state.balls.length}球）</strong>
+                    <strong style={{ fontSize: 16 }}>繝槭う繝懊・繝ｫ・・state.balls.length}逅・ｼ・/strong>
                     <button
                       type="button"
                       onClick={() => {
@@ -4238,19 +4215,18 @@ export default function App() {
                       }}
                       style={styles.primaryGlowBtnSmall}
                     >
-                      + ボールを追加
+                      + 繝懊・繝ｫ繧定ｿｽ蜉
                     </button>
                   </div>
                   <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 8 }}>
-                    ※ ボールをタップすると詳細表示・表面番手履歴・公式URL登録ができます
-                  </div>
+                    窶ｻ 繝懊・繝ｫ繧偵ち繝・・縺吶ｋ縺ｨ隧ｳ邏ｰ陦ｨ遉ｺ繝ｻ陦ｨ髱｢逡ｪ謇句ｱ･豁ｴ繝ｻ蜈ｬ蠑酋RL逋ｻ骭ｲ縺後〒縺阪∪縺・                  </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 4, marginBottom: 10 }}>
                     {[
-                      { id: "house", label: "ハウス" },
-                      { id: "short", label: "ショート" },
-                      { id: "medium", label: "ミディアム" },
-                      { id: "long", label: "ロング" },
+                      { id: "house", label: "繝上え繧ｹ" },
+                      { id: "short", label: "繧ｷ繝ｧ繝ｼ繝・ },
+                      { id: "medium", label: "繝溘ョ繧｣繧｢繝" },
+                      { id: "long", label: "繝ｭ繝ｳ繧ｰ" },
                     ].map((p) => (
                       <button key={p.id} type="button" onClick={() => setLaneSortPreset(p.id)} style={{ ...styles.pillBtn(laneSortPreset === p.id), padding: "6px 4px", fontSize: 11 }}>
                         {p.label}
@@ -4260,7 +4236,7 @@ export default function App() {
 
                   {sortedBalls.length === 0 ? (
                     <div style={{ ...styles.innerBox, textAlign: "center", padding: 20 }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>ボールが未登録です</div>
+                      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>繝懊・繝ｫ縺梧悴逋ｻ骭ｲ縺ｧ縺・/div>
                       <button
                         type="button"
                         onClick={() => {
@@ -4269,7 +4245,7 @@ export default function App() {
                         }}
                         style={styles.primaryGlowBtn}
                       >
-                        + ボールを追加
+                        + 繝懊・繝ｫ繧定ｿｽ蜉
                       </button>
                     </div>
                   ) : (
@@ -4281,7 +4257,7 @@ export default function App() {
                         const remPolish = Math.max(0, Number(state.maintThresholds.polish || 15) - sinceG);
                         const remOil = Math.max(0, Number(state.maintThresholds.oilPull || 30) - sinceG);
                         const remResurf = Math.max(0, Number(state.maintThresholds.resurface || 90) - sinceG);
-                        const badge = COVER_BADGE_COLORS[b.coverCategory] || COVER_BADGE_COLORS["ハイブリッド"];
+                        const badge = COVER_BADGE_COLORS[b.coverCategory] || COVER_BADGE_COLORS["繝上う繝悶Μ繝・ラ"];
                         const mDates = b.maintDates || {};
                         const imgs = Array.from(new Set([...(b.imageUrls || []), b.imageUrl].filter(Boolean)));
                         const bUrl = b.officialUrl || b.sourceUrl || "";
@@ -4331,14 +4307,14 @@ export default function App() {
                                       }
                                       style={{ background: "transparent", border: "none", color: ui.textMuted, fontSize: 11, cursor: "pointer" }}
                                     >
-                                      削除
+                                      蜑企勁
                                     </button>
                                   </div>
                                 </div>
 
                                 <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 2 }}>
-                                  {b.weight}カタログ値: RG {b.rg} / Diff {b.diff} / {b.surface || "箱出し"}{" "}
-                                  <span style={{ color: ui.accent }}>› 詳細・番手履歴</span>
+                                  {b.weight}繧ｫ繧ｿ繝ｭ繧ｰ蛟､: RG {b.rg} / Diff {b.diff} / {b.surface || "邂ｱ蜃ｺ縺・}{" "}
+                                  <span style={{ color: ui.accent }}>窶ｺ 隧ｳ邏ｰ繝ｻ逡ｪ謇句ｱ･豁ｴ</span>
                                   {bUrl && (
                                     <a
                                       href={bUrl}
@@ -4347,8 +4323,7 @@ export default function App() {
                                       onClick={(e) => e.stopPropagation()}
                                       style={{ marginLeft: 8, color: ui.accent, fontWeight: 700, textDecoration: "underline" }}
                                     >
-                                      公式URL ↗
-                                    </a>
+                                      蜈ｬ蠑酋RL 竊・                                    </a>
                                   )}
                                 </div>
 
@@ -4357,12 +4332,11 @@ export default function App() {
                                     {b.coverCategory}
                                   </span>
                                   <span style={{ fontSize: 12, color: ui.accent, fontWeight: 700 }}>
-                                    累計 {cumGames}G（AVG {info.avgScore || "-"} / 現周期 {sinceG}G）
-                                  </span>
+                                    邏ｯ險・{cumGames}G・・VG {info.avgScore || "-"} / 迴ｾ蜻ｨ譛・{sinceG}G・・                                  </span>
                                 </div>
 
                                 <div style={{ fontSize: 11, color: "#059669", marginTop: 3 }}>
-                                  相性ベスト: {info.bestCond || "データ蓄積中"}
+                                  逶ｸ諤ｧ繝吶せ繝・ {info.bestCond || "繝・・繧ｿ闢・ｩ堺ｸｭ"}
                                 </div>
 
                                 <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap", marginTop: 6 }} onClick={(e) => e.stopPropagation()}>
@@ -4386,11 +4360,11 @@ export default function App() {
                                         cursor: "pointer",
                                       }}
                                     >
-                                      色{idx + 1}
+                                      濶ｲ{idx + 1}
                                     </button>
                                   ))}
                                   <label style={{ ...styles.pillBtn(false), padding: "2px 7px", fontSize: 10, cursor: "pointer" }}>
-                                    + 写真追加
+                                    + 蜀咏悄霑ｽ蜉
                                     <input
                                       type="file"
                                       accept="image/*"
@@ -4405,20 +4379,20 @@ export default function App() {
                                 </div>
 
                                 {b.isSpare ? (
-                                  <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 6 }}>スペア：拭き取りのみ</div>
+                                  <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 6 }}>繧ｹ繝壹い・壽強縺榊叙繧翫・縺ｿ</div>
                                 ) : (
                                   <div style={{ fontSize: 11, color: ui.textSub, marginTop: 6, lineHeight: 1.5 }}>
-                                    手磨きまで: <strong style={{ color: remPolish === 0 ? "#d97706" : ui.accent }}>{remPolish}G</strong> /{" "}
-                                    オイル抜きまで: <strong style={{ color: remOil === 0 ? "#d97706" : ui.accent }}>{remOil}G</strong> /{" "}
-                                    リサーフェスまで: <strong style={{ color: remResurf === 0 ? "#ef4444" : ui.accent }}>{remResurf}G</strong>
+                                    謇狗｣ｨ縺阪∪縺ｧ: <strong style={{ color: remPolish === 0 ? "#d97706" : ui.accent }}>{remPolish}G</strong> /{" "}
+                                    繧ｪ繧､繝ｫ謚懊″縺ｾ縺ｧ: <strong style={{ color: remOil === 0 ? "#d97706" : ui.accent }}>{remOil}G</strong> /{" "}
+                                    繝ｪ繧ｵ繝ｼ繝輔ぉ繧ｹ縺ｾ縺ｧ: <strong style={{ color: remResurf === 0 ? "#ef4444" : ui.accent }}>{remResurf}G</strong>
                                   </div>
                                 )}
 
                                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 5, marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
                                   {[
-                                    { key: "polish", label: "手磨き", date: mDates.polish },
-                                    { key: "oilPull", label: "オイル抜き", date: mDates.oilPull },
-                                    { key: "resurface", label: "リサーフェス", date: mDates.resurface },
+                                    { key: "polish", label: "謇狗｣ｨ縺・, date: mDates.polish },
+                                    { key: "oilPull", label: "繧ｪ繧､繝ｫ謚懊″", date: mDates.oilPull },
+                                    { key: "resurface", label: "繝ｪ繧ｵ繝ｼ繝輔ぉ繧ｹ", date: mDates.resurface },
                                   ].map((mBtn) => (
                                     <button
                                       key={mBtn.key}
@@ -4437,9 +4411,9 @@ export default function App() {
                                         gap: 2,
                                       }}
                                     >
-                                      <span style={{ fontSize: 11, fontWeight: 700 }}>{mBtn.label}実施</span>
+                                      <span style={{ fontSize: 11, fontWeight: 700 }}>{mBtn.label}螳滓命</span>
                                       <span style={{ fontSize: 10, fontWeight: 700, color: mBtn.date ? ui.accent : ui.textMuted }}>
-                                        {mBtn.date ? `済 ${formatShortDate(mBtn.date)}` : "未実施"}
+                                        {mBtn.date ? `貂・${formatShortDate(mBtn.date)}` : "譛ｪ螳滓命"}
                                       </span>
                                     </button>
                                   ))}
@@ -4454,7 +4428,7 @@ export default function App() {
                 </div>
 
                 <div style={styles.card}>
-                  <strong style={{ fontSize: 15 }}>強さの地図（2D分析・ポンド反映）</strong>
+                  <strong style={{ fontSize: 15 }}>蠑ｷ縺輔・蝨ｰ蝗ｳ・・D蛻・梵繝ｻ繝昴Φ繝牙渚譏・・/strong>
                   <div
                     style={{
                       position: "relative",
@@ -4501,7 +4475,7 @@ export default function App() {
 
             {arsenalSubSection === "gear" && (
               <div style={styles.card}>
-                <strong style={{ fontSize: 15 }}>シューズ＆ドリルメジャーシート</strong>
+                <strong style={{ fontSize: 15 }}>繧ｷ繝･繝ｼ繧ｺ・・ラ繝ｪ繝ｫ繝｡繧ｸ繝｣繝ｼ繧ｷ繝ｼ繝・/strong>
                 <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
                   {state.shoes.map((s) => (
                     <div key={s.id} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 6 }}>
@@ -4518,7 +4492,7 @@ export default function App() {
                       />
                       <ClearableInput
                         value={s.slide}
-                        placeholder="スライド"
+                        placeholder="繧ｹ繝ｩ繧､繝・
                         onChange={(e) =>
                           setState((prev) => ({
                             ...prev,
@@ -4530,7 +4504,7 @@ export default function App() {
                       />
                       <ClearableInput
                         value={s.heel}
-                        placeholder="ヒール"
+                        placeholder="繝偵・繝ｫ"
                         onChange={(e) =>
                           setState((prev) => ({
                             ...prev,
@@ -4545,28 +4519,28 @@ export default function App() {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                     <ClearableInput
                       value={state.drillSheet.span}
-                      placeholder="スパン"
+                      placeholder="繧ｹ繝代Φ"
                       onChange={(e) => setState((prev) => ({ ...prev, drillSheet: { ...prev.drillSheet, span: e.target.value } }))}
                       style={styles.input}
                       ui={ui}
                     />
                     <ClearableInput
                       value={state.drillSheet.fingerHole}
-                      placeholder="フィンガー穴"
+                      placeholder="繝輔ぅ繝ｳ繧ｬ繝ｼ遨ｴ"
                       onChange={(e) => setState((prev) => ({ ...prev, drillSheet: { ...prev.drillSheet, fingerHole: e.target.value } }))}
                       style={styles.input}
                       ui={ui}
                     />
                     <ClearableInput
                       value={state.drillSheet.thumbHole}
-                      placeholder="サム穴"
+                      placeholder="繧ｵ繝遨ｴ"
                       onChange={(e) => setState((prev) => ({ ...prev, drillSheet: { ...prev.drillSheet, thumbHole: e.target.value } }))}
                       style={styles.input}
                       ui={ui}
                     />
                     <ClearableInput
                       value={state.drillSheet.pitch}
-                      placeholder="ピッチ・PAP"
+                      placeholder="繝斐ャ繝√・PAP"
                       onChange={(e) => setState((prev) => ({ ...prev, drillSheet: { ...prev.drillSheet, pitch: e.target.value } }))}
                       style={styles.input}
                       ui={ui}
@@ -4581,10 +4555,9 @@ export default function App() {
         {state.activeTab === "home" && (
           <div style={{ display: "grid", gap: 12 }}>
             <div style={styles.card}>
-              <strong style={{ fontSize: 15 }}>🖼 本日のリザルト画像生成（LINE・SNS共有用）</strong>
+              <strong style={{ fontSize: 15 }}>名 譛ｬ譌･縺ｮ繝ｪ繧ｶ繝ｫ繝育判蜒冗函謌撰ｼ・INE繝ｻSNS蜈ｱ譛臥畑・・/strong>
               <p style={{ fontSize: 11, color: ui.textMuted, margin: "4px 0 8px" }}>
-                指定した日のアベレージ・ハイゲーム・使用ボールを1枚の画像カードにして保存できます。
-              </p>
+                謖・ｮ壹＠縺滓律縺ｮ繧｢繝吶Ξ繝ｼ繧ｸ繝ｻ繝上う繧ｲ繝ｼ繝繝ｻ菴ｿ逕ｨ繝懊・繝ｫ繧・譫壹・逕ｻ蜒上き繝ｼ繝峨↓縺励※菫晏ｭ倥〒縺阪∪縺吶・              </p>
               <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: 6, marginBottom: 6 }}>
                 <input
                   type="date"
@@ -4594,21 +4567,21 @@ export default function App() {
                 />
                 <ClearableInput
                   value={shareComment}
-                  placeholder="ひとことメモ（例: 苦竹杯 3位入賞！）"
+                  placeholder="縺ｲ縺ｨ縺薙→繝｡繝｢・井ｾ・ 闍ｦ遶ｹ譚ｯ 3菴榊・雉橸ｼ・ｼ・
                   onChange={(e) => setShareComment(e.target.value)}
                   style={styles.input}
                   ui={ui}
                 />
               </div>
               <button type="button" onClick={generateShareResultImage} style={styles.primaryGlowBtn}>
-                リザルトカード画像を生成する
+                繝ｪ繧ｶ繝ｫ繝医き繝ｼ繝臥判蜒上ｒ逕滓・縺吶ｋ
               </button>
 
               {shareImageDataUrl && (
                 <div style={{ marginTop: 10, display: "grid", gap: 6 }}>
                   <img
                     src={shareImageDataUrl}
-                    alt="リザルトカード"
+                    alt="繝ｪ繧ｶ繝ｫ繝医き繝ｼ繝・
                     style={{ width: "100%", borderRadius: 12, border: `1px solid ${ui.cardBorder}` }}
                   />
                   <a
@@ -4616,26 +4589,24 @@ export default function App() {
                     download={`bowling-result-${shareTargetDate}.png`}
                     style={{ ...styles.primaryGlowBtnSmall, textAlign: "center", textDecoration: "none", display: "block" }}
                   >
-                    ⬇ 画像を端末に保存する
-                  </a>
+                    筮・逕ｻ蜒上ｒ遶ｯ譛ｫ縺ｫ菫晏ｭ倥☆繧・                  </a>
                 </div>
               )}
             </div>
 
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
-                <strong style={{ fontSize: 15 }}>🎵 BGM（src/assets/videoplayback.mp3）</strong>
+                <strong style={{ fontSize: 15 }}>七 BGM・・rc/assets/videoplayback.mp3・・/strong>
               </div>
               <div style={{ fontSize: 11, color: ui.textMuted, lineHeight: 1.5 }}>
-                アプリを閉じると自動停止し、アプリ内音量・ミュートは右上の「⚙ 公式URL・設定」から調整できます。
-              </div>
+                繧｢繝励Μ繧帝哩縺倥ｋ縺ｨ閾ｪ蜍募●豁｢縺励√い繝励Μ蜀・浹驥上・繝溘Η繝ｼ繝医・蜿ｳ荳翫・縲娯囮 蜈ｬ蠑酋RL繝ｻ險ｭ螳壹阪°繧芽ｪｿ謨ｴ縺ｧ縺阪∪縺吶・              </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
                 <span style={{ fontSize: 12, fontWeight: 700, color: ui.accent }}>
-                  ♪ videoplayback.mp3
+                  笙ｪ videoplayback.mp3
                 </span>
                 <div style={{ display: "flex", gap: 6 }}>
                   <button type="button" onClick={toggleBgmPlay} style={styles.primaryGlowBtnSmall}>
-                    {bgmPlaying ? "⏸ 一時停止" : "▶ 再生"}
+                    {bgmPlaying ? "竢ｸ 荳譎ょ●豁｢" : "笆ｶ 蜀咲函"}
                   </button>
                   <button
                     type="button"
@@ -4647,20 +4618,19 @@ export default function App() {
                     }
                     style={styles.pillBtn(Boolean(bgmCfg.loop))}
                   >
-                    🔁 ループ {bgmCfg.loop ? "ON" : "OFF"}
+                    煤 繝ｫ繝ｼ繝・{bgmCfg.loop ? "ON" : "OFF"}
                   </button>
                 </div>
               </div>
             </div>
 
             <div style={styles.card}>
-              <strong style={{ fontSize: 16 }}>メンテ周期設定（自分のルールで変更可）</strong>
+              <strong style={{ fontSize: 16 }}>繝｡繝ｳ繝・捉譛溯ｨｭ螳夲ｼ郁・蛻・・繝ｫ繝ｼ繝ｫ縺ｧ螟画峩蜿ｯ・・/strong>
               <p style={{ fontSize: 12, color: ui.textMuted, margin: "4px 0 10px" }}>
-                設定したゲーム数に応じて、アーセナル画面に「メンテまであと何G」が表示されます。
-              </p>
+                險ｭ螳壹＠縺溘ご繝ｼ繝謨ｰ縺ｫ蠢懊§縺ｦ縲√い繝ｼ繧ｻ繝翫Ν逕ｻ髱｢縺ｫ縲後Γ繝ｳ繝・∪縺ｧ縺ゅ→菴膝縲阪′陦ｨ遉ｺ縺輔ｌ縺ｾ縺吶・              </p>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
                 <div style={styles.innerBox}>
-                  <div style={{ fontSize: 11, color: ui.textMuted }}>手磨き</div>
+                  <div style={{ fontSize: 11, color: ui.textMuted }}>謇狗｣ｨ縺・/div>
                   <select
                     value={state.maintThresholds.polish}
                     onChange={(e) =>
@@ -4679,7 +4649,7 @@ export default function App() {
                   </select>
                 </div>
                 <div style={styles.innerBox}>
-                  <div style={{ fontSize: 11, color: ui.textMuted }}>オイル抜き</div>
+                  <div style={{ fontSize: 11, color: ui.textMuted }}>繧ｪ繧､繝ｫ謚懊″</div>
                   <select
                     value={state.maintThresholds.oilPull}
                     onChange={(e) =>
@@ -4698,7 +4668,7 @@ export default function App() {
                   </select>
                 </div>
                 <div style={styles.innerBox}>
-                  <div style={{ fontSize: 11, color: ui.textMuted }}>フルリサーフェス</div>
+                  <div style={{ fontSize: 11, color: ui.textMuted }}>繝輔Ν繝ｪ繧ｵ繝ｼ繝輔ぉ繧ｹ</div>
                   <select
                     value={state.maintThresholds.resurface}
                     onChange={(e) =>
@@ -4720,12 +4690,12 @@ export default function App() {
             </div>
 
             <div style={styles.card}>
-              <strong style={{ fontSize: 16 }}>ボウリングニュース</strong>
+              <strong style={{ fontSize: 16 }}>繝懊え繝ｪ繝ｳ繧ｰ繝九Η繝ｼ繧ｹ</strong>
               <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
                 {state.news.map((n) => (
                   <article key={n.id} style={styles.innerBox}>
                     <div style={{ fontSize: 11, color: ui.accent }}>
-                      {n.date} ・ {n.source}
+                      {n.date} 繝ｻ {n.source}
                     </div>
                     <h3 style={{ margin: "4px 0", fontSize: 14 }}>{n.title}</h3>
                     <p style={{ margin: 0, fontSize: 12, color: ui.textSub }}>{n.summary}</p>
@@ -4740,7 +4710,7 @@ export default function App() {
           <div style={{ display: "grid", gap: 12 }}>
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-                <strong style={{ fontSize: 15 }}>カレンダー（大会・支出）</strong>
+                <strong style={{ fontSize: 15 }}>繧ｫ繝ｬ繝ｳ繝繝ｼ・亥､ｧ莨壹・謾ｯ蜃ｺ・・/strong>
                 <div style={{ display: "flex", gap: 6 }}>
                   <select
                     value={calYear}
@@ -4749,7 +4719,7 @@ export default function App() {
                   >
                     {[2025, 2026, 2027, 2028, 2029, 2030].map((y) => (
                       <option key={y} value={y}>
-                        {y}年
+                        {y}蟷ｴ
                       </option>
                     ))}
                   </select>
@@ -4760,19 +4730,18 @@ export default function App() {
                   >
                     {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                       <option key={m} value={m}>
-                        {m}月
-                      </option>
+                        {m}譛・                      </option>
                     ))}
                   </select>
                 </div>
               </div>
 
               <div style={{ fontSize: 12, color: "#d97706", marginBottom: 8 }}>
-                {calYear}年{calMonth}月の支出合計: ¥{monthExpenseTotal.toLocaleString()}
+                {calYear}蟷ｴ{calMonth}譛医・謾ｯ蜃ｺ蜷郁ｨ・ ﾂ･{monthExpenseTotal.toLocaleString()}
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 3, textAlign: "center", fontSize: 11, color: ui.textMuted, marginBottom: 4 }}>
-                {["日", "月", "火", "水", "木", "金", "土"].map((d) => (
+                {["譌･", "譛・, "轣ｫ", "豌ｴ", "譛ｨ", "驥・, "蝨・].map((d) => (
                   <div key={d}>{d}</div>
                 ))}
               </div>
@@ -4811,7 +4780,7 @@ export default function App() {
                     >
                       <span style={{ fontSize: 11, fontWeight: 700 }}>{day}</span>
                       <span style={{ fontSize: 9, color: hasTourney ? "#059669" : "#d97706", lineHeight: 1 }}>
-                        {hasTourney ? "大会" : dayExp > 0 ? `¥${Math.round(dayExp / 1000)}k` : ""}
+                        {hasTourney ? "螟ｧ莨・ : dayExp > 0 ? `ﾂ･${Math.round(dayExp / 1000)}k` : ""}
                       </span>
                     </button>
                   );
@@ -4819,47 +4788,45 @@ export default function App() {
               </div>
 
               <div style={{ ...styles.innerBox, marginTop: 8 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: ui.accent }}>{selectedDateStr} の予定・支出</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: ui.accent }}>{selectedDateStr} 縺ｮ莠亥ｮ壹・謾ｯ蜃ｺ</div>
                 {dayTourneys.map((t) => (
                   <div key={t.id} style={{ fontSize: 12, marginTop: 4 }}>
-                    🏆 {t.name}（{t.venue}）
-                  </div>
+                    醇 {t.name}・・t.venue}・・                  </div>
                 ))}
                 {dayFinances.map((f) => (
                   <div key={f.id} style={{ fontSize: 12, marginTop: 4 }}>
-                    {f.kind === "expense" ? "💸 支出" : "💰 収入"}：{f.category} ¥{Number(f.amount).toLocaleString()}
+                    {f.kind === "expense" ? "頂 謾ｯ蜃ｺ" : "腸 蜿主・"}・嘴f.category} ﾂ･{Number(f.amount).toLocaleString()}
                   </div>
                 ))}
                 {dayTourneys.length === 0 && dayFinances.length === 0 && (
-                  <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 4 }}>この日の登録はありません。</div>
+                  <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 4 }}>縺薙・譌･縺ｮ逋ｻ骭ｲ縺ｯ縺ゅｊ縺ｾ縺帙ｓ縲・/div>
                 )}
               </div>
             </div>
 
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                <strong style={{ fontSize: 15 }}>ボウリング場登録＆オイルパターン</strong>
+                <strong style={{ fontSize: 15 }}>繝懊え繝ｪ繝ｳ繧ｰ蝣ｴ逋ｻ骭ｲ・・が繧､繝ｫ繝代ち繝ｼ繝ｳ</strong>
                 <a
                   href={DOUBOX_VENUES_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ ...styles.pillBtn(true), textDecoration: "none", fontSize: 11 }}
                 >
-                  🌐 Doubox 会場・オイル一覧 ↗
-                </a>
+                  倹 Doubox 莨壼ｴ繝ｻ繧ｪ繧､繝ｫ荳隕ｧ 竊・                </a>
               </div>
               <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr) minmax(0, 0.8fr)", gap: 6 }}>
                   <ClearableInput
                     value={venueForm.name}
-                    placeholder="センター名"
+                    placeholder="繧ｻ繝ｳ繧ｿ繝ｼ蜷・
                     onChange={(e) => setVenueForm({ ...venueForm, name: e.target.value })}
                     style={styles.input}
                     ui={ui}
                   />
                   <ClearableInput
                     value={venueForm.prefecture}
-                    placeholder="都道府県"
+                    placeholder="驛ｽ驕灘ｺ懃恁"
                     onChange={(e) => setVenueForm({ ...venueForm, prefecture: e.target.value })}
                     style={styles.input}
                     ui={ui}
@@ -4867,7 +4834,7 @@ export default function App() {
                   <ClearableInput
                     type="number"
                     value={venueForm.lanes}
-                    placeholder="L数"
+                    placeholder="L謨ｰ"
                     onChange={(e) => setVenueForm({ ...venueForm, lanes: e.target.value })}
                     style={styles.input}
                     ui={ui}
@@ -4876,7 +4843,7 @@ export default function App() {
 
                 <ClearableInput
                   value={venueForm.douboxUrl}
-                  placeholder="Doubox / 公式オイルパターンURL（未変更時はDoubox一覧リンク）"
+                  placeholder="Doubox / 蜈ｬ蠑上が繧､繝ｫ繝代ち繝ｼ繝ｳURL・域悴螟画峩譎ゅ・Doubox荳隕ｧ繝ｪ繝ｳ繧ｯ・・
                   onChange={(e) => setVenueForm({ ...venueForm, douboxUrl: e.target.value })}
                   style={styles.input}
                   ui={ui}
@@ -4884,7 +4851,7 @@ export default function App() {
 
                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                   <label style={{ ...styles.pillBtn(true), cursor: "pointer" }}>
-                    📊 {venueAnalyzing ? "AI分析中..." : "レーンコンディション画像を載せて分析"}
+                    投 {venueAnalyzing ? "AI蛻・梵荳ｭ..." : "繝ｬ繝ｼ繝ｳ繧ｳ繝ｳ繝・ぅ繧ｷ繝ｧ繝ｳ逕ｻ蜒上ｒ霈峨○縺ｦ蛻・梵"}
                     <input
                       type="file"
                       accept="image/*"
@@ -4894,21 +4861,21 @@ export default function App() {
                     />
                   </label>
                   {venueForm.oilImageUrl && (
-                    <span style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>✓ 画像添付済</span>
+                    <span style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>笨・逕ｻ蜒乗ｷｻ莉俶ｸ・/span>
                   )}
                 </div>
 
                 {venueForm.oilAnalysis && (
                   <div style={{ ...styles.innerBox, border: `1px solid ${ui.accent}`, fontSize: 11, lineHeight: 1.5 }}>
                     <div style={{ fontWeight: 800, color: ui.accent }}>
-                      AI分析結果: {venueForm.oilAnalysis.patternName || "パターン"} ({venueForm.oilAnalysis.lengthFt}ft / {venueForm.oilAnalysis.oilVolumeMl}mL / {venueForm.oilAnalysis.ratio} / {venueForm.oilAnalysis.difficulty})
+                      AI蛻・梵邨先棡: {venueForm.oilAnalysis.patternName || "繝代ち繝ｼ繝ｳ"} ({venueForm.oilAnalysis.lengthFt}ft / {venueForm.oilAnalysis.oilVolumeMl}mL / {venueForm.oilAnalysis.ratio} / {venueForm.oilAnalysis.difficulty})
                     </div>
                     <div style={{ color: ui.text, marginTop: 3 }}>{venueForm.oilAnalysis.summary}</div>
                     {venueForm.oilAnalysis.recommendedLine && (
-                      <div style={{ color: "#d97706", marginTop: 2 }}>推奨ライン: {venueForm.oilAnalysis.recommendedLine}</div>
+                      <div style={{ color: "#d97706", marginTop: 2 }}>謗ｨ螂ｨ繝ｩ繧､繝ｳ: {venueForm.oilAnalysis.recommendedLine}</div>
                     )}
                     {venueForm.oilAnalysis.recommendedCover && (
-                      <div style={{ color: "#059669", marginTop: 2 }}>推奨ボール: {venueForm.oilAnalysis.recommendedCover}</div>
+                      <div style={{ color: "#059669", marginTop: 2 }}>謗ｨ螂ｨ繝懊・繝ｫ: {venueForm.oilAnalysis.recommendedCover}</div>
                     )}
                   </div>
                 )}
@@ -4916,7 +4883,7 @@ export default function App() {
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
                   <ClearableInput
                     value={venueForm.oilMemo}
-                    placeholder="オイル傾向メモ（画像分析すると自動入力）"
+                    placeholder="繧ｪ繧､繝ｫ蛯ｾ蜷代Γ繝｢・育判蜒丞・譫舌☆繧九→閾ｪ蜍募・蜉幢ｼ・
                     onChange={(e) => setVenueForm({ ...venueForm, oilMemo: e.target.value })}
                     style={styles.input}
                     ui={ui}
@@ -4954,7 +4921,7 @@ export default function App() {
                       });
                     }}
                   >
-                    追加
+                    霑ｽ蜉
                   </button>
                 </div>
 
@@ -4968,7 +4935,7 @@ export default function App() {
                           <span style={{ fontSize: 10, color: ui.accent, marginRight: 4 }}>[{v.prefecture}]</span>
                         )}
                         <strong style={{ fontSize: 13 }}>{v.name}</strong>
-                        {v.lanes ? `（${v.lanes}L）` : ""}
+                        {v.lanes ? `・・{v.lanes}L・荏 : ""}
                       </div>
                       <div style={{ display: "flex", gap: 4, alignItems: "center", flexWrap: "wrap" }}>
                         <a
@@ -4977,10 +4944,9 @@ export default function App() {
                           rel="noopener noreferrer"
                           style={{ ...styles.pillBtn(true), padding: "3px 8px", fontSize: 10, textDecoration: "none" }}
                         >
-                          🎳 オイル/詳細 ↗
-                        </a>
+                          宍 繧ｪ繧､繝ｫ/隧ｳ邏ｰ 竊・                        </a>
                         <label style={{ ...styles.pillBtn(false), padding: "3px 8px", fontSize: 10, cursor: "pointer" }}>
-                          📊 オイル表AI分析
+                          投 繧ｪ繧､繝ｫ陦ｨAI蛻・梵
                           <input
                             type="file"
                             accept="image/*"
@@ -5003,21 +4969,21 @@ export default function App() {
                           }
                           style={styles.dangerBtnSmall}
                         >
-                          削除
+                          蜑企勁
                         </button>
                       </div>
                     </div>
                     {v.oilMemo && <div style={{ fontSize: 11, color: ui.textSub, marginTop: 4 }}>{v.oilMemo}</div>}
                     {v.oilAnalysis && (
                       <div style={{ fontSize: 11, color: ui.accent, marginTop: 4, lineHeight: 1.4 }}>
-                        {v.oilAnalysis.recommendedLine && <div>・推奨ライン: {v.oilAnalysis.recommendedLine}</div>}
-                        {v.oilAnalysis.recommendedCover && <div>・推奨ボール: {v.oilAnalysis.recommendedCover}</div>}
+                        {v.oilAnalysis.recommendedLine && <div>繝ｻ謗ｨ螂ｨ繝ｩ繧､繝ｳ: {v.oilAnalysis.recommendedLine}</div>}
+                        {v.oilAnalysis.recommendedCover && <div>繝ｻ謗ｨ螂ｨ繝懊・繝ｫ: {v.oilAnalysis.recommendedCover}</div>}
                       </div>
                     )}
                     {v.oilImageUrl && (
                       <img
                         src={v.oilImageUrl}
-                        alt={`${v.name} オイルパターン`}
+                        alt={`${v.name} 繧ｪ繧､繝ｫ繝代ち繝ｼ繝ｳ`}
                         style={{ width: "100%", maxHeight: 170, objectFit: "contain", borderRadius: 8, marginTop: 6, background: "#000" }}
                       />
                     )}
@@ -5027,13 +4993,13 @@ export default function App() {
             </div>
 
             <div style={styles.card}>
-              <strong style={{ fontSize: 15 }}>大会スケジュール登録</strong>
+              <strong style={{ fontSize: 15 }}>螟ｧ莨壹せ繧ｱ繧ｸ繝･繝ｼ繝ｫ逋ｻ骭ｲ</strong>
               <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.5fr)", gap: 6 }}>
                   <input type="date" value={tourneyForm.date} style={styles.input} onChange={(e) => setTourneyForm({ ...tourneyForm, date: e.target.value })} />
                   <ClearableInput
                     value={tourneyForm.name}
-                    placeholder="大会名"
+                    placeholder="螟ｧ莨壼錐"
                     onChange={(e) => setTourneyForm({ ...tourneyForm, name: e.target.value })}
                     style={styles.input}
                     ui={ui}
@@ -5043,7 +5009,7 @@ export default function App() {
                   value={tourneyForm.venue}
                   onChange={(val) => setTourneyForm({ ...tourneyForm, venue: val })}
                   venues={state.venues}
-                  placeholder="会場（選択 or 手入力）"
+                  placeholder="莨壼ｴ・磯∈謚・or 謇句・蜉幢ｼ・
                   ui={ui}
                   styles={styles}
                 />
@@ -5059,7 +5025,7 @@ export default function App() {
                     setTourneyForm({ ...tourneyForm, name: "", venue: "" });
                   }}
                 >
-                  大会を追加
+                  螟ｧ莨壹ｒ霑ｽ蜉
                 </button>
                 {state.tournaments.map((t) => (
                   <div key={t.id} style={styles.innerBox}>
@@ -5070,11 +5036,11 @@ export default function App() {
             </div>
 
             <div style={styles.card}>
-              <strong style={{ fontSize: 15 }}>金券管理（お店ごと）</strong>
+              <strong style={{ fontSize: 15 }}>驥大虻邂｡逅・ｼ医♀蠎励＃縺ｨ・・/strong>
               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.8fr) minmax(0, 0.7fr) auto", gap: 6, marginTop: 8 }}>
                 <ClearableInput
                   value={voucherForm.shop}
-                  placeholder="お店名"
+                  placeholder="縺雁ｺ怜錐"
                   onChange={(e) => setVoucherForm({ ...voucherForm, shop: e.target.value })}
                   style={styles.input}
                   ui={ui}
@@ -5098,14 +5064,14 @@ export default function App() {
                     setVoucherForm({ shop: "", count: 1, expiry: "" });
                   }}
                 >
-                  追加
+                  霑ｽ蜉
                 </button>
               </div>
               <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
                 {state.vouchers.map((vc) => (
                   <div key={vc.id} style={{ ...styles.innerBox, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: 13 }}>
-                      <strong>{vc.shop}</strong>：残り <strong style={{ color: ui.accent }}>{vc.count}枚</strong>
+                      <strong>{vc.shop}</strong>・壽ｮ九ｊ <strong style={{ color: ui.accent }}>{vc.count}譫・/strong>
                     </span>
                     <button
                       type="button"
@@ -5117,27 +5083,26 @@ export default function App() {
                         }))
                       }
                     >
-                      1枚使う
-                    </button>
+                      1譫壻ｽｿ縺・                    </button>
                   </div>
                 ))}
               </div>
             </div>
 
             <div style={styles.card}>
-              <strong style={{ fontSize: 15 }}>お金の管理</strong>
+              <strong style={{ fontSize: 15 }}>縺企≡縺ｮ邂｡逅・/strong>
               <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 6 }}>
                   <input type="date" value={financeForm.date} style={styles.input} onChange={(e) => setFinanceForm({ ...financeForm, date: e.target.value })} />
                   <select value={financeForm.kind} style={styles.input} onChange={(e) => setFinanceForm({ ...financeForm, kind: e.target.value })}>
-                    <option value="expense">支出</option>
-                    <option value="income">収入</option>
+                    <option value="expense">謾ｯ蜃ｺ</option>
+                    <option value="income">蜿主・</option>
                   </select>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr) auto", gap: 6 }}>
                   <ClearableInput
                     value={financeForm.category}
-                    placeholder="項目（ゲーム代等）"
+                    placeholder="鬆・岼・医ご繝ｼ繝莉｣遲会ｼ・
                     onChange={(e) => setFinanceForm({ ...financeForm, category: e.target.value })}
                     style={styles.input}
                     ui={ui}
@@ -5145,7 +5110,7 @@ export default function App() {
                   <ClearableInput
                     type="number"
                     value={financeForm.amount}
-                    placeholder="金額"
+                    placeholder="驥鷹｡・
                     onChange={(e) => setFinanceForm({ ...financeForm, amount: e.target.value })}
                     style={styles.input}
                     ui={ui}
@@ -5163,7 +5128,7 @@ export default function App() {
                       setFinanceForm({ ...financeForm, amount: "" });
                     }}
                   >
-                    記録
+                    險倬鹸
                   </button>
                 </div>
               </div>
@@ -5191,7 +5156,7 @@ export default function App() {
                       cursor: "pointer",
                     }}
                   >
-                    ← 前ゲーム
+                    竊・蜑阪ご繝ｼ繝
                   </button>
                   <button
                     type="button"
@@ -5207,8 +5172,7 @@ export default function App() {
                       cursor: "pointer",
                     }}
                   >
-                    次ゲーム →
-                  </button>
+                    谺｡繧ｲ繝ｼ繝 竊・                  </button>
                 </div>
                 <button
                   type="button"
@@ -5224,7 +5188,7 @@ export default function App() {
                     cursor: "pointer",
                   }}
                 >
-                  保存・成績反映
+                  菫晏ｭ倥・謌千ｸｾ蜿肴丐
                 </button>
               </div>
 
@@ -5244,7 +5208,7 @@ export default function App() {
                   value={draft.center}
                   onChange={(val) => updateAdjustDraft({ center: val })}
                   venues={state.venues}
-                  placeholder="センター名（一覧から選択 or 自由入力）"
+                  placeholder="繧ｻ繝ｳ繧ｿ繝ｼ蜷搾ｼ井ｸ隕ｧ縺九ｉ驕ｸ謚・or 閾ｪ逕ｱ蜈･蜉幢ｼ・
                   ui={ui}
                   styles={{ ...styles, input: { ...styles.input, background: "#ffffff", color: "#0f172a", border: "1px solid #94a3b8" } }}
                   compact
@@ -5286,8 +5250,7 @@ export default function App() {
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
                 <span style={{ fontSize: 11, fontWeight: 700, color: "#334155" }}>
-                  使用ボール①〜⑩（アーセナルの持ち込み順・タップで入力）
-                </span>
+                  菴ｿ逕ｨ繝懊・繝ｫ竭縲懌束・医い繝ｼ繧ｻ繝翫Ν縺ｮ謖√■霎ｼ縺ｿ鬆・・繧ｿ繝・・縺ｧ蜈･蜉幢ｼ・                </span>
                 {bagIds.length > 0 && (
                   <button
                     type="button"
@@ -5303,7 +5266,7 @@ export default function App() {
                       cursor: "pointer",
                     }}
                   >
-                    持ち込み順を再反映
+                    謖√■霎ｼ縺ｿ鬆・ｒ蜀榊渚譏
                   </button>
                 )}
               </div>
@@ -5319,7 +5282,7 @@ export default function App() {
                         copy[i] = e.target.value;
                         updateAdjustDraft({ balls: copy });
                       }}
-                      placeholder={`ボール${i + 1}`}
+                      placeholder={`繝懊・繝ｫ${i + 1}`}
                       style={{ width: "100%", minWidth: 0, padding: "4px 6px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, background: "#ffffff", color: "#0f172a" }}
                     />
                   </div>
@@ -5385,8 +5348,7 @@ export default function App() {
                                 cursor: "pointer",
                               }}
                             >
-                              {btn.label}枚
-                            </button>
+                              {btn.label}譫・                            </button>
                           ))}
                         </div>
                       </div>
@@ -5412,13 +5374,12 @@ export default function App() {
                           )}
                           {CIRCLED_NUMS.map((cn) => (
                             <option key={cn} value={cn}>
-                              {cn}（番号のみ）
-                            </option>
+                              {cn}・育分蜿ｷ縺ｮ縺ｿ・・                            </option>
                           ))}
                         </select>
                         <input
                           value={row.pos}
-                          placeholder="立ち"
+                          placeholder="遶九■"
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
@@ -5429,7 +5390,7 @@ export default function App() {
                         />
                         <input
                           value={row.spat}
-                          placeholder="スパ"
+                          placeholder="繧ｹ繝・
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
@@ -5440,7 +5401,7 @@ export default function App() {
                         />
                         <input
                           value={row.hook}
-                          placeholder="フック"
+                          placeholder="繝輔ャ繧ｯ"
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
@@ -5451,7 +5412,7 @@ export default function App() {
                         />
                         <input
                           value={row.pin}
-                          placeholder="残ピン"
+                          placeholder="谿九ヴ繝ｳ"
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
@@ -5464,7 +5425,7 @@ export default function App() {
 
                       <input
                         value={row.note}
-                        placeholder="フレームメモ（ポケット厚め・薄め・7番タップ等）"
+                        placeholder="繝輔Ξ繝ｼ繝繝｡繝｢・医・繧ｱ繝・ヨ蜴壹ａ繝ｻ阮・ａ繝ｻ7逡ｪ繧ｿ繝・・遲会ｼ・
                         onChange={(e) =>
                           updateAdjustDraft((cur) => ({
                             ...cur,
@@ -5484,7 +5445,7 @@ export default function App() {
                   rows={2}
                   value={draft.note}
                   onChange={(e) => updateAdjustDraft({ note: e.target.value })}
-                  placeholder="ゲーム全体のメモ（翌日午前0時に自動リセットされます）"
+                  placeholder="繧ｲ繝ｼ繝蜈ｨ菴薙・繝｡繝｢・育ｿ梧律蜊亥燕0譎ゅ↓閾ｪ蜍輔Μ繧ｻ繝・ヨ縺輔ｌ縺ｾ縺呻ｼ・
                   style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #94a3b8", fontSize: 12, boxSizing: "border-box" }}
                 />
               </div>
@@ -5501,10 +5462,9 @@ export default function App() {
         <div style={styles.modalBackdrop} onClick={() => setSelectedDetailBallId(null)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong style={{ fontSize: 16 }}>🎳 ボール詳細＆表面番手履歴</strong>
+              <strong style={{ fontSize: 16 }}>宍 繝懊・繝ｫ隧ｳ邏ｰ・・｡ｨ髱｢逡ｪ謇句ｱ･豁ｴ</strong>
               <button type="button" onClick={() => setSelectedDetailBallId(null)} style={styles.pillBtn(false)}>
-                閉じる ✕
-              </button>
+                髢峨§繧・笨・              </button>
             </div>
 
             <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
@@ -5528,17 +5488,17 @@ export default function App() {
                 </div>
               </div>
               <div style={styles.innerBox}>
-                <div style={{ fontSize: 11, color: ui.textMuted }}>コア / カバー</div>
+                <div style={{ fontSize: 11, color: ui.textMuted }}>繧ｳ繧｢ / 繧ｫ繝舌・</div>
                 <div style={{ fontSize: 13, fontWeight: 700 }}>
                   {selectedDetailBall.coreType} / {selectedDetailBall.coverCategory}
                 </div>
               </div>
               <div style={styles.innerBox}>
-                <div style={{ fontSize: 11, color: ui.textMuted }}>現在の表面仕上げ</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: ui.accent }}>{selectedDetailBall.surface || "箱出し"}</div>
+                <div style={{ fontSize: 11, color: ui.textMuted }}>迴ｾ蝨ｨ縺ｮ陦ｨ髱｢莉穂ｸ翫￡</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: ui.accent }}>{selectedDetailBall.surface || "邂ｱ蜃ｺ縺・}</div>
               </div>
               <div style={styles.innerBox}>
-                <div style={{ fontSize: 11, color: ui.textMuted }}>累計ゲーム / 平均スコア</div>
+                <div style={{ fontSize: 11, color: ui.textMuted }}>邏ｯ險医ご繝ｼ繝 / 蟷ｳ蝮・せ繧ｳ繧｢</div>
                 <div style={{ fontSize: 13, fontWeight: 700 }}>
                   {selectedDetailBall.games ?? 0}G / AVG {selectedDetailBall.avgScore || "-"}
                 </div>
@@ -5546,13 +5506,12 @@ export default function App() {
             </div>
 
             <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <strong style={{ fontSize: 13, color: ui.accent }}>🔗 公式ページURL登録＆外部ブラウザ確認</strong>
+              <strong style={{ fontSize: 13, color: ui.accent }}>迫 蜈ｬ蠑上・繝ｼ繧ｸURL逋ｻ骭ｲ・・､夜Κ繝悶Λ繧ｦ繧ｶ遒ｺ隱・/strong>
               <div style={{ fontSize: 11, color: ui.textMuted, margin: "4px 0 6px" }}>
-                メーカーの商品ページURLを登録しておくと、いつでもワンタップで公式サイトを開けます。
-              </div>
+                繝｡繝ｼ繧ｫ繝ｼ縺ｮ蝠・刀繝壹・繧ｸURL繧堤匳骭ｲ縺励※縺翫￥縺ｨ縲√＞縺､縺ｧ繧ゅΡ繝ｳ繧ｿ繝・・縺ｧ蜈ｬ蠑上し繧､繝医ｒ髢九￠縺ｾ縺吶・              </div>
               <ClearableInput
                 value={detailUrl}
-                placeholder="https://www.absbowling.co.jp/... または HI-SP / サンブリッジURL"
+                placeholder="https://www.absbowling.co.jp/... 縺ｾ縺溘・ HI-SP / 繧ｵ繝ｳ繝悶Μ繝・ずURL"
                 onChange={(e) => {
                   const val = e.target.value;
                   setState((prev) => ({
@@ -5573,14 +5532,13 @@ export default function App() {
                     rel="noopener noreferrer"
                     style={{ ...styles.primaryGlowBtnSmall, display: "inline-block", textDecoration: "none" }}
                   >
-                    🌐 登録した公式ページを開く ↗
-                  </a>
+                    倹 逋ｻ骭ｲ縺励◆蜈ｬ蠑上・繝ｼ繧ｸ繧帝幕縺・竊・                  </a>
                 </div>
               )}
             </div>
 
             <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <strong style={{ fontSize: 13, color: ui.accent }}>🪞 表面番手・コンパウンド調整履歴</strong>
+              <strong style={{ fontSize: 13, color: ui.accent }}>ｪ・陦ｨ髱｢逡ｪ謇九・繧ｳ繝ｳ繝代え繝ｳ繝芽ｪｿ謨ｴ螻･豁ｴ</strong>
               <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: 6, marginTop: 8 }}>
                 <input
                   type="date"
@@ -5590,7 +5548,7 @@ export default function App() {
                 />
                 <ClearableInput
                   value={newSurfaceVal}
-                  placeholder="変更後の仕上げ（例: 2000→3000→ABS3500番）"
+                  placeholder="螟画峩蠕後・莉穂ｸ翫￡・井ｾ・ 2000竊・000竊但BS3500逡ｪ・・
                   onChange={(e) => setNewSurfaceVal(e.target.value)}
                   style={styles.input}
                   ui={ui}
@@ -5599,7 +5557,7 @@ export default function App() {
               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6, marginTop: 6 }}>
                 <ClearableInput
                   value={newSurfaceMemo}
-                  placeholder="感触・レーンメモ（任意）"
+                  placeholder="諢溯ｧｦ繝ｻ繝ｬ繝ｼ繝ｳ繝｡繝｢・井ｻｻ諢擾ｼ・
                   onChange={(e) => setNewSurfaceMemo(e.target.value)}
                   style={styles.input}
                   ui={ui}
@@ -5609,7 +5567,7 @@ export default function App() {
                   onClick={() => handleAddSurfaceHistory(selectedDetailBall.id)}
                   style={styles.primaryGlowBtnSmall}
                 >
-                  履歴追加
+                  螻･豁ｴ霑ｽ蜉
                 </button>
               </div>
 
@@ -5627,7 +5585,7 @@ export default function App() {
                       }}
                     >
                       <div style={{ fontWeight: 700, color: ui.accent }}>
-                        {h.date}：{h.fromSurface} ➔ {h.toSurface}
+                        {h.date}・嘴h.fromSurface} 筐・{h.toSurface}
                       </div>
                       {h.memo && <div style={{ color: ui.textSub, marginTop: 2 }}>{h.memo}</div>}
                     </div>
@@ -5638,7 +5596,7 @@ export default function App() {
 
             {selectedDetailBall.weightSpecs && (
               <div style={styles.innerBox}>
-                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>ポンド別カタログRG・Diff一覧</div>
+                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>繝昴Φ繝牙挨繧ｫ繧ｿ繝ｭ繧ｰRG繝ｻDiff荳隕ｧ</div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, textAlign: "center", fontSize: 11 }}>
                   {["16P", "15P", "14P", "13P", "12P"].map((w) => {
                     const ws = findWeightSpecEntry(selectedDetailBall.weightSpecs, w);
@@ -5671,10 +5629,9 @@ export default function App() {
         <div style={styles.modalBackdrop} onClick={() => setShowAddBallModal(false)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong style={{ fontSize: 16 }}>+ ボールを追加</strong>
+              <strong style={{ fontSize: 16 }}>+ 繝懊・繝ｫ繧定ｿｽ蜉</strong>
               <button type="button" onClick={() => setShowAddBallModal(false)} style={styles.pillBtn(false)}>
-                閉じる ✕
-              </button>
+                髢峨§繧・笨・              </button>
             </div>
 
             {pickingBall ? (
@@ -5689,7 +5646,7 @@ export default function App() {
                       </div>
                       {previewPickedSpecs && (
                         <div style={{ fontSize: 12, color: ui.accent, fontWeight: 700, marginTop: 3 }}>
-                          {pickWeight}カタログスペック: RG {previewPickedSpecs.rg} / Diff {previewPickedSpecs.diff}
+                          {pickWeight}繧ｫ繧ｿ繝ｭ繧ｰ繧ｹ繝壹ャ繧ｯ: RG {previewPickedSpecs.rg} / Diff {previewPickedSpecs.diff}
                         </div>
                       )}
                     </div>
@@ -5697,7 +5654,7 @@ export default function App() {
 
                   {candidateImages.length > 0 && (
                     <div style={{ marginTop: 8 }}>
-                      <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 4 }}>ボール画像・カラーを選択</div>
+                      <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 4 }}>繝懊・繝ｫ逕ｻ蜒上・繧ｫ繝ｩ繝ｼ繧帝∈謚・/div>
                       <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
                         {candidateImages.map((imgU, idx) => (
                           <button
@@ -5717,7 +5674,7 @@ export default function App() {
                             }}
                           >
                             <BallAvatar imageUrl={imgU} label={`#${idx + 1}`} size={40} ui={ui} />
-                            <span style={{ fontSize: 10, color: ui.text }}>パターン{idx + 1}</span>
+                            <span style={{ fontSize: 10, color: ui.text }}>繝代ち繝ｼ繝ｳ{idx + 1}</span>
                           </button>
                         ))}
                       </div>
@@ -5726,8 +5683,7 @@ export default function App() {
 
                   <div style={{ marginTop: 8 }}>
                     <label style={{ ...styles.pillBtn(false), cursor: "pointer", display: "inline-block" }}>
-                      📷 自分のボール写真をカメラ/アルバムから設定
-                      <input
+                      胴 閾ｪ蛻・・繝懊・繝ｫ蜀咏悄繧偵き繝｡繝ｩ/繧｢繝ｫ繝舌Β縺九ｉ險ｭ螳・                      <input
                         type="file"
                         accept="image/*"
                         onChange={async (e) => {
@@ -5744,7 +5700,7 @@ export default function App() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 12, marginBottom: 4 }}>ポンドを選択（カタログ記載のポンド別数値）</div>
+                  <div style={{ fontSize: 12, marginBottom: 4 }}>繝昴Φ繝峨ｒ驕ｸ謚橸ｼ医き繧ｿ繝ｭ繧ｰ險倩ｼ峨・繝昴Φ繝牙挨謨ｰ蛟､・・/div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6 }}>
                     {["12P", "13P", "14P", "15P", "16P"].map((w) => (
                       <button key={w} type="button" onClick={() => setPickWeight(w)} style={styles.pillBtn(pickWeight === w)}>
@@ -5755,54 +5711,51 @@ export default function App() {
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 12, marginBottom: 4 }}>現在の表面仕上げ（初期値は箱出し・あとから変更可）</div>
+                  <div style={{ fontSize: 12, marginBottom: 4 }}>迴ｾ蝨ｨ縺ｮ陦ｨ髱｢莉穂ｸ翫￡・亥・譛溷､縺ｯ邂ｱ蜃ｺ縺励・縺ゅ→縺九ｉ螟画峩蜿ｯ・・/div>
                   <ClearableInput value={pickSurface} onChange={(e) => setPickSurface(e.target.value)} style={styles.input} ui={ui} />
                 </div>
 
                 <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
                   <input type="checkbox" checked={pickIsSub} onChange={(e) => setPickIsSub(e.target.checked)} />
-                  サブとして追加
+                  繧ｵ繝悶→縺励※霑ｽ蜉
                 </label>
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
                   <button type="button" onClick={() => setPickingBall(null)} style={{ ...styles.pillBtn(false), borderRadius: 12 }}>
-                    一覧へ戻る
-                  </button>
+                    荳隕ｧ縺ｸ謌ｻ繧・                  </button>
                   <button type="button" onClick={confirmAddBallToArsenal} style={styles.primaryGlowBtn}>
-                    この設定で追加する ✓
-                  </button>
+                    縺薙・險ｭ螳壹〒霑ｽ蜉縺吶ｋ 笨・                  </button>
                 </div>
               </div>
             ) : (
               <div style={{ display: "grid", gap: 10 }}>
                 <div style={styles.innerBox}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: ui.accent, marginBottom: 4 }}>メーカー公式サイトURLからスペック表・画像を自動取込</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: ui.accent, marginBottom: 4 }}>繝｡繝ｼ繧ｫ繝ｼ蜈ｬ蠑上し繧､繝・RL縺九ｉ繧ｹ繝壹ャ繧ｯ陦ｨ繝ｻ逕ｻ蜒上ｒ閾ｪ蜍募叙霎ｼ</div>
                   <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 6 }}>
                     <ClearableInput
                       value={officialPageUrl}
-                      placeholder="https://www.absbowling.co.jp/... 等"
+                      placeholder="https://www.absbowling.co.jp/... 遲・
                       onChange={(e) => setOfficialPageUrl(e.target.value)}
                       style={styles.input}
                       ui={ui}
                     />
                     <button type="button" disabled={aiBusy} onClick={handleImportOfficialUrl} style={styles.primaryGlowBtnSmall}>
-                      {aiBusy ? "取得中..." : "取込"}
+                      {aiBusy ? "蜿門ｾ嶺ｸｭ..." : "蜿冶ｾｼ"}
                     </button>
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6, fontSize: 11 }}>
                     {EXTERNAL_LINKS.map((lk) => (
                       <a key={lk.url} href={lk.url} target="_blank" rel="noopener noreferrer" style={{ color: ui.accent }}>
-                        {lk.name} ↗
-                      </a>
+                        {lk.name} 竊・                      </a>
                     ))}
                   </div>
                   {aiMessage && <div style={{ fontSize: 11, color: ui.accent, marginTop: 4 }}>{aiMessage}</div>}
                 </div>
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 12, color: ui.textMuted }}>カタログから選択（{filteredModalCatalog.length}件）</span>
+                  <span style={{ fontSize: 12, color: ui.textMuted }}>繧ｫ繧ｿ繝ｭ繧ｰ縺九ｉ驕ｸ謚橸ｼ・filteredModalCatalog.length}莉ｶ・・/span>
                   <button type="button" onClick={() => setShowManualBallForm((v) => !v)} style={styles.pillBtn(showManualBallForm)}>
-                    {showManualBallForm ? "手入力を閉じる" : "+ カタログに手入力追加"}
+                    {showManualBallForm ? "謇句・蜉帙ｒ髢峨§繧・ : "+ 繧ｫ繧ｿ繝ｭ繧ｰ縺ｫ謇句・蜉幄ｿｽ蜉"}
                   </button>
                 </div>
 
@@ -5810,7 +5763,7 @@ export default function App() {
                   <form onSubmit={handleAddManualCatalogBall} style={{ ...styles.innerBox, display: "grid", gap: 6 }}>
                     <ClearableInput
                       value={manualBall.name}
-                      placeholder="ボール名（例: ベノム・ショック）"
+                      placeholder="繝懊・繝ｫ蜷搾ｼ井ｾ・ 繝吶ヮ繝繝ｻ繧ｷ繝ｧ繝・け・・
                       onChange={(e) => setManualBall({ ...manualBall, name: e.target.value })}
                       style={styles.input}
                       ui={ui}
@@ -5824,16 +5777,16 @@ export default function App() {
                         ))}
                       </select>
                       <select value={manualBall.type} onChange={(e) => setManualBall({ ...manualBall, type: e.target.value })} style={styles.input}>
-                        <option value="対称">対称</option>
-                        <option value="非対称">非対称</option>
-                        <option value="スペア">スペア</option>
+                        <option value="蟇ｾ遘ｰ">蟇ｾ遘ｰ</option>
+                        <option value="髱槫ｯｾ遘ｰ">髱槫ｯｾ遘ｰ</option>
+                        <option value="繧ｹ繝壹い">繧ｹ繝壹い</option>
                       </select>
                       <select value={manualBall.coverCategory} onChange={(e) => setManualBall({ ...manualBall, coverCategory: e.target.value })} style={styles.input}>
-                        <option value="ハイブリッド">ハイブリッド</option>
-                        <option value="パール">パール</option>
-                        <option value="ソリッド">ソリッド</option>
-                        <option value="ウレタン">ウレタン</option>
-                        <option value="ポリ">ポリ</option>
+                        <option value="繝上う繝悶Μ繝・ラ">繝上う繝悶Μ繝・ラ</option>
+                        <option value="繝代・繝ｫ">繝代・繝ｫ</option>
+                        <option value="繧ｽ繝ｪ繝・ラ">繧ｽ繝ｪ繝・ラ</option>
+                        <option value="繧ｦ繝ｬ繧ｿ繝ｳ">繧ｦ繝ｬ繧ｿ繝ｳ</option>
+                        <option value="繝昴Μ">繝昴Μ</option>
                       </select>
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
@@ -5853,21 +5806,21 @@ export default function App() {
                       />
                       <ClearableInput
                         value={manualBall.imageUrl}
-                        placeholder="画像URL（任意）"
+                        placeholder="逕ｻ蜒酋RL・井ｻｻ諢擾ｼ・
                         onChange={(e) => setManualBall({ ...manualBall, imageUrl: e.target.value })}
                         style={styles.input}
                         ui={ui}
                       />
                     </div>
                     <button type="submit" style={styles.primaryGlowBtnSmall}>
-                      カタログに追加してポンド選択へ
+                      繧ｫ繧ｿ繝ｭ繧ｰ縺ｫ霑ｽ蜉縺励※繝昴Φ繝蛾∈謚槭∈
                     </button>
                   </form>
                 )}
 
                 <ClearableInput
                   value={modalSearch}
-                  placeholder="ボール名・メーカー名で検索"
+                  placeholder="繝懊・繝ｫ蜷阪・繝｡繝ｼ繧ｫ繝ｼ蜷阪〒讀懃ｴ｢"
                   onChange={(e) => setModalSearch(e.target.value)}
                   style={styles.input}
                   ui={ui}
@@ -5876,27 +5829,27 @@ export default function App() {
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                   {["ALL", ...ALL_MAKERS].map((m) => (
                     <button key={m} type="button" onClick={() => setModalMaker(m)} style={{ ...styles.pillBtn(modalMaker === m), padding: "4px 8px", fontSize: 11 }}>
-                      {m === "ALL" ? "全メーカー" : m}
+                      {m === "ALL" ? "蜈ｨ繝｡繝ｼ繧ｫ繝ｼ" : m}
                     </button>
                   ))}
                 </div>
 
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                  {["ALL", "対称", "非対称", "スペア"].map((c) => (
+                  {["ALL", "蟇ｾ遘ｰ", "髱槫ｯｾ遘ｰ", "繧ｹ繝壹い"].map((c) => (
                     <button key={c} type="button" onClick={() => setModalCore(c)} style={{ ...styles.pillBtn(modalCore === c), padding: "4px 8px", fontSize: 11 }}>
-                      {c === "ALL" ? "全コア" : c}
+                      {c === "ALL" ? "蜈ｨ繧ｳ繧｢" : c}
                     </button>
                   ))}
-                  {["ALL", "ハイブリッド", "パール", "ソリッド", "ウレタン", "ポリ"].map((cv) => (
+                  {["ALL", "繝上う繝悶Μ繝・ラ", "繝代・繝ｫ", "繧ｽ繝ｪ繝・ラ", "繧ｦ繝ｬ繧ｿ繝ｳ", "繝昴Μ"].map((cv) => (
                     <button key={cv} type="button" onClick={() => setModalCover(cv)} style={{ ...styles.pillBtn(modalCover === cv), padding: "4px 8px", fontSize: 11 }}>
-                      {cv === "ALL" ? "全カバー" : cv}
+                      {cv === "ALL" ? "蜈ｨ繧ｫ繝舌・" : cv}
                     </button>
                   ))}
                 </div>
 
                 <div style={{ display: "grid", gap: 6, maxHeight: 340, overflowY: "auto" }}>
                   {filteredModalCatalog.map((item) => {
-                    const badge = COVER_BADGE_COLORS[item.coverCategory] || COVER_BADGE_COLORS["ハイブリッド"];
+                    const badge = COVER_BADGE_COLORS[item.coverCategory] || COVER_BADGE_COLORS["繝上う繝悶Μ繝・ラ"];
                     const s15 = getSpecsForWeight(item, "15P");
                     return (
                       <div
@@ -5904,7 +5857,7 @@ export default function App() {
                         onClick={() => {
                           setPickingBall(item);
                           setPickWeight("15P");
-                          setPickSurface("箱出し");
+                          setPickSurface("邂ｱ蜃ｺ縺・);
                           setPickImageUrl(item.imageUrl || "");
                           setPickIsSub(false);
                         }}
@@ -5915,7 +5868,7 @@ export default function App() {
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontSize: 13, fontWeight: 700 }}>{item.name}</div>
                             <div style={{ fontSize: 11, color: ui.textMuted }}>
-                              {item.maker} / {item.type} ・ 15P: RG {s15.rg} / Diff {s15.diff}
+                              {item.maker} / {item.type} 繝ｻ 15P: RG {s15.rg} / Diff {s15.diff}
                             </div>
                           </div>
                         </div>
@@ -5936,14 +5889,13 @@ export default function App() {
         <div style={styles.modalBackdrop} onClick={() => setShowAdminDrawer(false)}>
           <div style={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <strong style={{ fontSize: 16 }}>⚙ 公式URL・カラーテーマ・設定</strong>
+              <strong style={{ fontSize: 16 }}>笞・蜈ｬ蠑酋RL繝ｻ繧ｫ繝ｩ繝ｼ繝・・繝槭・險ｭ螳・/strong>
               <button type="button" onClick={() => setShowAdminDrawer(false)} style={styles.pillBtn(false)}>
-                閉じる ✕
-              </button>
+                髢峨§繧・笨・              </button>
             </div>
 
             <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <strong style={{ fontSize: 13, color: ui.accent }}>🎨 カラーテーマ選択</strong>
+              <strong style={{ fontSize: 13, color: ui.accent }}>耳 繧ｫ繝ｩ繝ｼ繝・・繝樣∈謚・/strong>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, marginTop: 8 }}>
                 {Object.values(THEMES).map((th) => (
                   <button
@@ -5959,10 +5911,9 @@ export default function App() {
             </div>
 
             <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <strong style={{ fontSize: 13, color: ui.accent }}>🔑 各自取得したAPIキー設定（AI読取・分析用）</strong>
+              <strong style={{ fontSize: 13, color: ui.accent }}>泊 蜷・・蜿門ｾ励＠縺蘗PI繧ｭ繝ｼ險ｭ螳夲ｼ・I隱ｭ蜿悶・蛻・梵逕ｨ・・/strong>
               <div style={{ fontSize: 11, color: ui.textMuted, margin: "4px 0 6px", lineHeight: 1.5 }}>
-                スコア写真読取・レーンコンディション分析・公式URL取込を使う場合は、ご自身で取得したAPIキーを入力してください。
-              </div>
+                繧ｹ繧ｳ繧｢蜀咏悄隱ｭ蜿悶・繝ｬ繝ｼ繝ｳ繧ｳ繝ｳ繝・ぅ繧ｷ繝ｧ繝ｳ蛻・梵繝ｻ蜈ｬ蠑酋RL蜿冶ｾｼ繧剃ｽｿ縺・ｴ蜷医・縲√＃閾ｪ霄ｫ縺ｧ蜿門ｾ励＠縺蘗PI繧ｭ繝ｼ繧貞・蜉帙＠縺ｦ縺上□縺輔＞縲・              </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 6 }}>
                 <button
                   type="button"
@@ -5982,7 +5933,7 @@ export default function App() {
               <ClearableInput
                 type="password"
                 value={aiCfg.userApiKey}
-                placeholder={aiCfg.provider === "chatgpt" ? "sk-... (OpenAI APIキー)" : "AIza... (Gemini APIキー)"}
+                placeholder={aiCfg.provider === "chatgpt" ? "sk-... (OpenAI API繧ｭ繝ｼ)" : "AIza... (Gemini API繧ｭ繝ｼ)"}
                 onChange={(e) =>
                   setState((prev) => ({
                     ...prev,
@@ -5995,10 +5946,10 @@ export default function App() {
             </div>
 
             <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <strong style={{ fontSize: 13, color: ui.accent }}>🔊 アプリ内BGM音量・ミュート</strong>
+              <strong style={{ fontSize: 13, color: ui.accent }}>矧 繧｢繝励Μ蜀・GM髻ｳ驥上・繝溘Η繝ｼ繝・/strong>
               <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 12 }}>♪ videoplayback.mp3</span>
+                  <span style={{ fontSize: 12 }}>笙ｪ videoplayback.mp3</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -6009,11 +5960,11 @@ export default function App() {
                     }
                     style={styles.pillBtn(Boolean(bgmCfg.muted))}
                   >
-                    {bgmCfg.muted ? "🔇 ミュート中" : "🔊 音声ON"}
+                    {bgmCfg.muted ? "這 繝溘Η繝ｼ繝井ｸｭ" : "矧 髻ｳ螢ｰON"}
                   </button>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 11, color: ui.textMuted }}>音量</span>
+                  <span style={{ fontSize: 11, color: ui.textMuted }}>髻ｳ驥・/span>
                   <input
                     type="range"
                     min="0"
@@ -6037,25 +5988,22 @@ export default function App() {
             </div>
 
             <div style={{ ...styles.innerBox, marginBottom: 10 }}>
-              <strong style={{ fontSize: 13, color: ui.accent }}>🌐 公式メーカー・会場サイトリンク</strong>
+              <strong style={{ fontSize: 13, color: ui.accent }}>倹 蜈ｬ蠑上Γ繝ｼ繧ｫ繝ｼ繝ｻ莨壼ｴ繧ｵ繧､繝医Μ繝ｳ繧ｯ</strong>
               <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
                 {EXTERNAL_LINKS.map((lk) => (
                   <a key={lk.url} href={lk.url} target="_blank" rel="noopener noreferrer" style={{ color: ui.accent, fontSize: 12, textDecoration: "none" }}>
-                    • {lk.name} ↗
-                  </a>
+                    窶｢ {lk.name} 竊・                  </a>
                 ))}
               </div>
             </div>
 
             <div style={styles.innerBox}>
-              <strong style={{ fontSize: 13, color: ui.accent }}>💾 バックアップ（JSON書出・復元）</strong>
+              <strong style={{ fontSize: 13, color: ui.accent }}>沈 繝舌ャ繧ｯ繧｢繝・・・・SON譖ｸ蜃ｺ繝ｻ蠕ｩ蜈・ｼ・/strong>
               <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
                 <button type="button" onClick={exportBackupJson} style={styles.primaryGlowBtnSmall}>
-                  JSONダウンロード
-                </button>
+                  JSON繝繧ｦ繝ｳ繝ｭ繝ｼ繝・                </button>
                 <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
-                  JSON読込復元
-                  <input type="file" accept="application/json" onChange={importBackupJson} style={{ display: "none" }} />
+                  JSON隱ｭ霎ｼ蠕ｩ蜈・                  <input type="file" accept="application/json" onChange={importBackupJson} style={{ display: "none" }} />
                 </label>
               </div>
             </div>
