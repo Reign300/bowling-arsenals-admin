@@ -310,3 +310,34 @@ function extractJsonObject(rawText) {
     throw new Error("AI応答をJSONとして解析できませんでした。");
   }
 }
+// parse-ball.js 例: 抽出したテキストをAIに渡す前提の整形・検証ヘルパー
+export function buildBallPrompt(url, extractedText) {
+  return `
+以下のボウリングボール情報からスペックを抽出してください。
+ページ内に明記されていない数値は推測せず必ず null にしてください。
+
+URL: ${url}
+
+--- 抽出テキスト ---
+${extractedText.slice(0, 12000)}
+`.trim();
+}
+
+export function normalizeBallSpecs(raw) {
+  const toNum = (v) => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(String(v).replace(/[^\d.-]/g, ""));
+    return Number.isFinite(n) ? n : null;
+  };
+
+  return {
+    name: raw.name ?? null,
+    brand: raw.brand ?? null,
+    coreType: raw.coreType ?? null, // Symmetrical / Asymmetrical
+    coverstock: raw.coverstock ?? null,
+    rg: toNum(raw.rg),
+    diff: toNum(raw.diff),
+    psaDiff: toNum(raw.psaDiff),
+    finish: raw.finish ?? null,
+  };
+}

@@ -6364,3 +6364,83 @@ export default function App() {
     </div>
   );
 }
+import { useEffect, useRef, useState } from "react";
+
+export default function App() {
+  const audioRef = useRef(null);
+  const savedTimeRef = useRef(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const playAudio = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    try {
+      if (savedTimeRef.current > 0 && Math.abs(audio.currentTime - savedTimeRef.current) > 0.5) {
+        audio.currentTime = savedTimeRef.current;
+      }
+      await audio.play();
+      setIsPlaying(true);
+    } catch {
+      // 自動再生ブロック時はユーザー操作待ち
+      setIsPlaying(false);
+    }
+  };
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const handleTimeUpdate = () => {
+      if (!audio.paused) {
+        savedTimeRef.current = audio.currentTime;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        savedTimeRef.current = audio.currentTime;
+        audio.pause();
+      } else if (isPlaying) {
+        playAudio();
+      }
+    };
+
+    const handlePageShow = () => {
+      if (isPlaying && audio.paused) {
+        playAudio();
+      }
+    };
+
+    audio.addEventListener("timeupdate", handleTimeUpdate);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pageshow", handlePageShow);
+
+    return () => {
+      audio.removeEventListener("timeupdate", handleTimeUpdate);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pageshow", handlePageShow);
+    };
+  }, [isPlaying]);
+
+  return (
+    <div>
+      <audio ref={audioRef} src="/bgm.mp3" loop preload="auto" />
+      <button
+        type="button"
+        onClick={() => {
+          const audio = audioRef.current;
+          if (!audio) return;
+          if (audio.paused) {
+            playAudio();
+          } else {
+            savedTimeRef.current = audio.currentTime;
+            audio.pause();
+            setIsPlaying(false);
+          }
+        }}
+      >
+        {isPlaying ? "音楽を一時停止" : "音楽を再生"}
+      </button>
+    </div>
+  );
+}
