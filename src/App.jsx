@@ -4550,7 +4550,8 @@ export default function App() {
                     <div key={s.id} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 6 }}>
                       <ClearableInput
                         value={s.name}
-                        onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}setState((prev) => ({
+                        onChange={(e) =>
+                          setState((prev) => ({
                             ...prev,
                             shoes: prev.shoes.map((item) => (item.id === s.id ? { ...item, name: e.target.value } : item)),
                           }))
@@ -4561,7 +4562,8 @@ export default function App() {
                       <ClearableInput
                         value={s.slide}
                         placeholder="スライド"
-                        onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}setState((prev) => ({
+                        onChange={(e) =>
+                          setState((prev) => ({
                             ...prev,
                             shoes: prev.shoes.map((item) => (item.id === s.id ? { ...item, slide: e.target.value } : item)),
                           }))
@@ -4572,7 +4574,8 @@ export default function App() {
                       <ClearableInput
                         value={s.heel}
                         placeholder="ヒール"
-                        onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}setState((prev) => ({
+                        onChange={(e) =>
+                          setState((prev) => ({
                             ...prev,
                             shoes: prev.shoes.map((item) => (item.id === s.id ? { ...item, heel: e.target.value } : item)),
                           }))
@@ -4703,7 +4706,8 @@ export default function App() {
                   <div style={{ fontSize: 11, color: ui.textMuted }}>手磨き</div>
                   <select
                     value={state.maintThresholds.polish}
-                    onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}setState((prev) => ({
+                    onChange={(e) =>
+                      setState((prev) => ({
                         ...prev,
                         maintThresholds: { ...prev.maintThresholds, polish: Number(e.target.value) },
                       }))
@@ -4721,7 +4725,8 @@ export default function App() {
                   <div style={{ fontSize: 11, color: ui.textMuted }}>オイル抜き</div>
                   <select
                     value={state.maintThresholds.oilPull}
-                    onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}setState((prev) => ({
+                    onChange={(e) =>
+                      setState((prev) => ({
                         ...prev,
                         maintThresholds: { ...prev.maintThresholds, oilPull: Number(e.target.value) },
                       }))
@@ -4739,7 +4744,8 @@ export default function App() {
                   <div style={{ fontSize: 11, color: ui.textMuted }}>フルリサーフェス</div>
                   <select
                     value={state.maintThresholds.resurface}
-                    onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}setState((prev) => ({
+                    onChange={(e) =>
+                      setState((prev) => ({
                         ...prev,
                         maintThresholds: { ...prev.maintThresholds, resurface: Number(e.target.value) },
                       }))
@@ -5431,7 +5437,8 @@ export default function App() {
                       <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr 0.8fr 0.8fr 0.9fr", gap: 4 }}>
                         <select
                           value={row.ballNo}
-                          onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}updateAdjustDraft((cur) => ({
+                          onChange={(e) =>
+                            updateAdjustDraft((cur) => ({
                               ...cur,
                               entries: { ...cur.entries, [rowKey]: { ...row, ballNo: e.target.value } },
                             }))
@@ -5455,7 +5462,8 @@ export default function App() {
                         <input
                           value={row.pos}
                           placeholder="立ち" /><div style={{display:"flex",gap:2,marginTop:2}}><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"pos",-1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>-1</button><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"pos",1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>+1</button></div
-                          onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}updateAdjustDraft((cur) => ({
+                          onChange={(e) =>
+                            updateAdjustDraft((cur) => ({
                               ...cur,
                               entries: { ...cur.entries, [rowKey]: { ...row, pos: e.target.value } },
                             }))
@@ -5465,7 +5473,8 @@ export default function App() {
                         <input
                           value={row.spat}
                           placeholder="スパ" /><div style={{display:"flex",gap:2,marginTop:2}}><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"spat",-1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>-1</button><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"spat",1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>+1</button></div
-                          onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}updateAdjustDraft((cur) => ({
+                          onChange={(e) =>
+                            updateAdjustDraft((cur) => ({
                               ...cur,
                               entries: { ...cur.entries, [rowKey]: { ...row, spat: e.target.value } },
                             }))
@@ -5475,7 +5484,8 @@ export default function App() {
                         <input
                           value={row.hook}
                           placeholder="フック" /><div style={{display:"flex",gap:2,marginTop:2}}><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"hook",-1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>-1</button><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"hook",1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>+1</button></div
-                          onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}updateAdjustDraft((cur) => ({
+                          onChange={(e) =>
+                            updateAdjustDraft((cur) => ({
                               ...cur,
                               entries: { ...cur.entries, [rowKey]: { ...row, hook: e.target.value } },
                             }))
@@ -5485,7 +5495,8 @@ export default function App() {
                         <input
                           value={row.pin}
                           placeholder="残ピン"
-                          onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}updateAdjustDraft((cur) => ({
+                          onChange={(e) =>
+                            updateAdjustDraft((cur) => ({
                               ...cur,
                               entries: { ...cur.entries, [rowKey]: { ...row, pin: e.target.value } },
                             }))
@@ -5497,7 +5508,8 @@ export default function App() {
                       <input
                         value={row.note}
                         placeholder="フレームメモ（ポケット厚め・薄め・7番タップ等）"
-                        onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}updateAdjustDraft((cur) => ({
+                        onChange={(e) =>
+                          updateAdjustDraft((cur) => ({
                             ...cur,
                             entries: { ...cur.entries, [rowKey]: { ...row, note: e.target.value } },
                           }))
@@ -6014,7 +6026,8 @@ export default function App() {
                 type="password"
                 value={aiCfg.userApiKey}
                 placeholder={aiCfg.provider === "chatgpt" ? "sk-... (OpenAI APIキー)" : "AIza... (Gemini APIキー)"}
-                onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}setState((prev) => ({
+                onChange={(e) =>
+                  setState((prev) => ({
                     ...prev,
                     aiConfig: { ...aiCfg, userApiKey: e.target.value },
                   }))
