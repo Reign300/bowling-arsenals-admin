@@ -293,9 +293,14 @@ const normBallKey = (v) => String(v || "").normalize("NFKC").toLowerCase().repla
 const pickBallImg = (obj, list) => {
   const cur = obj && (obj.imageUrl || obj.img || obj.image);
   if (typeof cur === "string" && cur.trim()) return cur.trim();
-  const keys = [obj && obj.name, obj && obj.ballName, obj && obj.enName].map(normBallKey).filter(Boolean);
-  const hit = Array.isArray(list) && list.find((x) => x && x.norm && keys.includes(x.norm));
-  return hit ? hit.url : "";
+  const keys = [obj && obj.name, obj && obj.ballName, obj && obj.enName]
+    .map(normBallKey)
+    .filter(Boolean);
+  if (!Array.isArray(list) || !keys.length) return "";
+  const exact = list.find((x) => x && x.norm && keys.includes(x.norm));
+  if (exact && exact.url) return exact.url;
+  const partial = list.find((x) => x && x.norm && keys.some((k) => k.includes(x.norm) || x.norm.includes(k)));
+  return partial ? partial.url : "";
 };
 const resolveMatchedBallImage = (ballObj, manifestItems = []) => {
   const src = ballObj || {};
