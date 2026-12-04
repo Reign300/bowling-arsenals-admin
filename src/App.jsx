@@ -1709,6 +1709,16 @@ function buildStyles(ui) {
 }
 
 export default function App() {
+
+  const recordDeletedCenter = (val) => {
+    if (!val) return;
+    try {
+      const prev = JSON.parse(localStorage.getItem("bowling_app_deleted_centers_v1") || "[]");
+      const next = Array.from(new Set([...prev, String(val)]));
+      localStorage.setItem("bowling_app_deleted_centers_v1", JSON.stringify(next));
+    } catch (_) {}
+  };
+
   const [state, setState] = useState(loadInitialState);
   const [showAdminDrawer, setShowAdminDrawer] = useState(false);
 
