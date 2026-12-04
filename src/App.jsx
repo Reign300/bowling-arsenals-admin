@@ -280,6 +280,25 @@ const recordDeletedVenue = (idVal, nameVal) => {
     localStorage.setItem("bowling_app_deleted_venues_v1", JSON.stringify(Array.from(set)));
   } catch (_) {}
 };
+
+const calcBall2DPercent = (b) => {
+  const src = b || {};
+  const rgVal = Number(src.rg ?? src.wSpecs?.rg ?? src.catItem?.rg);
+  const diffVal = Number(src.diff ?? src.wSpecs?.diff ?? src.catItem?.diff);
+  const clampPct = (v) => Math.max(8, Math.min(92, v));
+
+  if (Number.isFinite(rgVal) && rgVal > 1.8 && rgVal < 3.2 && Number.isFinite(diffVal) && diffVal >= 0 && diffVal < 0.2) {
+    // RG: 小さいほど(2.44付近)大きく/手前・大きいほど(2.60付近)奥、Diff: 大きいほど(0.060付近)曲がり幅大
+    const leftPct = clampPct(((diffVal - 0.005) / (0.065 - 0.005)) * 84 + 8);
+    const bottomPct = clampPct(((2.62 - rgVal) / (2.62 - 2.44)) * 84 + 8);
+    return { leftPct, bottomPct };
+  }
+
+  const leftPct = Math.min(85, Math.max(14, Number(src.backendCut ?? 5) * 9));
+  const bottomPct = Math.min(85, Math.max(14, Number(src.coreStrength ?? 5) * 9));
+  return { leftPct, bottomPct };
+};
+
 function mergeVenuesWithDefaults(savedVenues = []) {
   const map = new Map();
   DEFAULT_VENUES.forEach((v) => map.set(v.name, v));
@@ -4633,8 +4652,7 @@ export default function App() {
                     }}
                   >
                     {state.balls.map((b) => {
-                      const leftPct = Math.min(85, Math.max(14, Number(b.backendCut ?? 5) * 9));
-                      const bottomPct = Math.min(85, Math.max(14, Number(b.coreStrength ?? 5) * 9));
+                      const { leftPct, bottomPct } = calcBall2DPercent(b);
                       return (
                         <div
                           key={b.id}
