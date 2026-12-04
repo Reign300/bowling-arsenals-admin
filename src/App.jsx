@@ -281,6 +281,27 @@ const recordDeletedVenue = (idVal, nameVal) => {
   } catch (_) {}
 };
 
+
+const normalizeBallNameForImage = (s) =>
+  String(s || "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s・･\-_（）()【】\[\]]+/g, "");
+
+const resolveMatchedBallImage = (ballObj, manifestItems = []) => {
+  const src = ballObj || {};
+  const existing = src.imageUrl || src.img || src.image || "";
+  if (typeof existing === "string" && existing.trim() !== "") return existing.trim();
+
+  const candidates = [src.name, src.ballName, src.enName]
+    .map(normalizeBallNameForImage)
+    .filter(Boolean);
+  if (!candidates.length || !Array.isArray(manifestItems) || !manifestItems.length) return "";
+
+  const hit = manifestItems.find((item) => item && item.norm && candidates.includes(item.norm));
+  return hit ? hit.url : "";
+};
+
 const calcBall2DPercent = (b) => {
   const src = b || {};
   const rgVal = Number(src.rg ?? src.wSpecs?.rg ?? src.catItem?.rg);
@@ -934,6 +955,15 @@ function VideoPlayerBox({ videoId, label = "投球動画", compact = false, ui, 
   const [lapStart, setLapStart] = useState(null);
   const [lapSec, setLapSec] = useState(null);
   const videoRef = useRef(null);
+
+    useEffect(() => {
+    fetch("./balls/manifest.json", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.items)) setBallManifestItems(d.items);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let activeUrl = "";
@@ -1997,6 +2027,7 @@ export default function App() {
   const [laneSortPreset, setLaneSortPreset] = useState("house");
   const [arsenalSubSection, setArsenalSubSection] = useState("balls");
   const [selectedDetailBallId, setSelectedDetailBallId] = useState(null);
+  const [ballManifestItems, setBallManifestItems] = useState([]);
   const [lastMaintUndo, setLastMaintUndo] = useState(null);
 
   const [newSurfaceDate, setNewSurfaceDate] = useState(getTodayStr());
