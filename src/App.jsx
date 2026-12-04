@@ -6390,22 +6390,7 @@ export default function App() {
     </div>
   </div>
 )}
-{proNewsItems && proNewsItems.length > 0 && (typeof state === "undefined" || !state.activeTab || state.activeTab === "home") && (
-  <div style={{ width: "calc(100% - 32px)", maxWidth: 360, margin: "10px auto 86px", padding: "10px 12px", borderRadius: 14, border: "1px solid " + ui.cardBorder, background: ui.cardBg, color: ui.text, boxSizing: "border-box", overflow: "hidden" }}>
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
-      <span style={{ fontSize: 12.5, fontWeight: 800, color: ui.text, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>ボウリングニュース（Pro Bowling Info）</span>
-      <a href="https://probowling.info/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, fontWeight: 700, color: ui.accent, textDecoration: "none", flexShrink: 0 }}>サイトへ</a>
-    </div>
-    <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
-      {proNewsItems.slice(0, 5).map((n, i) => (
-        <a key={i} href={n.url} target="_blank" rel="noopener noreferrer" style={{ display: "block", minWidth: 0, maxWidth: "100%", padding: "6px 8px", borderRadius: 9, border: "1px solid " + ui.cardBorder, background: ui.cardBg, color: ui.text, textDecoration: "none", boxSizing: "border-box" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: ui.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>・{n.title}</div>
-          {n.date && <div style={{ fontSize: 10, color: ui.textMuted, marginTop: 2 }}>{n.date}</div>}
-        </a>
-      ))}
-    </div>
-  </div>
-)}
+
 {!dismissedApiModal && !String((state && state.aiConfig && state.aiConfig.userApiKey) || "").trim() && (
   <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
     <div style={{ width: "100%", maxWidth: 380, borderRadius: 16, padding: 18, background: ui.cardBg, color: ui.text, border: `1px solid ${ui.cardBorder}`, boxShadow: "0 14px 36px rgba(0,0,0,0.32)" }}>
