@@ -272,6 +272,14 @@ const markVenueDeleted = (venueOrId) => {
   } catch (_) {}
 };
 
+const recordDeletedVenue = (idVal, nameVal) => {
+  try {
+    const set = new Set(JSON.parse(localStorage.getItem("bowling_app_deleted_venues_v1") || "[]"));
+    if (idVal !== undefined && idVal !== null && String(idVal).trim() !== "") set.add("id:" + String(idVal).trim());
+    if (nameVal !== undefined && nameVal !== null && String(nameVal).trim() !== "") set.add("name:" + String(nameVal).trim());
+    localStorage.setItem("bowling_app_deleted_venues_v1", JSON.stringify(Array.from(set)));
+  } catch (_) {}
+};
 function mergeVenuesWithDefaults(savedVenues = []) {
   const map = new Map();
   DEFAULT_VENUES.forEach((v) => map.set(v.name, v));
@@ -2341,7 +2349,7 @@ export default function App() {
     const rowKey = ADJUST_ROWS[rowIdx];
     const prevKey = rowIdx > 0 ? ADJUST_ROWS[rowIdx - 1] : null;
     updateAdjustDraft((cur) => {
-      const curRow = cur.entries?.[rowKey] || { ballNo: "", pos: "", spat: "", hook: "", pin: "", note: "" };
+      const curRow = cur.entries?.[rowKey] || { ballNo: "", pos: "", spat: "", hook: "", pin: "", reaction: "", note: "" };
       const prevRow = prevKey ? cur.entries?.[prevKey] || {} : {};
       const basePos = Number(curRow.pos || prevRow.pos || 20);
       const baseSpat = Number(curRow.spat || prevRow.spat || 12);
@@ -5073,7 +5081,7 @@ export default function App() {
                             name: vName,
                             douboxUrl: venueForm.douboxUrl.trim() || DOUBOX_VENUES_URL,
                           },
-                          ...prev.venues.filter((x) => x.name !== vName),
+                          ...prev.venues.filter((x) => { const keep = x.name !== vName; if (!keep) recordDeletedVenue(x?.id, x?.name ?? vName); return keep; }),
                         ],
                         dailyAdjustDraft: {
                           ...prev.dailyAdjustDraft,
@@ -5135,7 +5143,7 @@ export default function App() {
                           onClick={() =>
                             setState((prev) => ({
                               ...prev,
-                              venues: prev.venues.filter((item) => item.id !== v.id),
+                              venues: prev.venues.filter((item) => { const keep = item.id !== v.id; if (!keep) recordDeletedVenue(item?.id ?? v?.id, item?.name ?? v?.name); return keep; }),
                             }))
                           }
                           style={styles.dangerBtnSmall}
@@ -6102,7 +6110,19 @@ export default function App() {
                   OpenAI (ChatGPT) API
                 </button>
               </div>
+              <div style={{ marginTop: 6, marginBottom: 8, padding: 8, borderRadius: 8, background: "rgba(15,23,42,0.04)", border: "1px solid rgba(148,163,184,0.35)", fontSize: 11, lineHeight: 1.55 }}>
+              <div style={{ fontWeight: 700, marginBottom: 4 }}>APIキー取得ガイド＆公式リンク</div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #0284c7", background: "#e0f2fe", color: "#0369a1", fontWeight: 700, textDecoration: "none", fontSize: 11 }}>Gemini APIキー取得ページ</a>
+                <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #64748b", background: "#f8fafc", color: "#0f172a", fontWeight: 700, textDecoration: "none", fontSize: 11 }}>OpenAI APIキー取得ページ</a>
+              </div>
+              <div>1. 上の公式リンクを開き、アカウントでログインします。</div>
+              <div>2. キーを新規作成してコピーします。</div>
+              <div>3. 下の入力欄に貼り付けると端末に保存・維持されます。</div>
+            </div>
+            
               <ClearableInput
+
                 type="password"
                 value={aiCfg.userApiKey}
                 placeholder={aiCfg.provider === "chatgpt" ? "sk-... (OpenAI APIキー)" : "AIza... (Gemini APIキー)"}
