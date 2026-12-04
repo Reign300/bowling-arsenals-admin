@@ -6344,17 +6344,17 @@ export default function App() {
         </div>
       )}
 
-      {proNewsItems && proNewsItems.length > 0 && (
-  <div style={{ margin: "12px 16px", padding: 12, borderRadius: 12, border: "1px solid #334155", background: "rgba(15,23,42,0.88)" }}>
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-      <span style={{ fontSize: 13, fontWeight: 800 }}>ボウリングニュース（Pro Bowling Info 最新5件）</span>
-      <a href="https://probowling.info/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: "#38bdf8" }}>サイトを開く</a>
+{proNewsItems && proNewsItems.length > 0 && (
+  <div style={{ width: "calc(100% - 32px)", maxWidth: 440, margin: "10px auto 84px", padding: "10px 12px", borderRadius: 12, border: "1px solid rgba(148,163,184,0.35)", background: "rgba(15,23,42,0.92)", color: "#f8fafc", boxShadow: "0 6px 16px rgba(0,0,0,0.28)", boxSizing: "border-box" }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+      <span style={{ fontSize: 12.5, fontWeight: 800, color: "#f8fafc" }}>ボウリングニュース（Pro Bowling Info）</span>
+      <a href="https://probowling.info/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, fontWeight: 700, color: "#38bdf8", textDecoration: "none" }}>サイトへ</a>
     </div>
-    <div style={{ display: "grid", gap: 6 }}>
-      {proNewsItems.slice(0, 5).map((n, i) => (
-        <a key={i} href={n.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "#38bdf8", textDecoration: "none", display: "flex", justifyContent: "space-between", gap: 8 }}>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>・{n.title}</span>
-          {n.date && <span style={{ fontSize: 11, color: "#94a3b8", flexShrink: 0 }}>{n.date}</span>}
+    <div style={{ display: "grid", gap: 5 }}>
+      {proNewsItems.slice(0, 5).map((n, idx) => (
+        <a key={idx} href={n.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, lineHeight: 1.35, color: "#f1f5f9", textDecoration: "none", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "4px 6px", borderRadius: 7, background: "rgba(255,255,255,0.06)" }}>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 600 }}>・{n.title}</span>
+          {n.date && <span style={{ fontSize: 10.5, color: "#cbd5e1", flexShrink: 0 }}>{n.date}</span>}
         </a>
       ))}
     </div>
@@ -6363,6 +6363,7 @@ export default function App() {
 <nav style={styles.bottomNav}>
         {TABS.map((t) => {
           const active = state.activeTab === t.id;
+            const isHomeTab = t.id === "home" || t.label === "ホーム";
           return (
             <button
               key={t.id}
@@ -6382,6 +6383,9 @@ export default function App() {
             >
               <span style={{ fontSize: 18 }}>{t.icon}</span>
               <span style={{ fontSize: 10, fontWeight: active ? 800 : 500 }}>{t.label}</span>
+              {isHomeTab && (
+                <span style={{ position: "absolute", inset: -3, borderRadius: 14, border: "2px solid #38bdf8", boxShadow: "0 0 12px rgba(56,189,248,0.55)", pointerEvents: "none" }} />
+              )}
             </button>
           );
         })}
