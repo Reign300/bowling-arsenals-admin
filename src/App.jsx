@@ -302,6 +302,11 @@ const pickBallImg = (obj, list) => {
   const partial = list.find((x) => x && x.norm && keys.some((k) => k.includes(x.norm) || x.norm.includes(k)));
   return partial ? partial.url : "";
 };
+const resolveAnyImgSrc = (rawUrl, ballObj, list) => {
+  const picked = pickBallImg(ballObj, list);
+  const u = (typeof picked === "string" && picked.trim()) ? picked.trim() : (typeof rawUrl === "string" ? rawUrl.trim() : "");
+  return u;
+};
 const resolveMatchedBallImage = (ballObj, manifestItems = []) => {
   const src = ballObj || {};
   const existing = src.imageUrl || src.img || src.image || "";
