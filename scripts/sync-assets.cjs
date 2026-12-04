@@ -8,69 +8,108 @@ const norm = (s) =>
     .toLowerCase()
     .replace(/[\s・･\-_（）()【】\[\]]+/g, "");
 
-// 1. ボール画像マップを src/data/ballImages.generated.js に出力
 const ballsDir = path.join("public", "balls");
 const exts = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif"]);
 const files = fs.existsSync(ballsDir)
   ? fs.readdirSync(ballsDir).filter((f) => exts.has(path.extname(f).toLowerCase()))
   : [];
-
 const imageMap = {};
 for (const f of files) {
-  const base = path.basename(f, path.extname(f));
-  imageMap[norm(base)] = "./balls/" + encodeURIComponent(f);
+  imageMap[norm(path.basename(f, path.extname(f)))] = "./balls/" + encodeURIComponent(f);
 }
-
 fs.writeFileSync(
   path.join("src", "data", "ballImages.generated.js"),
-  `// Auto-generated from public/balls\nexport const GENERATED_BALL_IMAGES = ${JSON.stringify(imageMap, null, 2)};\n`,
+  `export const GENERATED_BALL_IMAGES = ${JSON.stringify(imageMap, null, 2)};\n`,
   "utf8"
 );
-console.log("ボール画像マップ生成完了:", Object.keys(imageMap).length + "件");
 
-// 2. probowling.info から最新5件を取得して public/news/probowling.json に保存
-function fetchText(url) {
+function fetchUrl(url, redirects = 0) {
   return new Promise((resolve, reject) => {
+    if (redirects > 5) return reject(new Error("Too many redirects"));
     https
-      .get(url, { headers: { "User-Agent": "bowling-app-news-fetcher/1.0" } }, (res) => {
+      .get(url, { headers: { "User-Agent": "Mozilla/5.0" } }, (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          return resolve(fetchText(res.headers.location));
+          const next = new URL(res.headers.location, url).toString();
+          return resolve(fetchUrl(next, redirects + 1));
         }
         let data = "";
         res.on("data", (c) => (data += c));
-        res.on("end", () => resolve(data));
+        res.on("end", () => resolve({ status: res.statusCode, body: data }));
       })
       .on("error", reject);
   });
 }
 
+const decodeHtml = (str) =>
+  String(str || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+
 (async () => {
+  let items = [];
   try {
-    const xml = await fetchText("https://probowling.info/feed/");
-    const items = [];
-    const blocks = xml.split("<item>").slice(1, 6);
-    for (const b of blocks) {
-      const title = (b.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>/) ||
-        b.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "";
-      const link = (b.match(/<link>([\s\S]*?)<\/link>/) || [])[1] || "";
-      const pubDate = (b.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1] || "";
-      if (title && link) {
-        items.push({
-          title: title.trim(),
-          url: link.trim(),
-          date: pubDate ? new Date(pubDate).toLocaleDateString("ja-JP") : "",
-        });
+    const api = await fetchUrl("https://probowling.info/wp-json/wp/v2/posts?per_page=5");
+    if (api.status === 200) {
+      const posts = JSON.parse(api.body);
+      if (Array.isArray(posts)) {
+        items = posts.slice(0, 5).map((p) => ({
+          title: decodeHtml(p?.title?.rendered),
+          url: p?.link || "",
+          date: p?.date ? new Date(p.date).toLocaleDateString("ja-JP") : "",
+        })).filter((x) => x.title && x.url);
       }
     }
-    if (items.length > 0) {
-      fs.writeFileSync(
-        path.join("public", "news", "probowling.json"),
-        JSON.stringify({ updatedAt: new Date().toISOString(), items }, null, 2),
-        "utf8"
-      );
-      console.log("Pro Bowling Info ニュース取得完了:", items.length + "件");
-    }
-  } catch (e) {
-    console.log("ニュース取得スキップ（オフライン等）:", e.message);
+  } catch (e) {}
+
+  if (items.length === 0) {
+    try {
+      const rss = await fetchUrl("https://probowling.info/feed/");
+      const blocks = rss.body.split(/<item[\s>]/i).slice(1, 6);
+      for (const b of blocks) {
+        const title = decodeHtml((b.match(/<title>([\s\S]*?)<\/title>/i) || [])[1]);
+        const link = decodeHtml((b.match(/<link>([\s\S]*?)<\/link>/i) || [])[1]);
+        const pubDate = decodeHtml((b.match(/<pubDate>([\s\S]*?)<\/pubDate>/i) || [])[1]);
+        if (title && link) {
+          items.push({
+            title,
+            url: link,
+            date: pubDate ? new Date(pubDate).toLocaleDateString("ja-JP") : "",
+          });
+        }
+      }
+    } catch (e) {}
   }
+
+  if (items.length === 0) {
+    try {
+      const html = await fetchUrl("https://probowling.info/");
+      const seen = new Set();
+      const re = /<a[^>]+href=["'](https:\/\/probowling\.info\/[^"'#?]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+      let m;
+      while ((m = re.exec(html.body)) && items.length < 5) {
+        const url = m[1];
+        const title = decodeHtml(m[2]);
+        if (title.length >= 8 && !seen.has(url) && !/\/(category|tag|page|feed|author)\//.test(url)) {
+          seen.add(url);
+          items.push({ title, url, date: "" });
+        }
+      }
+    } catch (e) {}
+  }
+
+  fs.mkdirSync(path.join("public", "news"), { recursive: true });
+  fs.writeFileSync(
+    path.join("public", "news", "probowling.json"),
+    JSON.stringify({ updatedAt: new Date().toISOString(), items }, null, 2),
+    "utf8"
+  );
+  console.log("Pro Bowling Info ニュース取得完了:", items.length + "件");
+  items.forEach((x, i) => console.log((i + 1) + ".", x.title, x.url));
 })();
