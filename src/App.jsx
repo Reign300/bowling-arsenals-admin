@@ -5461,7 +5461,7 @@ export default function App() {
                         </select>
                         <input
                           value={row.pos}
-                          placeholder="立ち" /><div style={{display:"flex",gap:2,marginTop:2}}><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"pos",-1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>-1</button><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"pos",1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>+1</button></div
+                          placeholder="立ち"
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
@@ -5472,7 +5472,7 @@ export default function App() {
                         />
                         <input
                           value={row.spat}
-                          placeholder="スパ" /><div style={{display:"flex",gap:2,marginTop:2}}><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"spat",-1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>-1</button><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"spat",1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>+1</button></div
+                          placeholder="スパ"
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
@@ -5483,7 +5483,7 @@ export default function App() {
                         />
                         <input
                           value={row.hook}
-                          placeholder="フック" /><div style={{display:"flex",gap:2,marginTop:2}}><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"hook",-1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>-1</button><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"hook",1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>+1</button></div
+                          placeholder="フック"
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
@@ -5505,7 +5505,7 @@ export default function App() {
                         />
                       </div>
 
-                      <input
+                      <div style={{display:"flex",gap:3,flexWrap:"wrap",marginTop:4,marginBottom:4}}>{REACTION_OPTIONS.map((opt)=>{const sel=row.reaction===opt;const isX=opt==="X";return(<button key={opt} type="button" onClick={()=>handleAdjustReactionSelect(rowKey,opt)} style={{padding:"2px 6px",borderRadius:5,border:sel?"1.5px solid #0284c7":"1px solid #cbd5e1",background:sel?(isX?"#fee2e2":"#e0f2fe"):"#f8fafc",color:sel?(isX?"#b91c1c":"#0369a1"):"#0f172a",fontSize:10,fontWeight:800,cursor:"pointer"}}>{isX?"⚡X":opt}</button>);})}</div><input
                         value={row.note}
                         placeholder="フレームメモ（ポケット厚め・薄め・7番タップ等）"
                         onChange={(e) =>
