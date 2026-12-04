@@ -1536,17 +1536,26 @@ function VenueComboInput({
 
 function BallAvatar({ imageUrl, label, size = 46, ui }) {
   const [imgErr, setImgErr] = useState(false);
+  const [tryIdx, setTryIdx] = useState(0);
+  const candidates = React.useMemo(() => {
+    if (!imageUrl) return [];
+    const list = [imageUrl];
+    if (imageUrl.startsWith("./")) list.push(imageUrl.slice(2));
+    if (imageUrl.startsWith("/")) list.push("." + imageUrl);
+    return Array.from(new Set(list));
+  }, [imageUrl]);
 
   useEffect(() => {
     setImgErr(false);
+    setTryIdx(0);
   }, [imageUrl]);
 
   if (imageUrl && !imgErr) {
     return (
       <img
-        src={imageUrl}
+        src={candidates[tryIdx] || imageUrl}
         alt={label}
-        onError={() => setImgErr(true)}
+        onError={() => { if (tryIdx + 1 < candidates.length) { setTryIdx(tryIdx + 1); } else { setImgErr(true); } }}
         style={{
           width: size,
           height: size,
