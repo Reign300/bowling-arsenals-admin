@@ -5461,7 +5461,7 @@ export default function App() {
                         </select>
                         <input
                           value={row.pos}
-                          placeholder="立ち"
+                          placeholder="立ち" /><div style={{display:"flex",gap:2,marginTop:2}}><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"pos",-1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>-1</button><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"pos",1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>+1</button></div
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
@@ -5472,7 +5472,7 @@ export default function App() {
                         />
                         <input
                           value={row.spat}
-                          placeholder="スパ"
+                          placeholder="スパ" /><div style={{display:"flex",gap:2,marginTop:2}}><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"spat",-1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>-1</button><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"spat",1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>+1</button></div
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
@@ -5483,7 +5483,7 @@ export default function App() {
                         />
                         <input
                           value={row.hook}
-                          placeholder="フック"
+                          placeholder="フック" /><div style={{display:"flex",gap:2,marginTop:2}}><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"hook",-1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>-1</button><button type="button" onClick={()=>adjustSingleFieldByOne(rowIdx,"hook",1)} style={{padding:"2px 5px",fontSize:10,borderRadius:4,border:"1px solid #94a3b8",background:"#f1f5f9",cursor:"pointer"}}>+1</button></div
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
