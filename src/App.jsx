@@ -4990,18 +4990,22 @@ export default function App() {
             </div>
 
             <div style={styles.card}>
-              <strong style={{ fontSize: 16 }}>ボウリングニュース</strong>
-              <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
-                {state.news.map((n) => (
-                  <article key={n.id} style={styles.innerBox}>
-                    <div style={{ fontSize: 11, color: ui.accent }}>
-                      {n.date} ・ {n.source}
-                    </div>
-                    <h3 style={{ margin: "4px 0", fontSize: 14 }}>{n.title}</h3>
-                    <p style={{ margin: 0, fontSize: 12, color: ui.textSub }}>{n.summary}</p>
-                  </article>
-                ))}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <strong style={{ fontSize: 16, color: ui.text }}>ボウリングニュース（Pro Bowling Info）</strong>
+                <a href="https://probowling.info/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, fontWeight: 700, color: ui.accent, textDecoration: "none" }}>サイトへ</a>
               </div>
+              {proNewsItems && proNewsItems.length > 0 ? (
+                <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+                  {proNewsItems.slice(0, 5).map((n, i) => (
+                    <a key={i} href={n.url} target="_blank" rel="noopener noreferrer" style={{ display: "block", padding: "8px 10px", borderRadius: 10, border: "1px solid " + ui.cardBorder, background: ui.subBg || "rgba(128,128,128,0.06)", color: ui.text, textDecoration: "none" }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: ui.text, lineHeight: 1.4 }}>・{n.title}</div>
+                      {n.date && <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 3 }}>{n.date}</div>}
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ fontSize: 12, color: ui.textSub, marginTop: 8 }}>最新記事を読み込み中です...</div>
+              )}
             </div>
           </div>
         )}
