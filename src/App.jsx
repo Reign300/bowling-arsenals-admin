@@ -989,16 +989,7 @@ function VideoPlayerBox({ videoId, label = "投球動画", compact = false, ui, 
   const [lapSec, setLapSec] = useState(null);
   const videoRef = useRef(null);
 
-    const [proNewsItems, setProNewsItems] = useState([]);
-  useEffect(() => {
-    fetch("./news/probowling.json", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d && Array.isArray(d.items)) setProNewsItems(d.items.slice(0, 5));
-      })
-      .catch(() => {});
-  }, []);
-  useEffect(() => {
+    useEffect(() => {
     fetch("./balls/manifest.json", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -6344,25 +6335,7 @@ export default function App() {
         </div>
       )}
 
-      <div style={{ margin: "12px 16px", padding: 12, borderRadius: 12, border: "1px solid #334155", background: "rgba(15,23,42,0.88)" }}>
-  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-    <span style={{ fontSize: 13, fontWeight: 800 }}>ボウリングニュース（Pro Bowling Info 最新5件）</span>
-    <a href="https://probowling.info/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: "#38bdf8" }}>サイトを開く</a>
-  </div>
-  {proNewsItems && proNewsItems.length > 0 ? (
-    <div style={{ display: "grid", gap: 6 }}>
-      {proNewsItems.slice(0, 5).map((n, i) => (
-        <a key={i} href={n.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "#38bdf8", textDecoration: "none", display: "flex", justifyContent: "space-between", gap: 8 }}>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>・{n.title}</span>
-          {n.date && <span style={{ fontSize: 11, color: "#94a3b8", flexShrink: 0 }}>{n.date}</span>}
-        </a>
-      ))}
-    </div>
-  ) : (
-    <div style={{ fontSize: 12, color: "#94a3b8" }}>ニュースを読み込み中です。</div>
-  )}
-</div>
-<nav style={styles.bottomNav}>
+      <nav style={styles.bottomNav}>
         {TABS.map((t) => {
           const active = state.activeTab === t.id;
           return (
