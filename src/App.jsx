@@ -5670,10 +5670,7 @@ export default function App() {
                         }
                         style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #e2e8f0", fontSize: 11, width: "100%", boxSizing: "border-box" }}
                       />
-                    </div>
-  }
-                  );
-                })}
+  })}
               </div>
 
               <div style={{ marginTop: 8 }}>
