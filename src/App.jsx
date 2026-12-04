@@ -5609,7 +5609,23 @@ export default function App() {
                 })}
               </div>
 
-              <div style={{ marginTop: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+  <span style={{ fontSize: 12, fontWeight: 700 }}>反応:</span>
+  <select value={latestAdjustRow?.reaction || ""} onChange={(e) => { const rk = latestAdjustRowKey || ADJUST_ROWS[0]; updateAdjustDraft((cur) => ({ ...cur, entries: { ...(cur.entries || createEmptyGameEntries()), [rk]: { ...(cur.entries?.[rk] || createEmptyRowEntry("")), reaction: e.target.value } } })); }} style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #94a3b8", fontSize: 12, background: "#ffffff", color: "#0f172a" }}>
+    <option value="">-</option>
+    <option value="X">ストライク（X）</option>
+    <option value="1">1</option>
+    <option value="2">2</option>
+    <option value="3">3</option>
+    <option value="4">4</option>
+    <option value="5">5</option>
+    <option value="6">6</option>
+    <option value="7">7</option>
+    <option value="8">8</option>
+    <option value="9">9</option>
+  </select>
+</div>
+<div style={{ marginTop: 8 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Note:</div>
                 <textarea
                   rows={2}
