@@ -214,17 +214,6 @@ const DEFAULT_VENUES = [
   },
 ];
 
-
-const filterDeletedVenues = (list) => {
-  if (!Array.isArray(list)) return [];
-  try {
-    const delSet = new Set(JSON.parse(localStorage.getItem("bowling_app_deleted_venues_v1") || "[]"));
-    return list.filter((v) => !delSet.has(String(v?.id ?? "")) && !delSet.has(String(v?.name ?? v ?? "")));
-  } catch (_) {
-    return list;
-  }
-};
-
 function mergeVenuesWithDefaults(savedVenues = []) {
   const map = new Map();
   DEFAULT_VENUES.forEach((v) => map.set(v.name, v));
@@ -618,7 +607,7 @@ function loadInitialState() {
     const parsed = JSON.parse(raw);
     const mergedCatalog = mergeCatalogWithDefaults(Array.isArray(parsed.catalog) ? parsed.catalog : []);
     const fixedBalls = fixBallMakersAndSpecs(Array.isArray(parsed.balls) ? parsed.balls : [], mergedCatalog);
-    const mergedVenues = filterDeletedVenues(mergeVenuesWithDefaults(Array.isArray(parsed.venues) ? parsed.venues : []));
+    const mergedVenues = mergeVenuesWithDefaults(Array.isArray(parsed.venues) ? parsed.venues : []);
     const merged = {
       ...DEFAULT_STATE,
       ...parsed,
@@ -2023,7 +2012,7 @@ export default function App() {
         ) {
           const cat = mergeCatalogWithDefaults(idbState.catalog || []);
           const fixedBalls = fixBallMakersAndSpecs(idbState.balls || [], cat);
-          const mergedVenues = filterDeletedVenues(mergeVenuesWithDefaults(idbState.venues || []));
+          const mergedVenues = mergeVenuesWithDefaults(idbState.venues || []);
           return {
             ...DEFAULT_STATE,
             ...idbState,
@@ -2112,23 +2101,6 @@ export default function App() {
       return { ...cur, entries: nextEntries };
     });
   }
-
-  const handleAdjustBallCascade = (rowIdx, selectedBallVal) => {
-    updateAdjustDraft((cur) => {
-      const nextEntries = { ...(cur.entries || createEmptyGameEntries()) };
-      const currentKey = ADJUST_ROWS[rowIdx];
-      const currentRow = nextEntries[currentKey] || createEmptyRowEntry("");
-      nextEntries[currentKey] = { ...currentRow, ballNo: selectedBallVal };
-      for (let i = rowIdx + 1; i < ADJUST_ROWS.length; i++) {
-        const rk = ADJUST_ROWS[i];
-        const targetRow = nextEntries[rk] || createEmptyRowEntry("");
-        if (!targetRow.ballNo) {
-          nextEntries[rk] = { ...targetRow, ballNo: selectedBallVal };
-        }
-      }
-      return { ...cur, entries: nextEntries };
-    });
-  };
 
   const stepIndependentField = (rowKey, fieldKey, delta) => {
     updateAdjustDraft((cur) => {
@@ -3398,7 +3370,7 @@ export default function App() {
       const parsed = JSON.parse(text);
       const cat = mergeCatalogWithDefaults(parsed.catalog || []);
       const fixedBalls = fixBallMakersAndSpecs(parsed.balls || [], cat);
-      const mergedVenues = filterDeletedVenues(mergeVenuesWithDefaults(parsed.venues || []));
+      const mergedVenues = mergeVenuesWithDefaults(parsed.venues || []);
       const next = applyDailyResetIfNeeded({
         ...DEFAULT_STATE,
         ...parsed,
@@ -5453,30 +5425,16 @@ export default function App() {
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
                         <strong style={{ fontSize: 12, color: "#0f172a" }}>{rowKey}</strong>
                         <div style={{ display: "flex", gap: 3 }}>
-                          {[
-                            { label: "+5", delta: 5 },
-                            { label: "+1", delta: 1 },
-                            { label: "-1", delta: -1 },
-                            { label: "-5", delta: -5 },
-                          ].map((btn) => (
-                            <button
-                              key={btn.label}
-                              type="button"
-                              onClick={() => shiftAdjustRowFromPrev(rowIdx, btn.delta)}
-                              style={{
-                                padding: "2px 6px",
-                                borderRadius: 5,
-                                border: "1px solid #94a3b8",
-                                background: "#f1f5f9",
-                                color: "#0f172a",
-                                fontSize: 10,
-                                fontWeight: 700,
-                                cursor: "pointer",
-                              }}
-                            >
-                              {btn.label}枚
-                            </button>
-                          ))}
+                          {["pos", "spat", "hook"].map((fk) => {
+  const fl = fk === "pos" ? "立ち" : fk === "spat" ? "スパ" : "フック";
+  return (
+    <span key={fk} style={{ display: "inline-flex", alignItems: "center", gap: 2, marginRight: 4 }}>
+      <span style={{ fontSize: 10, fontWeight: 700, color: "#334155" }}>{fl}</span>
+      <button type="button" onClick={() => stepIndependentField(rowKey, fk, -1)} style={{ padding: "2px 5px", fontSize: 10, fontWeight: 700, borderRadius: 4, border: "1px solid #94a3b8", background: "#f1f5f9", color: "#0f172a", cursor: "pointer" }}>-1</button>
+      <button type="button" onClick={() => stepIndependentField(rowKey, fk, 1)} style={{ padding: "2px 5px", fontSize: 10, fontWeight: 700, borderRadius: 4, border: "1px solid #94a3b8", background: "#f1f5f9", color: "#0f172a", cursor: "pointer" }}>+1</button>
+    </span>
+  );
+})}
                         </div>
                       </div>
 
