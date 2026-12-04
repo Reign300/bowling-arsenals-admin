@@ -287,16 +287,13 @@ const calcBall2DPercent = (b) => {
   const diffVal = Number(src.diff ?? src.wSpecs?.diff ?? src.catItem?.diff);
   const clampPct = (v) => Math.max(8, Math.min(92, v));
 
-  if (Number.isFinite(rgVal) && rgVal > 1.8 && rgVal < 3.2 && Number.isFinite(diffVal) && diffVal >= 0 && diffVal < 0.2) {
-    // 横軸(leftPct): Diffが大きいほど右へ(0.010〜0.060)、縦軸(bottomPct): RGが小さいほど上/奥・大きいほど下/手前(2.44〜2.60)
+  if (Number.isFinite(rgVal) && rgVal > 1.8 && rgVal < 3.2 && Number.isFinite(diffVal) && diffVal > 0 && diffVal < 0.2) {
     const leftPct = clampPct(((diffVal - 0.01) / (0.06 - 0.01)) * 84 + 8);
     const bottomPct = clampPct(((2.6 - rgVal) / (2.6 - 2.44)) * 84 + 8);
     return { leftPct, bottomPct };
   }
 
-  const leftPct = Math.min(85, Math.max(14, Number(src.backendCut ?? 5) * 9));
-  const bottomPct = Math.min(85, Math.max(14, Number(src.coreStrength ?? 5) * 9));
-  return { leftPct, bottomPct };
+  return { leftPct: 6, bottomPct: 6 };
 };
 
 function mergeVenuesWithDefaults(savedVenues = []) {
