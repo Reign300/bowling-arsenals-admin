@@ -290,7 +290,22 @@ const normalizeBallNameForImage = (s) =>
 
 const applyManifestToBall = (ballObj, manifestItems = []) => { const m = resolveMatchedBallImage(ballObj, manifestItems); return m ? { ...(ballObj || {}), imageUrl: m } : (ballObj || {}); };
 const normBallKey = (v) => String(v || "").normalize("NFKC").toLowerCase().replace(/[\s・･\-_（）()【】\[\]]+/g, "");
+const DIRECT_BALL_IMAGE_MAP = {"ロイヤルベノム":"./balls/%E3%83%AD%E3%82%A4%E3%83%A4%E3%83%AB%E3%83%BB%E3%83%99%E3%83%8E%E3%83%A0.jpg"};
+const resolveDirectBallImage = (obj, list) => {
+  const cur = obj && (obj.imageUrl || obj.img || obj.image);
+  if (typeof cur === "string" && cur.trim()) return cur.trim();
+  const keys = [obj && obj.name, obj && obj.ballName, obj && obj.enName, obj && obj.id]
+    .map(norm)
+    .filter(Boolean);
+  for (const k of keys) {
+    if (DIRECT_BALL_IMAGE_MAP[k]) return DIRECT_BALL_IMAGE_MAP[k];
+  }
+  const hit = Array.isArray(list) && list.find((x) => x && x.norm && keys.includes(x.norm));
+  return hit ? hit.url : "";
+};
 const pickBallImg = (obj, list) => {
+  const d = resolveDirectBallImage(obj, list);
+  if (d) return d;
   const cur = obj && (obj.imageUrl || obj.img || obj.image);
   if (typeof cur === "string" && cur.trim()) return cur.trim();
   const keys = [obj && obj.name, obj && obj.ballName, obj && obj.enName]
