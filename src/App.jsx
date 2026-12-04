@@ -2186,6 +2186,25 @@ export default function App() {
     });
   };
 
+  
+  const applyBallToFollowingRows = (startIdx, ballVal) => {
+    updateAdjustDraft((cur) => {
+      const nextEntries = { ...(cur.entries || createEmptyGameEntries()) };
+      const startKey = ADJUST_ROWS[startIdx];
+      if (!startKey) return cur;
+      const baseRow = nextEntries[startKey] || createEmptyRowEntry("");
+      nextEntries[startKey] = { ...baseRow, ballNo: ballVal };
+      for (let i = startIdx + 1; i < ADJUST_ROWS.length; i++) {
+        const rk = ADJUST_ROWS[i];
+        const targetRow = nextEntries[rk] || createEmptyRowEntry("");
+        if (!targetRow.ballNo || String(targetRow.ballNo).trim() === "") {
+          nextEntries[rk] = { ...targetRow, ballNo: ballVal };
+        }
+      }
+      return { ...cur, entries: nextEntries };
+    });
+  };
+
   const stepIndependentField = (rowKey, fieldKey, delta) => {
     updateAdjustDraft((cur) => {
       const entries = cur.entries || createEmptyGameEntries();
