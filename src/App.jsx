@@ -5559,12 +5559,7 @@ export default function App() {
                       <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr 0.8fr 0.8fr 0.9fr", gap: 4 }}>
                         <select
                           value={row.ballNo}
-                          onChange={(e) =>
-                            updateAdjustDraft((cur) => ({
-                              ...cur,
-                              entries: { ...cur.entries, [rowKey]: { ...row, ballNo: e.target.value } },
-                            }))
-                          }
+                          onChange={(e) => applyBallToFollowingRows(rowIdx, e.target.value)}
                           style={{ padding: "5px 4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, minWidth: 0, background: "#ffffff", color: "#0f172a" }}
                         >
                           <option value="">Ball</option>
