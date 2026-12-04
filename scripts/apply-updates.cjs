@@ -5,7 +5,7 @@ let code = fs.readFileSync(path, "utf8");
 // 1. +5 / -5 ボタンを削除
 code = code.replace(/<button[^>]*>\s*(?:\+5|-5|\+5\s*\/\s*-5|-5\s*\/\s*\+5)\s*<\/button>/g, "");
 
-// 2. ボール連鎖引き継ぎと、立ち/スパット/フックそれぞれ独立の +1 / -1 関数を追加
+// 2. ボール連鎖引き継ぎ（選んだ行以降で未選択の行に自動反映）と独立 +-1 関数を追加
 const helpersCode = `
   const handleAdjustBallCascade = (rowIdx, selectedBallVal) => {
     updateAdjustDraft((cur) => {
@@ -77,9 +77,9 @@ if (!code.includes('value="X">X（ストライク）</option>')) {
   code = code.replace(/(<input[^>]*value=\{row\.note\})/g, `${reactionSelect}$1`);
 }
 
-// 5. APIキー：ガイド＆公式リンクの追加 ＋ localStorage 保存・維持
-const apiStorageKey = "bowling_app_api_keys_persisted_v1";
-const keyGuideHtml = `<div style={{marginTop:6,marginBottom:8,padding:8,borderRadius:8,background:"rgba(15,23,42,0.04)",border:"1px solid rgba(148,163,184,0.35)",fontSize:11,lineHeight:1.55}}><div style={{fontWeight:700,marginBottom:4}}>🔑 APIキー取得ガイド＆公式リンク（端末内に保存・維持されます）</div><div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style={{padding:"4px 8px",borderRadius:6,border:"1px solid #0284c7",background:"#e0f2fe",color:"#0369a1",fontWeight:700,textDecoration:"none",fontSize:11}}>Gemini APIキー取得ページ ↗</a><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" style={{padding:"4px 8px",borderRadius:6,border:"1px solid #64748b",background:"#f8fafc",color:"#0f172a",fontWeight:700,textDecoration:"none",fontSize:11}}>OpenAI APIキー取得ページ ↗</a></div><div>1. 上の公式リンクを開き、アカウントでログインします。</div><div>2. 「Create API key」または「Create new secret key」を押してキーを発行・コピーします。</div><div>3. 入力欄に貼り付けると端末に保存され、再読み込みや画面移動後も維持されます。</div></div>`;
+// 5. APIキー：localStorage 保存・維持と、UI上の取得リンク＆ガイド追加
+const apiStorageKey = "bowling_app_api_keys_v2";
+const keyGuideHtml = `<div style={{marginTop:6,marginBottom:8,padding:8,borderRadius:8,background:"rgba(15,23,42,0.04)",border:"1px solid rgba(148,163,184,0.35)",fontSize:11,lineHeight:1.55}}><div style={{fontWeight:700,marginBottom:4}}>🔑 APIキー取得ガイド＆公式リンク（端末内に保存・維持されます）</div><div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style={{padding:"4px 8px",borderRadius:6,border:"1px solid #0284c7",background:"#e0f2fe",color:"#0369a1",fontWeight:700,textDecoration:"none",fontSize:11}}>Gemini APIキー取得ページ ↗</a><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" style={{padding:"4px 8px",borderRadius:6,border:"1px solid #64748b",background:"#f8fafc",color:"#0f172a",fontWeight:700,textDecoration:"none",fontSize:11}}>OpenAI APIキー取得ページ ↗</a></div><div>1. 上の公式リンクから公式ページを開き、アカウントでログインします。</div><div>2. 「Create API key」または「Create new secret key」を押してキーを発行・コピーします。</div><div>3. 下のAPIキー入力欄に貼り付けると端末に保存され、再読み込み後も維持されます。</div></div>`;
 
 if (!code.includes("aistudio.google.com/apikey")) {
   code = code.replace(/(<ClearableInput[^>]*userApiKey[^>]*\/>)/g, `${keyGuideHtml}$1`);
@@ -89,8 +89,8 @@ if (!code.includes("aistudio.google.com/apikey")) {
 }
 
 code = code.replace(
-  /value=\{aiCfg\.userApiKey\s*\|\|\s*""\}/g,
-  `value={(() => { try { const saved = JSON.parse(localStorage.getItem("${apiStorageKey}") || "{}"); return aiCfg.userApiKey || saved[aiCfg.provider || "gemini"] || ""; } catch (_) { return aiCfg.userApiKey || ""; } })()}`
+  /userApiKey:\s*parsed\.aiConfig\?\.userApiKey\s*\|\|\s*""/g,
+  `userApiKey: (() => { try { const m = JSON.parse(localStorage.getItem("${apiStorageKey}") || "{}"); return parsed.aiConfig?.userApiKey || m[parsed.aiConfig?.provider || "gemini"] || ""; } catch (_) { return parsed.aiConfig?.userApiKey || ""; } })()`
 );
 
 code = code.replace(
@@ -98,33 +98,14 @@ code = code.replace(
   `onChange={(e) => { const v = e.target.value; try { const p = aiCfg.provider || "gemini"; const curMap = JSON.parse(localStorage.getItem("${apiStorageKey}") || "{}"); curMap[p] = v; localStorage.setItem("${apiStorageKey}", JSON.stringify(curMap)); } catch (_) {} setState((prev) => ({ ...prev, aiConfig: { ...(prev.aiConfig || {}), userApiKey: v } })); }}`
 );
 
-// 6. 削除したボウリング場が更新で復活しないよう localStorage に削除済みリストを保持・除外
-const deletedCentersStorageKey = "bowling_app_deleted_centers_v1";
-if (!code.includes(deletedCentersStorageKey)) {
-  const persistDeleteFn = `
-  const recordDeletedCenter = (val) => {
-    if (!val) return;
-    try {
-      const prev = JSON.parse(localStorage.getItem("${deletedCentersStorageKey}") || "[]");
-      const next = Array.from(new Set([...prev, String(val)]));
-      localStorage.setItem("${deletedCentersStorageKey}", JSON.stringify(next));
-    } catch (_) {}
-  };
-`;
-  const stateAnchor = "const [state, setState] = useState(";
-  const sIdx = code.indexOf(stateAnchor);
-  if (sIdx !== -1) {
-    const lineStart = code.lastIndexOf("\n", sIdx);
-    if (lineStart !== -1) {
-      code = code.slice(0, lineStart) + "\n" + persistDeleteFn + code.slice(lineStart);
-    }
-  }
-
+// 6. 削除したボウリング場（venues）がアプリ更新で復活しないよう localStorage に保持・除外
+const deletedVenuesKey = "bowling_app_deleted_venues_v1";
+if (!code.includes(deletedVenuesKey)) {
   code = code.replace(
-    /(centers\s*\|\|\s*\[\])/g,
-    `(() => { let delSet = new Set(); try { delSet = new Set(JSON.parse(localStorage.getItem("${deletedCentersStorageKey}") || "[]")); } catch (_) {} return (centers || []).filter((c) => !delSet.has(String(c?.id ?? "")) && !delSet.has(String(c?.name ?? c ?? ""))); })()`
+    /venues:\s*Array\.isArray\(parsed\.venues\)\s*\?\s*parsed\.venues/g,
+    `venues: Array.isArray(parsed.venues) ? (() => { let delSet = new Set(); try { delSet = new Set(JSON.parse(localStorage.getItem("${deletedVenuesKey}") || "[]")); } catch (_) {} return parsed.venues.filter((v) => !delSet.has(String(v?.id ?? v?.name ?? v ?? ""))); })()`
   );
 }
 
 fs.writeFileSync(path, code, "utf8");
-console.log("安全更新完了");
+console.log("src/App.jsx 書き換え完了");

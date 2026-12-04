@@ -617,7 +617,7 @@ function loadInitialState() {
       maintThresholds: { ...DEFAULT_STATE.maintThresholds, ...(parsed.maintThresholds || {}) },
       aiConfig: {
         provider: parsed.aiConfig?.provider === "chatgpt" ? "chatgpt" : "gemini",
-        userApiKey: parsed.aiConfig?.userApiKey || "",
+        userApiKey: (() => { try { const m = JSON.parse(localStorage.getItem("bowling_app_api_keys_v2") || "{}"); return parsed.aiConfig?.userApiKey || m[parsed.aiConfig?.provider || "gemini"] || ""; } catch (_) { return parsed.aiConfig?.userApiKey || ""; } })(),
       },
       bagBallIds: Array.isArray(parsed.bagBallIds)
         ? parsed.bagBallIds.filter((id) => fixedBalls.some((b) => b.id === id)).slice(0, 10)
@@ -1709,16 +1709,6 @@ function buildStyles(ui) {
 }
 
 export default function App() {
-
-  const recordDeletedCenter = (val) => {
-    if (!val) return;
-    try {
-      const prev = JSON.parse(localStorage.getItem("bowling_app_deleted_centers_v1") || "[]");
-      const next = Array.from(new Set([...prev, String(val)]));
-      localStorage.setItem("bowling_app_deleted_centers_v1", JSON.stringify(next));
-    } catch (_) {}
-  };
-
   const [state, setState] = useState(loadInitialState);
   const [showAdminDrawer, setShowAdminDrawer] = useState(false);
 
@@ -3405,7 +3395,7 @@ export default function App() {
         bgmConfig: { ...DEFAULT_STATE.bgmConfig, ...(parsed.bgmConfig || {}) },
         aiConfig: {
           provider: parsed.aiConfig?.provider === "chatgpt" ? "chatgpt" : "gemini",
-          userApiKey: parsed.aiConfig?.userApiKey || "",
+          userApiKey: (() => { try { const m = JSON.parse(localStorage.getItem("bowling_app_api_keys_v2") || "{}"); return parsed.aiConfig?.userApiKey || m[parsed.aiConfig?.provider || "gemini"] || ""; } catch (_) { return parsed.aiConfig?.userApiKey || ""; } })(),
         },
         catalog: cat,
         balls: fixedBalls,
