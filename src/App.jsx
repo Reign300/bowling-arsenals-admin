@@ -5609,17 +5609,28 @@ export default function App() {
                           }
                           style={{ padding: "5px 4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", minWidth: 0 }}
                         />
-                        <input
-                          value={row.pin}
-                          placeholder="残ピン"
+                        <select
+                          value={row.pin || ""}
                           onChange={(e) =>
                             updateAdjustDraft((cur) => ({
                               ...cur,
                               entries: { ...cur.entries, [rowKey]: { ...row, pin: e.target.value } },
                             }))
                           }
-                          style={{ padding: "5px 4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", minWidth: 0 }}
-                        />
+                          style={{ padding: "5px 4px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, minWidth: 0, background: "#ffffff", color: "#0f172a" }}
+                        >
+                          <option value="">残ピン</option>
+                          <option value="X">ストライク（X）</option>
+                          <option value="1">1</option>
+                          <option value="2">2</option>
+                          <option value="3">3</option>
+                          <option value="4">4</option>
+                          <option value="5">5</option>
+                          <option value="6">6</option>
+                          <option value="7">7</option>
+                          <option value="8">8</option>
+                          <option value="9">9</option>
+                        </select>
                       </div>
 
                       <input
