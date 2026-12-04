@@ -16,6 +16,7 @@ const TABS = [
 ];
 
 const CIRCLED_NUMS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"];
+const REACTION_OPTIONS = ["X", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const THEMES = {
   night: {
@@ -2088,7 +2089,51 @@ export default function App() {
       const nextDraft = typeof updater === "function" ? updater(curDraft) : { ...curDraft, ...updater };
       return { ...prev, dailyAdjustDraft: nextDraft };
     });
+  }
+  const handleAdjustBallSelect = (rowIdx, selectedBallVal) => {
+    updateAdjustDraft((cur) => {
+      const nextEntries = { ...(cur.entries || createEmptyGameEntries()) };
+      for (let i = rowIdx; i < ADJUST_ROWS.length; i++) {
+        const rk = ADJUST_ROWS[i];
+        const prevEntry = nextEntries[rk] || createEmptyRowEntry("");
+        nextEntries[rk] = { ...prevEntry, ballNo: selectedBallVal };
+      }
+      return { ...cur, entries: nextEntries };
+    });
   };
+  const handleAdjustReactionSelect = (rowKey, reactionVal) => {
+    updateAdjustDraft((cur) => {
+      const curEntry = cur.entries?.[rowKey] || createEmptyRowEntry("");
+      const nextReaction = curEntry.reaction === reactionVal ? "" : reactionVal;
+      return {
+        ...cur,
+        entries: { ...(cur.entries || createEmptyGameEntries()), [rowKey]: { ...curEntry, reaction: nextReaction } },
+      };
+    });
+  };
+  const adjustSingleFieldByOne = (rowIdx, fieldKey, delta) => {
+    const rowKey = ADJUST_ROWS[rowIdx];
+    const prevKey = rowIdx > 0 ? ADJUST_ROWS[rowIdx - 1] : null;
+    updateAdjustDraft((cur) => {
+      const entries = cur.entries || createEmptyGameEntries();
+      const curRow = entries[rowKey] || createEmptyRowEntry("");
+      let baseNum = Number(curRow[fieldKey]);
+      if (!curRow[fieldKey] || Number.isNaN(baseNum)) {
+        let fallback = NaN;
+        for (let i = rowIdx - 1; i >= 0; i--) {
+          const val = Number(entries[ADJUST_ROWS[i]]?.[fieldKey]);
+          if (!Number.isNaN(val) && val > 0) { fallback = val; break; }
+        }
+        baseNum = !Number.isNaN(fallback) ? fallback : 20;
+      }
+      const nextNum = Math.min(39, Math.max(1, baseNum + delta));
+      const inheritedBall = curRow.ballNo || (prevKey ? entries[prevKey]?.ballNo || "" : "");
+      return {
+        ...cur,
+        entries: { ...entries, [rowKey]: { ...curRow, ballNo: inheritedBall, [fieldKey]: String(nextNum) } },
+      };
+    });
+  };;
 
   const syncAdjustScoreToStats = (targetDate, centerName, gameNumber, scoreNum) => {
     if (!scoreNum || scoreNum <= 0 || scoreNum > 300) return;
