@@ -5505,7 +5505,7 @@ export default function App() {
                         />
                       </div>
 
-                      <div style={{display:"flex",gap:3,flexWrap:"wrap",marginTop:4,marginBottom:4}}>{REACTION_OPTIONS.map((opt)=>{const sel=row.reaction===opt;const isX=opt==="X";return(<button key={opt} type="button" onClick={()=>handleAdjustReactionSelect(rowKey,opt)} style={{padding:"2px 6px",borderRadius:5,border:sel?"1.5px solid #0284c7":"1px solid #cbd5e1",background:sel?(isX?"#fee2e2":"#e0f2fe"):"#f8fafc",color:sel?(isX?"#b91c1c":"#0369a1"):"#0f172a",fontSize:10,fontWeight:800,cursor:"pointer"}}>{isX?"⚡X":opt}</button>);})}</div><input
+                      <input
                         value={row.note}
                         placeholder="フレームメモ（ポケット厚め・薄め・7番タップ等）"
                         onChange={(e) =>

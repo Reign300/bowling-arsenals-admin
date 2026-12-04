@@ -5,7 +5,7 @@ export const BALLS_CATALOG = [
     enName: "SHADOW TANK",
     maker: "MOTIV",
     type: "対称",
-    coverCategory: "パール",
+    coverCategory: "MCP",
     coverName: "Frixion M7 Pearl MCP",
     coreName: "Flux Symmetric",
     surface: "1000 Grit LSS",
