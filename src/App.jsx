@@ -2100,7 +2100,42 @@ export default function App() {
       }
       return { ...cur, entries: nextEntries };
     });
+  }
+
+  const handleAdjustBallCascade = (rowIdx, selectedBallVal) => {
+    updateAdjustDraft((cur) => {
+      const nextEntries = { ...(cur.entries || createEmptyGameEntries()) };
+      const currentKey = ADJUST_ROWS[rowIdx];
+      const currentRow = nextEntries[currentKey] || createEmptyRowEntry("");
+      nextEntries[currentKey] = { ...currentRow, ballNo: selectedBallVal };
+      for (let i = rowIdx + 1; i < ADJUST_ROWS.length; i++) {
+        const rk = ADJUST_ROWS[i];
+        const targetRow = nextEntries[rk] || createEmptyRowEntry("");
+        if (!targetRow.ballNo) {
+          nextEntries[rk] = { ...targetRow, ballNo: selectedBallVal };
+        }
+      }
+      return { ...cur, entries: nextEntries };
+    });
   };
+
+  const stepIndependentField = (rowKey, fieldKey, delta) => {
+    updateAdjustDraft((cur) => {
+      const entries = cur.entries || createEmptyGameEntries();
+      const targetRow = entries[rowKey] || createEmptyRowEntry("");
+      const num = Number(targetRow[fieldKey]);
+      const base = targetRow[fieldKey] !== "" && !Number.isNaN(num) ? num : 20;
+      const next = Math.min(39, Math.max(1, base + delta));
+      return {
+        ...cur,
+        entries: {
+          ...entries,
+          [rowKey]: { ...targetRow, [fieldKey]: String(next) },
+        },
+      };
+    });
+  };
+;
   const handleAdjustReactionSelect = (rowKey, reactionVal) => {
     updateAdjustDraft((cur) => {
       const curEntry = cur.entries?.[rowKey] || createEmptyRowEntry("");
@@ -5505,7 +5540,7 @@ export default function App() {
                         />
                       </div>
 
-                      <input
+                      <div style={{display:"flex",alignItems:"center",gap:4,marginTop:4,marginBottom:4}}><span style={{fontSize:10,fontWeight:700,color:"#334155"}}>反応:</span><select value={row.reaction || ""} onChange={(e)=>updateAdjustDraft((cur)=>({...cur,entries:{...(cur.entries||createEmptyGameEntries()),[rowKey]:{...(cur.entries?.[rowKey]||createEmptyRowEntry("")),reaction:e.target.value}}}))} style={{padding:"3px 6px",borderRadius:6,border:"1px solid #cbd5e1",fontSize:11,background:"#ffffff",color:"#0f172a"}}><option value="">-</option><option value="X">X（ストライク）</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></div><input
                         value={row.note}
                         placeholder="フレームメモ（ポケット厚め・薄め・7番タップ等）"
                         onChange={(e) =>
