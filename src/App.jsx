@@ -214,6 +214,17 @@ const DEFAULT_VENUES = [
   },
 ];
 
+
+const filterDeletedVenues = (list) => {
+  if (!Array.isArray(list)) return [];
+  try {
+    const delSet = new Set(JSON.parse(localStorage.getItem("bowling_app_deleted_venues_v1") || "[]"));
+    return list.filter((v) => !delSet.has(String(v?.id ?? "")) && !delSet.has(String(v?.name ?? v ?? "")));
+  } catch (_) {
+    return list;
+  }
+};
+
 function mergeVenuesWithDefaults(savedVenues = []) {
   const map = new Map();
   DEFAULT_VENUES.forEach((v) => map.set(v.name, v));
@@ -607,15 +618,7 @@ function loadInitialState() {
     const parsed = JSON.parse(raw);
     const mergedCatalog = mergeCatalogWithDefaults(Array.isArray(parsed.catalog) ? parsed.catalog : []);
     const fixedBalls = fixBallMakersAndSpecs(Array.isArray(parsed.balls) ? parsed.balls : [], mergedCatalog);
-    const rawMergedVenues = mergeVenuesWithDefaults(Array.isArray(parsed.venues) ? parsed.venues : []);
-    const mergedVenues = (() => {
-      try {
-        const delSet = new Set(JSON.parse(localStorage.getItem("bowling_app_deleted_venues_v1") || "[]"));
-        return rawMergedVenues.filter((v) => !delSet.has(String(v?.id ?? "")) && !delSet.has(String(v?.name ?? v ?? "")));
-      } catch (_) {
-        return rawMergedVenues;
-      }
-    })();
+    const mergedVenues = filterDeletedVenues(mergeVenuesWithDefaults(Array.isArray(parsed.venues) ? parsed.venues : []));
     const merged = {
       ...DEFAULT_STATE,
       ...parsed,
@@ -2020,7 +2023,7 @@ export default function App() {
         ) {
           const cat = mergeCatalogWithDefaults(idbState.catalog || []);
           const fixedBalls = fixBallMakersAndSpecs(idbState.balls || [], cat);
-          const mergedVenues = mergeVenuesWithDefaults(idbState.venues || []);
+          const mergedVenues = filterDeletedVenues(mergeVenuesWithDefaults(idbState.venues || []));
           return {
             ...DEFAULT_STATE,
             ...idbState,
@@ -3395,7 +3398,7 @@ export default function App() {
       const parsed = JSON.parse(text);
       const cat = mergeCatalogWithDefaults(parsed.catalog || []);
       const fixedBalls = fixBallMakersAndSpecs(parsed.balls || [], cat);
-      const mergedVenues = mergeVenuesWithDefaults(parsed.venues || []);
+      const mergedVenues = filterDeletedVenues(mergeVenuesWithDefaults(parsed.venues || []));
       const next = applyDailyResetIfNeeded({
         ...DEFAULT_STATE,
         ...parsed,
@@ -5451,8 +5454,10 @@ export default function App() {
                         <strong style={{ fontSize: 12, color: "#0f172a" }}>{rowKey}</strong>
                         <div style={{ display: "flex", gap: 3 }}>
                           {[
+                            { label: "+5", delta: 5 },
                             { label: "+1", delta: 1 },
                             { label: "-1", delta: -1 },
+                            { label: "-5", delta: -5 },
                           ].map((btn) => (
                             <button
                               key={btn.label}
@@ -5546,7 +5551,7 @@ export default function App() {
                         />
                       </div>
 
-                      <div style={{display:"flex",alignItems:"center",gap:4,marginTop:4,marginBottom:4}}><span style={{fontSize:10,fontWeight:700,color:"#334155"}}>反応:</span><select value={row.reaction || ""} onChange={(e)=>updateAdjustDraft((cur)=>({...cur,entries:{...(cur.entries||createEmptyGameEntries()),[rowKey]:{...(cur.entries?.[rowKey]||createEmptyRowEntry("")),reaction:e.target.value}}}))} style={{padding:"3px 6px",borderRadius:6,border:"1px solid #cbd5e1",fontSize:11,background:"#ffffff",color:"#0f172a"}}><option value="">-</option><option value="X">X（ストライク）</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option></select></div><input
+                      <input
                         value={row.note}
                         placeholder="フレームメモ（ポケット厚め・薄め・7番タップ等）"
                         onChange={(e) =>
@@ -6063,10 +6068,9 @@ export default function App() {
                   OpenAI (ChatGPT) API
                 </button>
               </div>
-              <div style={{marginTop:6,marginBottom:8,padding:8,borderRadius:8,background:"rgba(15,23,42,0.04)",border:"1px solid rgba(148,163,184,0.35)",fontSize:11,lineHeight:1.55}}><div style={{fontWeight:700,marginBottom:4}}>🔑 APIキー取得ガイド＆公式リンク（端末に保存・維持されます）</div><div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style={{padding:"4px 8px",borderRadius:6,border:"1px solid #0284c7",background:"#e0f2fe",color:"#0369a1",fontWeight:700,textDecoration:"none",fontSize:11}}>Gemini APIキー取得ページ ↗</a><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" style={{padding:"4px 8px",borderRadius:6,border:"1px solid #64748b",background:"#f8fafc",color:"#0f172a",fontWeight:700,textDecoration:"none",fontSize:11}}>OpenAI APIキー取得ページ ↗</a></div><div>1. 上の公式リンクから公式ページを開き、アカウントでログインします。</div><div>2. 「Create API key」または「Create new secret key」を押してキーを発行・コピーします。</div><div>3. 下のAPIキー入力欄に貼り付けると端末に保存され、画面移動や再読み込み後も維持されます。</div></div>
-            <ClearableInput
+              <ClearableInput
                 type="password"
-                value={aiCfg.userApiKey || (() => { try { const m = JSON.parse(localStorage.getItem("bowling_app_api_keys_v2") || "{}"); return m[aiCfg.provider === "chatgpt" ? "chatgpt" : "gemini"] || ""; } catch (_) { return ""; } })()}
+                value={aiCfg.userApiKey}
                 placeholder={aiCfg.provider === "chatgpt" ? "sk-... (OpenAI APIキー)" : "AIza... (Gemini APIキー)"}
                 onChange={(e) =>
                   setState((prev) => ({
