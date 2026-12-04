@@ -288,9 +288,9 @@ const calcBall2DPercent = (b) => {
   const clampPct = (v) => Math.max(8, Math.min(92, v));
 
   if (Number.isFinite(rgVal) && rgVal > 1.8 && rgVal < 3.2 && Number.isFinite(diffVal) && diffVal >= 0 && diffVal < 0.2) {
-    // RG: 小さいほど(2.44付近)大きく/手前・大きいほど(2.60付近)奥、Diff: 大きいほど(0.060付近)曲がり幅大
-    const leftPct = clampPct(((diffVal - 0.005) / (0.065 - 0.005)) * 84 + 8);
-    const bottomPct = clampPct(((2.62 - rgVal) / (2.62 - 2.44)) * 84 + 8);
+    // 横軸(leftPct): Diffが大きいほど右へ(0.010〜0.060)、縦軸(bottomPct): RGが小さいほど上/奥・大きいほど下/手前(2.44〜2.60)
+    const leftPct = clampPct(((diffVal - 0.01) / (0.06 - 0.01)) * 84 + 8);
+    const bottomPct = clampPct(((2.6 - rgVal) / (2.6 - 2.44)) * 84 + 8);
     return { leftPct, bottomPct };
   }
 
