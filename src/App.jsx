@@ -288,6 +288,7 @@ const normalizeBallNameForImage = (s) =>
     .toLowerCase()
     .replace(/[\s・･\-_（）()【】\[\]]+/g, "");
 
+const applyManifestToBall = (ballObj, manifestItems = []) => { const m = resolveMatchedBallImage(ballObj, manifestItems); return m ? { ...(ballObj || {}), imageUrl: m } : (ballObj || {}); };
 const resolveMatchedBallImage = (ballObj, manifestItems = []) => {
   const src = ballObj || {};
   const existing = src.imageUrl || src.img || src.image || "";
@@ -4006,7 +4007,7 @@ export default function App() {
                               cursor: "pointer",
                             }}
                           >
-                            <BallAvatar imageUrl={ball.imageUrl} label={ball.weight} size={20} ui={ui} />
+                            <BallAvatar imageUrl={(resolveMatchedBallImage(ball, ballManifestItems) || ball.imageUrl)} label={ball.weight} size={20} ui={ui} />
                             <span>{ball.name}</span>
                           </button>
                         );
@@ -4509,7 +4510,7 @@ export default function App() {
                             style={{ ...styles.innerBox, cursor: "pointer" }}
                           >
                             <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                              <BallAvatar imageUrl={b.imageUrl} label={b.weight} size={50} ui={ui} />
+                              <BallAvatar imageUrl={(resolveMatchedBallImage(b, ballManifestItems) || b.imageUrl)} label={b.weight} size={50} ui={ui} />
                               <div style={{ flex: 1, minWidth: 0 }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4 }}>
                                   <div>
@@ -5726,7 +5727,7 @@ export default function App() {
             </div>
 
             <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
-              <BallAvatar imageUrl={selectedDetailBall.imageUrl} label={selectedDetailBall.weight} size={64} ui={ui} />
+              <BallAvatar imageUrl={(resolveMatchedBallImage(selectedDetailBall, ballManifestItems) || selectedDetailBall.imageUrl)} label={selectedDetailBall.weight} size={64} ui={ui} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 17, fontWeight: 800 }}>{selectedDetailBall.name}</div>
                 {selectedDetailBall.enName && (
@@ -5899,7 +5900,7 @@ export default function App() {
               <div style={{ display: "grid", gap: 10 }}>
                 <div style={styles.innerBox}>
                   <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                    <BallAvatar imageUrl={pickImageUrl || pickingBall.imageUrl} label={pickWeight} size={56} ui={ui} />
+                    <BallAvatar imageUrl={(resolveMatchedBallImage(pickImageUrl || pickingBall, ballManifestItems) || pickImageUrl || pickingBall.imageUrl)} label={pickWeight} size={56} ui={ui} />
                     <div>
                       <strong style={{ fontSize: 15 }}>{pickingBall.name}</strong>
                       <div style={{ fontSize: 11, color: ui.textMuted }}>
@@ -6129,7 +6130,7 @@ export default function App() {
                         style={{ ...styles.innerBox, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, cursor: "pointer" }}
                       >
                         <div style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
-                          <BallAvatar imageUrl={item.imageUrl} label={item.maker.slice(0, 2)} size={40} ui={ui} />
+                          <BallAvatar imageUrl={(resolveMatchedBallImage(item, ballManifestItems) || item.imageUrl)} label={item.maker.slice(0, 2)} size={40} ui={ui} />
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontSize: 13, fontWeight: 700 }}>{item.name}</div>
                             <div style={{ fontSize: 11, color: ui.textMuted }}>
