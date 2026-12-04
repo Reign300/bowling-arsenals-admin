@@ -6352,22 +6352,6 @@ export default function App() {
         </div>
       )}
 
-{proNewsItems && proNewsItems.length > 0 && (
-  <div style={{ width: "calc(100% - 32px)", maxWidth: 440, margin: "10px auto 84px", padding: "10px 12px", borderRadius: 12, border: "1px solid rgba(148,163,184,0.35)", background: "rgba(15,23,42,0.92)", color: "#f8fafc", boxShadow: "0 6px 16px rgba(0,0,0,0.28)", boxSizing: "border-box" }}>
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-      <span style={{ fontSize: 12.5, fontWeight: 800, color: "#f8fafc" }}>ボウリングニュース（Pro Bowling Info）</span>
-      <a href="https://probowling.info/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, fontWeight: 700, color: "#38bdf8", textDecoration: "none" }}>サイトへ</a>
-    </div>
-    <div style={{ display: "grid", gap: 5 }}>
-      {proNewsItems.slice(0, 5).map((n, idx) => (
-        <a key={idx} href={n.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, lineHeight: 1.35, color: "#f1f5f9", textDecoration: "none", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "4px 6px", borderRadius: 7, background: "rgba(255,255,255,0.06)" }}>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 600 }}>・{n.title}</span>
-          {n.date && <span style={{ fontSize: 10.5, color: "#cbd5e1", flexShrink: 0 }}>{n.date}</span>}
-        </a>
-      ))}
-    </div>
-  </div>
-)}
 {showApiSetupModal && !(aiConfig && aiConfig.userApiKey && aiConfig.userApiKey.trim()) && (
   <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,0.68)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
     <div style={{ width: "100%", maxWidth: 400, borderRadius: 16, padding: 18, background: "#0f172a", color: "#f8fafc", border: "1px solid rgba(148,163,184,0.35)", boxShadow: "0 16px 40px rgba(0,0,0,0.45)" }}>
@@ -6401,6 +6385,35 @@ export default function App() {
           }}
           style={styles.primaryGlowBtnSmall}
         >保存して始める</button>
+      </div>
+    </div>
+  </div>
+)}
+{proNewsItems && proNewsItems.length > 0 && (
+  <div style={{ width: "calc(100% - 24px)", maxWidth: 420, margin: "10px auto 82px", padding: "10px 12px", borderRadius: 12, border: `1px solid ${ui.cardBorder}`, background: ui.cardBg, color: ui.text, boxShadow: "0 4px 12px rgba(0,0,0,0.12)", boxSizing: "border-box" }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+      <span style={{ fontSize: 12.5, fontWeight: 800, color: ui.text }}>ボウリングニュース（Pro Bowling Info）</span>
+      <a href="https://probowling.info/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, fontWeight: 700, color: ui.accent, textDecoration: "none" }}>サイトへ →</a>
+    </div>
+    <div style={{ display: "grid", gap: 5 }}>
+      {proNewsItems.slice(0, 5).map((n, idx) => (
+        <a key={idx} href={n.url} target="_blank" rel="noopener noreferrer" style={{ display: "block", padding: "5px 8px", borderRadius: 8, border: `1px solid ${ui.cardBorder}`, background: "rgba(128,128,128,0.08)", color: ui.text, textDecoration: "none" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: ui.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>・{n.title}</div>
+          {n.date && <div style={{ fontSize: 10, color: ui.textMuted, marginTop: 2 }}>{n.date}</div>}
+        </a>
+      ))}
+    </div>
+  </div>
+)}
+{!dismissedApiModal && !String((state && state.aiConfig && state.aiConfig.userApiKey) || "").trim() && (
+  <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+    <div style={{ width: "100%", maxWidth: 380, borderRadius: 16, padding: 18, background: ui.cardBg, color: ui.text, border: `1px solid ${ui.cardBorder}`, boxShadow: "0 14px 36px rgba(0,0,0,0.32)" }}>
+      <div style={{ fontSize: 15, fontWeight: 800, color: ui.text, marginBottom: 6 }}>🔑 AI連携（APIキー）の設定</div>
+      <div style={{ fontSize: 12, color: ui.textMuted, lineHeight: 1.5, marginBottom: 12 }}>AI読取・レーン分析を使う場合はAPIキーを入力してください。保存後は次回から表示されません。</div>
+      <input type="password" value={apiKeyDraft} onChange={(e) => setApiKeyDraft(e.target.value)} placeholder="APIキーを入力" style={{ ...styles.input, width: "100%", boxSizing: "border-box", marginBottom: 12 }} />
+      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+        <button type="button" onClick={() => setDismissedApiModal(true)} style={styles.pillBtn(false)}>あとで</button>
+        <button type="button" onClick={() => { const k = apiKeyDraft.trim(); if (!k) return; try { if (typeof writeSavedApiKey === "function") writeSavedApiKey((state?.aiConfig?.provider) || "gemini", k); } catch (e) {} setState((prev) => ({ ...prev, aiConfig: { ...(prev.aiConfig || {}), userApiKey: k } })); setDismissedApiModal(true); }} style={styles.primaryGlowBtnSmall}>保存</button>
       </div>
     </div>
   </div>
