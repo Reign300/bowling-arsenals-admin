@@ -16,7 +16,6 @@ const TABS = [
 ];
 
 const CIRCLED_NUMS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"];
-const REACTION_OPTIONS = ["X", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const THEMES = {
   night: {
@@ -2088,64 +2087,6 @@ export default function App() {
       const curDraft = prev.dailyAdjustDraft || DEFAULT_STATE.dailyAdjustDraft;
       const nextDraft = typeof updater === "function" ? updater(curDraft) : { ...curDraft, ...updater };
       return { ...prev, dailyAdjustDraft: nextDraft };
-    });
-  };
-  const handleAdjustBallSelect = (rowIdx, selectedBallVal) => {
-    updateAdjustDraft((cur) => {
-      const nextEntries = { ...(cur.entries || createEmptyGameEntries()) };
-      for (let i = rowIdx; i < ADJUST_ROWS.length; i++) {
-        const rk = ADJUST_ROWS[i];
-        const prevEntry = nextEntries[rk] || createEmptyRowEntry("");
-        nextEntries[rk] = {
-          ...prevEntry,
-          ballNo: selectedBallVal,
-        };
-      }
-      return { ...cur, entries: nextEntries };
-    });
-  };
-
-  const handleAdjustReactionSelect = (rowKey, reactionVal) => {
-    updateAdjustDraft((cur) => {
-      const curEntry = cur.entries?.[rowKey] || createEmptyRowEntry("");
-      const nextReaction = curEntry.reaction === reactionVal ? "" : reactionVal;
-      return {
-        ...cur,
-        entries: {
-          ...(cur.entries || createEmptyGameEntries()),
-          [rowKey]: { ...curEntry, reaction: nextReaction },
-        },
-      };
-    });
-  };
-
-  const adjustSingleFieldByOne = (rowIdx, fieldKey, delta) => {
-    const rowKey = ADJUST_ROWS[rowIdx];
-    const prevKey = rowIdx > 0 ? ADJUST_ROWS[rowIdx - 1] : null;
-    updateAdjustDraft((cur) => {
-      const entries = cur.entries || createEmptyGameEntries();
-      const curRow = entries[rowKey] || createEmptyRowEntry("");
-      let baseNum = Number(curRow[fieldKey]);
-      if (!curRow[fieldKey] || Number.isNaN(baseNum)) {
-        let fallback = NaN;
-        for (let i = rowIdx - 1; i >= 0; i--) {
-          const val = Number(entries[ADJUST_ROWS[i]]?.[fieldKey]);
-          if (!Number.isNaN(val) && val > 0) {
-            fallback = val;
-            break;
-          }
-        }
-        baseNum = !Number.isNaN(fallback) ? fallback : 20;
-      }
-      const nextNum = Math.min(39, Math.max(1, baseNum + delta));
-      const inheritedBall = curRow.ballNo || (prevKey ? entries[prevKey]?.ballNo || "" : "");
-      return {
-        ...cur,
-        entries: {
-          ...entries,
-          [rowKey]: { ...curRow, ballNo: inheritedBall, [fieldKey]: String(nextNum) },
-        },
-      };
     });
   };
 
@@ -5404,19 +5345,8 @@ export default function App() {
               </div>
 
               <div style={{ display: "grid", gap: 6 }}>
-                <div style={{ display: "grid", gap: 6 }}>
                 {ADJUST_ROWS.map((rowKey, rowIdx) => {
-                  const row = draft.entries?.[rowKey] || createEmptyRowEntry("");
-                  const stepBtnStyle = {
-                    padding: "2px 6px",
-                    borderRadius: 5,
-                    border: "1px solid #94a3b8",
-                    background: "#f1f5f9",
-                    color: "#0f172a",
-                    fontSize: 10,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  };
+                  const row = draft.entries[rowKey] || { ballNo: "", pos: "", spat: "", hook: "", pin: "", note: "" };
                   return (
                     <div
                       key={rowKey}
@@ -5426,165 +5356,36 @@ export default function App() {
                         borderRadius: 10,
                         padding: 6,
                         display: "grid",
-                        gap: 5,
+                        gap: 4,
                       }}
                     >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                        <strong style={{ fontSize: 12, color: "#0f172a" }}>{rowKey}F</strong>
-                        <select
-                          value={row.ballNo || ""}
-                          onChange={(e) => handleAdjustBallSelect(rowIdx, e.target.value)}
-                          style={{ padding: "4px 6px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, minWidth: 130, background: "#ffffff", color: "#0f172a" }}
-                        >
-                          <option value="">Ball（次投球へ引き継ぎ）</option>
-                          {adjustTenBalls.map((bName, i) =>
-                            bName ? (
-                              <option key={i} value={`${CIRCLED_NUMS[i]}${bName}`}>
-                                {CIRCLED_NUMS[i]} {bName}
-                              </option>
-                            ) : null
-                          )}
-                          {CIRCLED_NUMS.map((cn) => (
-                            <option key={cn} value={cn}>
-                              {cn}（番号のみ）
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 4 }}>
-                        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 7, padding: 4 }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
-                            <span style={{ fontSize: 10, fontWeight: 700, color: "#334155" }}>立ち位置</span>
-                            <div style={{ display: "flex", gap: 2 }}>
-                              <button type="button" onClick={() => adjustSingleFieldByOne(rowIdx, "pos", -1)} style={stepBtnStyle}>-1</button>
-                              <button type="button" onClick={() => adjustSingleFieldByOne(rowIdx, "pos", 1)} style={stepBtnStyle}>+1</button>
-                            </div>
-                          </div>
-                          <input
-                            value={row.pos || ""}
-                            placeholder="板目"
-                            onChange={(e) =>
-                              updateAdjustDraft((cur) => ({
-                                ...cur,
-                                entries: { ...cur.entries, [rowKey]: { ...row, pos: e.target.value } },
-                              }))
-                            }
-                            style={{ width: "100%", boxSizing: "border-box", padding: "4px 4px", borderRadius: 5, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", background: "#ffffff", color: "#0f172a" }}
-                          />
-                        </div>
-
-                        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 7, padding: 4 }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
-                            <span style={{ fontSize: 10, fontWeight: 700, color: "#334155" }}>スパット</span>
-                            <div style={{ display: "flex", gap: 2 }}>
-                              <button type="button" onClick={() => adjustSingleFieldByOne(rowIdx, "spat", -1)} style={stepBtnStyle}>-1</button>
-                              <button type="button" onClick={() => adjustSingleFieldByOne(rowIdx, "spat", 1)} style={stepBtnStyle}>+1</button>
-                            </div>
-                          </div>
-                          <input
-                            value={row.spat || ""}
-                            placeholder="板目"
-                            onChange={(e) =>
-                              updateAdjustDraft((cur) => ({
-                                ...cur,
-                                entries: { ...cur.entries, [rowKey]: { ...row, spat: e.target.value } },
-                              }))
-                            }
-                            style={{ width: "100%", boxSizing: "border-box", padding: "4px 4px", borderRadius: 5, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", background: "#ffffff", color: "#0f172a" }}
-                          />
-                        </div>
-
-                        <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 7, padding: 4 }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
-                            <span style={{ fontSize: 10, fontWeight: 700, color: "#334155" }}>フック</span>
-                            <div style={{ display: "flex", gap: 2 }}>
-                              <button type="button" onClick={() => adjustSingleFieldByOne(rowIdx, "hook", -1)} style={stepBtnStyle}>-1</button>
-                              <button type="button" onClick={() => adjustSingleFieldByOne(rowIdx, "hook", 1)} style={stepBtnStyle}>+1</button>
-                            </div>
-                          </div>
-                          <input
-                            value={row.hook || ""}
-                            placeholder="板目"
-                            onChange={(e) =>
-                              updateAdjustDraft((cur) => ({
-                                ...cur,
-                                entries: { ...cur.entries, [rowKey]: { ...row, hook: e.target.value } },
-                              }))
-                            }
-                            style={{ width: "100%", boxSizing: "border-box", padding: "4px 4px", borderRadius: 5, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", background: "#ffffff", color: "#0f172a" }}
-                          />
-                        </div>
-                      </div>
-
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 4, alignItems: "center" }}>
-                        <span style={{ fontSize: 10, fontWeight: 700, color: "#334155" }}>反応（1〜9 / ⚡ストライク・タップ選択）</span>
-                        <input
-                          value={row.pin || ""}
-                          placeholder="残ピン"
-                          onChange={(e) =>
-                            updateAdjustDraft((cur) => ({
-                              ...cur,
-                              entries: { ...cur.entries, [rowKey]: { ...row, pin: e.target.value } },
-                            }))
-                          }
-                          style={{ width: 78, padding: "4px 6px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, textAlign: "center", background: "#ffffff", color: "#0f172a" }}
-                        />
-                      </div>
-
-                      <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>
-                        {REACTION_OPTIONS.map((opt) => {
-                          const isSelected = row.reaction === opt;
-                          const isStrike = opt === "X";
-                          return (
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                        <strong style={{ fontSize: 12, color: "#0f172a" }}>{rowKey}</strong>
+                        <div style={{ display: "flex", gap: 3 }}>
+                          {[
+                            { label: "+5", delta: 5 },
+                            { label: "+1", delta: 1 },
+                            { label: "-1", delta: -1 },
+                            { label: "-5", delta: -5 },
+                          ].map((btn) => (
                             <button
-                              key={opt}
+                              key={btn.label}
                               type="button"
-                              onClick={() => handleAdjustReactionSelect(rowKey, opt)}
+                              onClick={() => shiftAdjustRowFromPrev(rowIdx, btn.delta)}
                               style={{
-                                padding: "3px 7px",
-                                borderRadius: 6,
-                                border: isSelected
-                                  ? isStrike
-                                    ? "1.5px solid #dc2626"
-                                    : "1.5px solid #0284c7"
-                                  : "1px solid #cbd5e1",
-                                background: isSelected
-                                  ? isStrike
-                                    ? "#fee2e2"
-                                    : "#e0f2fe"
-                                  : "#f8fafc",
-                                color: isSelected
-                                  ? isStrike
-                                    ? "#b91c1c"
-                                    : "#0369a1"
-                                  : "#0f172a",
-                                fontSize: 11,
-                                fontWeight: 800,
+                                padding: "2px 6px",
+                                borderRadius: 5,
+                                border: "1px solid #94a3b8",
+                                background: "#f1f5f9",
+                                color: "#0f172a",
+                                fontSize: 10,
+                                fontWeight: 700,
                                 cursor: "pointer",
                               }}
                             >
-                              {isStrike ? "⚡X" : opt}
+                              {btn.label}枚
                             </button>
-                          );
-                        })}
-                      </div>
-
-                      <input
-                        value={row.note || ""}
-                        placeholder="フレームメモ（ポケット厚め・薄め・7番タップ等）"
-                        onChange={(e) =>
-                          updateAdjustDraft((cur) => ({
-                            ...cur,
-                            entries: { ...cur.entries, [rowKey]: { ...row, note: e.target.value } },
-                          }))
-                        }
-                        style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #e2e8f0", fontSize: 11, width: "100%", boxSizing: "border-box", background: "#ffffff", color: "#0f172a" }}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
+                          ))}
                         </div>
                       </div>
 
@@ -5670,7 +5471,9 @@ export default function App() {
                         }
                         style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #e2e8f0", fontSize: 11, width: "100%", boxSizing: "border-box" }}
                       />
-  )}
+                    </div>
+                  );
+                })}
               </div>
 
               <div style={{ marginTop: 8 }}>
