@@ -214,6 +214,64 @@ const DEFAULT_VENUES = [
   },
 ];
 
+
+const readSavedApiKey = (provider) => {
+  try {
+    const keyName = provider === "chatgpt" ? "chatgpt" : "gemini";
+    const map = JSON.parse(localStorage.getItem("bowling_app_api_keys_v2") || "{}");
+    return typeof map[keyName] === "string" ? map[keyName] : "";
+  } catch (_) {
+    return "";
+  }
+};
+
+const writeSavedApiKey = (provider, val) => {
+  try {
+    const keyName = provider === "chatgpt" ? "chatgpt" : "gemini";
+    const map = JSON.parse(localStorage.getItem("bowling_app_api_keys_v2") || "{}");
+    if (typeof val === "string" && val.trim() !== "") {
+      map[keyName] = val;
+    } else {
+      delete map[keyName];
+    }
+    localStorage.setItem("bowling_app_api_keys_v2", JSON.stringify(map));
+  } catch (_) {}
+};
+
+
+const filterDeletedVenues = (list) => {
+  if (!Array.isArray(list)) return [];
+  try {
+    const delSet = new Set(JSON.parse(localStorage.getItem("bowling_app_deleted_venues_v1") || "[]"));
+    return list.filter((v) => {
+      const idStr = String(v?.id ?? "").trim();
+      const nameStr = String(v?.name ?? v ?? "").trim();
+      if (idStr && delSet.has("id:" + idStr)) return false;
+      if (nameStr && delSet.has("name:" + nameStr)) return false;
+      return true;
+    });
+  } catch (_) {
+    return list;
+  }
+};
+
+const markVenueDeleted = (venueOrId) => {
+  try {
+    const delSet = new Set(JSON.parse(localStorage.getItem("bowling_app_deleted_venues_v1") || "[]"));
+    if (venueOrId && typeof venueOrId === "object") {
+      if (venueOrId.id) delSet.add("id:" + String(venueOrId.id).trim());
+      if (venueOrId.name) delSet.add("name:" + String(venueOrId.name).trim());
+    } else if (venueOrId != null) {
+      const s = String(venueOrId).trim();
+      if (s) {
+        delSet.add("id:" + s);
+        delSet.add("name:" + s);
+      }
+    }
+    localStorage.setItem("bowling_app_deleted_venues_v1", JSON.stringify(Array.from(delSet)));
+  } catch (_) {}
+};
+
 function mergeVenuesWithDefaults(savedVenues = []) {
   const map = new Map();
   DEFAULT_VENUES.forEach((v) => map.set(v.name, v));
@@ -607,7 +665,7 @@ function loadInitialState() {
     const parsed = JSON.parse(raw);
     const mergedCatalog = mergeCatalogWithDefaults(Array.isArray(parsed.catalog) ? parsed.catalog : []);
     const fixedBalls = fixBallMakersAndSpecs(Array.isArray(parsed.balls) ? parsed.balls : [], mergedCatalog);
-    const mergedVenues = mergeVenuesWithDefaults(Array.isArray(parsed.venues) ? parsed.venues : []);
+    const mergedVenues = filterDeletedVenues(mergeVenuesWithDefaults(Array.isArray(parsed.venues) ? parsed.venues : []));
     const merged = {
       ...DEFAULT_STATE,
       ...parsed,
@@ -617,7 +675,7 @@ function loadInitialState() {
       maintThresholds: { ...DEFAULT_STATE.maintThresholds, ...(parsed.maintThresholds || {}) },
       aiConfig: {
         provider: parsed.aiConfig?.provider === "chatgpt" ? "chatgpt" : "gemini",
-        userApiKey: parsed.aiConfig?.userApiKey || "",
+        userApiKey: parsed.aiConfig?.userApiKey || readSavedApiKey(parsed.aiConfig?.provider === "chatgpt" ? "chatgpt" : "gemini"),
       },
       bagBallIds: Array.isArray(parsed.bagBallIds)
         ? parsed.bagBallIds.filter((id) => fixedBalls.some((b) => b.id === id)).slice(0, 10)
@@ -2012,7 +2070,7 @@ export default function App() {
         ) {
           const cat = mergeCatalogWithDefaults(idbState.catalog || []);
           const fixedBalls = fixBallMakersAndSpecs(idbState.balls || [], cat);
-          const mergedVenues = mergeVenuesWithDefaults(idbState.venues || []);
+          const mergedVenues = filterDeletedVenues(mergeVenuesWithDefaults(idbState.venues || []));
           return {
             ...DEFAULT_STATE,
             ...idbState,
@@ -2020,7 +2078,7 @@ export default function App() {
             bgmConfig: { ...DEFAULT_STATE.bgmConfig, ...(idbState.bgmConfig || {}) },
             aiConfig: {
               provider: idbState.aiConfig?.provider === "chatgpt" ? "chatgpt" : "gemini",
-              userApiKey: idbState.aiConfig?.userApiKey || "",
+              userApiKey: idbState.aiConfig?.userApiKey || readSavedApiKey(idbState.aiConfig?.provider === "chatgpt" ? "chatgpt" : "gemini"),
             },
             catalog: cat,
             balls: fixedBalls,
@@ -3388,7 +3446,7 @@ export default function App() {
       const parsed = JSON.parse(text);
       const cat = mergeCatalogWithDefaults(parsed.catalog || []);
       const fixedBalls = fixBallMakersAndSpecs(parsed.balls || [], cat);
-      const mergedVenues = mergeVenuesWithDefaults(parsed.venues || []);
+      const mergedVenues = filterDeletedVenues(mergeVenuesWithDefaults(parsed.venues || []));
       const next = applyDailyResetIfNeeded({
         ...DEFAULT_STATE,
         ...parsed,
@@ -3396,7 +3454,7 @@ export default function App() {
         bgmConfig: { ...DEFAULT_STATE.bgmConfig, ...(parsed.bgmConfig || {}) },
         aiConfig: {
           provider: parsed.aiConfig?.provider === "chatgpt" ? "chatgpt" : "gemini",
-          userApiKey: parsed.aiConfig?.userApiKey || "",
+          userApiKey: parsed.aiConfig?.userApiKey || readSavedApiKey(parsed.aiConfig?.provider === "chatgpt" ? "chatgpt" : "gemini"),
         },
         catalog: cat,
         balls: fixedBalls,
@@ -6051,7 +6109,7 @@ export default function App() {
                 onChange={(e) =>
                   setState((prev) => ({
                     ...prev,
-                    aiConfig: { ...aiCfg, userApiKey: e.target.value },
+                    aiConfig: { ...aiCfg, userApiKey: (() => { writeSavedApiKey(typeof aiCfg !== "undefined" ? aiCfg?.provider : "gemini", e.target.value); return e.target.value; })() },
                   }))
                 }
                 style={styles.input}
