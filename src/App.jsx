@@ -2071,8 +2071,9 @@ export default function App() {
   const [selectedDetailBallId, setSelectedDetailBallId] = useState(null);
   const [ballManifestItems, setBallManifestItems] = useState([]);
   const [proNewsItems, setProNewsItems] = useState([]);
-  const [showApiSetupModal, setShowApiSetupModal] = useState(false);
+  const [dismissedApiModal, setDismissedApiModal] = useState(false);
   const [apiKeyDraft, setApiKeyDraft] = useState("");
+  const [showApiSetupModal, setShowApiSetupModal] = useState(false);
   useEffect(() => {
     try {
       const k = (aiConfig && typeof aiConfig.userApiKey === "string") ? aiConfig.userApiKey.trim() : "";
@@ -6390,16 +6391,16 @@ export default function App() {
   </div>
 )}
 {proNewsItems && proNewsItems.length > 0 && (
-  <div style={{ width: "calc(100% - 24px)", maxWidth: 420, margin: "10px auto 82px", padding: "10px 12px", borderRadius: 12, border: `1px solid ${ui.cardBorder}`, background: ui.cardBg, color: ui.text, boxShadow: "0 4px 12px rgba(0,0,0,0.12)", boxSizing: "border-box" }}>
+  <div style={{ width: "calc(100% - 24px)", maxWidth: 420, margin: "10px auto 82px", padding: 12, borderRadius: 12, border: "1px solid " + ui.cardBorder, background: ui.cardBg, color: ui.text, boxSizing: "border-box" }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
       <span style={{ fontSize: 12.5, fontWeight: 800, color: ui.text }}>ボウリングニュース（Pro Bowling Info）</span>
-      <a href="https://probowling.info/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, fontWeight: 700, color: ui.accent, textDecoration: "none" }}>サイトへ →</a>
+      <a href="https://probowling.info/" target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, fontWeight: 700, color: ui.accent, textDecoration: "none" }}>サイトへ</a>
     </div>
-    <div style={{ display: "grid", gap: 5 }}>
+    <div style={{ display: "grid", gap: 6 }}>
       {proNewsItems.slice(0, 5).map((n, idx) => (
-        <a key={idx} href={n.url} target="_blank" rel="noopener noreferrer" style={{ display: "block", padding: "5px 8px", borderRadius: 8, border: `1px solid ${ui.cardBorder}`, background: "rgba(128,128,128,0.08)", color: ui.text, textDecoration: "none" }}>
+        <a key={idx} href={n.url} target="_blank" rel="noopener noreferrer" style={{ display: "block", padding: "6px 8px", borderRadius: 8, border: "1px solid " + ui.cardBorder, background: ui.cardBg, color: ui.text, textDecoration: "none" }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: ui.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>・{n.title}</div>
-          {n.date && <div style={{ fontSize: 10, color: ui.textMuted, marginTop: 2 }}>{n.date}</div>}
+          {n.date && <div style={{ fontSize: 10.5, color: ui.textMuted, marginTop: 2 }}>{n.date}</div>}
         </a>
       ))}
     </div>
