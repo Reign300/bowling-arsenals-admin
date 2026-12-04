@@ -2102,6 +2102,24 @@ export default function App() {
     });
   }
 
+  
+  const handleAdjustBallCascade = (rowIdx, selectedBallVal) => {
+    updateAdjustDraft((cur) => {
+      const nextEntries = { ...(cur.entries || createEmptyGameEntries()) };
+      const currentKey = ADJUST_ROWS[rowIdx];
+      const currentRow = nextEntries[currentKey] || createEmptyRowEntry("");
+      nextEntries[currentKey] = { ...currentRow, ballNo: selectedBallVal };
+      for (let i = rowIdx + 1; i < ADJUST_ROWS.length; i++) {
+        const rk = ADJUST_ROWS[i];
+        const targetRow = nextEntries[rk] || createEmptyRowEntry("");
+        if (!targetRow.ballNo) {
+          nextEntries[rk] = { ...targetRow, ballNo: selectedBallVal };
+        }
+      }
+      return { ...cur, entries: nextEntries };
+    });
+  };
+
   const stepIndependentField = (rowKey, fieldKey, delta) => {
     updateAdjustDraft((cur) => {
       const entries = cur.entries || createEmptyGameEntries();
