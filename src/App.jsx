@@ -537,8 +537,10 @@ function getAmericanSideOrder(entries) {
     return Boolean(r && (String(r.ballNo || "").trim() || String(r.pos || "").trim() || String(r.spat || "").trim() || String(r.hook || "").trim()));
   };
   const twoFirst = !hasAny("1") && hasAny("2");
-  const redKeys = twoFirst ? EVEN_ADJUST_CHAIN : ODD_ADJUST_CHAIN;
-  const blueKeys = twoFirst ? ODD_ADJUST_CHAIN : EVEN_ADJUST_CHAIN;
+  const oddKeys = ["1", "3", "5", "7", "9"];
+  const evenKeys = ["2", "4", "6", "8", "10-1", "10-2", "10-3"];
+  const redKeys = twoFirst ? evenKeys : oddKeys;
+  const blueKeys = twoFirst ? oddKeys : evenKeys;
   return { redKeys, blueKeys, twoFirst };
 }
 
@@ -567,15 +569,15 @@ function applyAmericanAutoInherit(prevEntries, changedRowKey, patch) {
     for (const f of fields) {
       if (!Object.prototype.hasOwnProperty.call(patch, f)) continue;
       const nextVal = currentRow[f];
-      if (String(nextVal || "").trim() === "") continue;
-
+      const prevVal = prevRow[f];
       const curTargetVal = targetRow[f];
-      const wasFollowingPrevSource =
+
+      const isTargetEmptyOrInherited =
         String(curTargetVal || "").trim() === "" ||
         String(curTargetVal || "").trim() === "---" ||
-        curTargetVal === prevRow[f];
+        curTargetVal === prevVal;
 
-      if (wasFollowingPrevSource && curTargetVal !== nextVal) {
+      if (isTargetEmptyOrInherited && curTargetVal !== nextVal) {
         targetRow[f] = nextVal;
         changed = true;
       }
