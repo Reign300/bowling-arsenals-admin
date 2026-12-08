@@ -536,10 +536,11 @@ function getAmericanSideOrder(entries) {
     return Boolean(r && (String(r.ballNo || "").trim() || String(r.pos || "").trim() || String(r.spat || "").trim() || String(r.hook || "").trim()));
   };
   const twoFirst = !hasAny("1") && hasAny("2");
-  const tenthKeys = ["10-1", "10-2", "10-3"];
-  const redKeys = twoFirst ? ["2", "4", "6", "8", ...tenthKeys] : ["1", "3", "5", "7", "9", ...tenthKeys];
-  const blueKeys = twoFirst ? ["1", "3", "5", "7", "9"] : ["2", "4", "6", "8"];
-  return { redKeys, blueKeys, tenthKeys, twoFirst };
+  const oddKeys = ["1", "3", "5", "7", "9"];
+  const evenKeys = ["2", "4", "6", "8", "10-1", "10-2", "10-3"];
+  const redKeys = twoFirst ? evenKeys : oddKeys;
+  const blueKeys = twoFirst ? oddKeys : evenKeys;
+  return { redKeys, blueKeys, twoFirst };
 }
 
 function applyAmericanAutoInherit(prevEntries, changedRowKey, patch) {
