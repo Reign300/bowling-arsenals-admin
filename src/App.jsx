@@ -527,6 +527,8 @@ function formatShortDate(dateStr) {
   return dateStr;
 }
 
+const ADJUST_PROPAGATION_ORDER = ["1", "2", "4", "6", "8", "10-1", "10-2", "10-3"];
+
 function getAmericanSideOrder(entries) {
   const e = entries || {};
   const hasAny = (k) => {
@@ -545,12 +547,34 @@ function applyAmericanAutoInherit(prevEntries, changedRowKey, patch) {
   const currentRow = { ...(base[changedRowKey] || { ballNo: "", pos: "", spat: "", hook: "", pin: "", reaction: "", note: "" }), ...patch };
   base[changedRowKey] = currentRow;
 
+  const fields = ["ballNo", "pos", "spat", "hook"];
+  const orderIdx = ADJUST_PROPAGATION_ORDER.indexOf(changedRowKey);
+  if (orderIdx !== -1) {
+    for (let i = orderIdx + 1; i < ADJUST_PROPAGATION_ORDER.length; i++) {
+      const targetKey = ADJUST_PROPAGATION_ORDER[i];
+      const targetRow = { ...(base[targetKey] || { ballNo: "", pos: "", spat: "", hook: "", pin: "", reaction: "", note: "" }) };
+      let updated = false;
+      for (const f of fields) {
+        if (Object.prototype.hasOwnProperty.call(patch, f)) {
+          const srcVal = currentRow[f];
+          if (String(srcVal || "").trim() !== "") {
+            targetRow[f] = srcVal;
+            updated = true;
+          }
+        }
+      }
+      if (updated) {
+        base[targetKey] = targetRow;
+      }
+    }
+    return base;
+  }
+
   const { redKeys, blueKeys } = getAmericanSideOrder(base);
   const chain = redKeys.includes(changedRowKey) ? redKeys : blueKeys.includes(changedRowKey) ? blueKeys : null;
   if (!chain) return base;
 
   const startPos = chain.indexOf(changedRowKey);
-  const fields = ["ballNo", "pos", "spat", "hook"];
   for (let i = startPos + 1; i < chain.length; i++) {
     const targetKey = chain[i];
     const targetRow = { ...(base[targetKey] || { ballNo: "", pos: "", spat: "", hook: "", pin: "", reaction: "", note: "" }) };
@@ -5085,7 +5109,7 @@ export default function App() {
               </div>
 
               <div style={{ fontSize: 12, color: "#d97706", marginBottom: 8 }}>
-                {calYear}年{calMonth}月の支出合計: ¥{monthExpenseTotal.toLocaleString()}
+                {calYear}年{calMonth}月の支出合計: ¥{monthExpenseTotal.toLocaleString()} ／ 収入合計: ¥{(state.finances || []).filter((f) => f.kind !== "expense" && String(f.date || "").startsWith(`${calYear}-${String(calMonth).padStart(2, "0")}`)).reduce((sum, f) => sum + Number(f.amount || 0), 0).toLocaleString()}
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 3, textAlign: "center", fontSize: 11, color: ui.textMuted, marginBottom: 4 }}>
