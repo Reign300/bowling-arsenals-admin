@@ -131,6 +131,28 @@ export const BALLS_CATALOG = [
     },
     officialUrl: "https://www.absbowling.co.jp/product/product-1026/",
   },
+  {
+    id: "nebula",
+    name: "ネビュラ",
+    enName: "NEBULA",
+    maker: "MOTIV",
+    type: "対称",
+    coverCategory: "Pearl",
+    coverName: "Dark Matter Propulsion Pearl Reactive",
+    coreName: "Hadron Symmetrical",
+    surface: "5500 Grit LSP",
+    rg: 2.5,
+    diff: 0.045,
+    mbDiff: 0,
+    weightSpecs: {
+      "16P": { rg: 2.5, diff: 0.038 },
+      "15P": { rg: 2.5, diff: 0.045 },
+      "14P": { rg: 2.51, diff: 0.049 },
+      "13P": { rg: 2.65, diff: 0.02 },
+      "12P": { rg: 2.65, diff: 0.02 },
+    },
+    officialUrl: "https://www.absbowling.co.jp/",
+  },
 ];
 
 export function findCatalogBall({ name = "", enName = "", officialUrl = "" }) {
