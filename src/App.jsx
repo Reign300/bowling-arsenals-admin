@@ -534,9 +534,10 @@ function getAmericanSideOrder(entries) {
     return Boolean(r && (String(r.ballNo || "").trim() || String(r.pos || "").trim() || String(r.spat || "").trim() || String(r.hook || "").trim()));
   };
   const twoFirst = !hasAny("1") && hasAny("2");
-  const redKeys = twoFirst ? ["2", "4", "6", "8", "10-2"] : ["1", "3", "5", "7", "9", "10-1"];
-  const blueKeys = twoFirst ? ["1", "3", "5", "7", "9", "10-1"] : ["2", "4", "6", "8", "10-2"];
-  return { redKeys, blueKeys, twoFirst };
+  const tenthKeys = ["10-1", "10-2", "10-3"];
+  const redKeys = twoFirst ? ["2", "4", "6", "8", ...tenthKeys] : ["1", "3", "5", "7", "9", ...tenthKeys];
+  const blueKeys = twoFirst ? ["1", "3", "5", "7", "9"] : ["2", "4", "6", "8"];
+  return { redKeys, blueKeys, tenthKeys, twoFirst };
 }
 
 function applyAmericanAutoInherit(prevEntries, changedRowKey, patch) {
@@ -5668,7 +5669,7 @@ export default function App() {
               const { redKeys, blueKeys } = getAmericanSideOrder(draft.entries);
               const isRedSide = redKeys.includes(rowKey);
               const isBlueSide = blueKeys.includes(rowKey);
-              const sideLabel = isRedSide ? "1フレ側(赤)" : isBlueSide ? "2フレ側(青)" : "10F";
+              const sideLabel = isRedSide ? "1フレ側(赤)" : "2フレ側(青)";
               const cardBg = isRedSide ? "#fff1f2" : isBlueSide ? "#eff6ff" : "#ffffff";
               const cardBorder = isRedSide ? "#fda4af" : isBlueSide ? "#93c5fd" : "#cbd5e1";
               const patchField = (patch) => {
