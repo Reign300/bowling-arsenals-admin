@@ -3843,65 +3843,384 @@ export default function App() {
             </div>
 
             <div style={styles.card}>
-              {scorePopupOpen && (
-        <div
-          data-modal="score-record-popup"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setScorePopupOpen(false);
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10 }}>
+        <button
+          type="button"
+          onClick={() => {
+            setEditingSessionId(null);
+            setScorePopupOpen(true);
           }}
           style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 9999,
-            background: "rgba(15, 23, 42, 0.65)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 12,
-            overflowY: "auto",
+            padding: "10px 16px",
+            borderRadius: 12,
+            border: "none",
+            background: "linear-gradient(135deg, #0284c7, #2563eb)",
+            color: "#ffffff",
+            fontSize: 13,
+            fontWeight: 800,
+            cursor: "pointer",
+            boxShadow: "0 4px 12px rgba(37, 99, 235, 0.3)",
           }}
         >
-          <div
-            style={{
-              width: "100%",
-              maxWidth: 720,
-              maxHeight: "90vh",
-              overflowY: "auto",
-              background: ui.surface || "#ffffff",
-              color: ui.text || "#0f172a",
-              borderRadius: 16,
-              padding: 12,
-              boxShadow: "0 20px 50px rgba(0,0,0,0.35)",
-              position: "relative",
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
-              <button
-                type="button"
-                onClick={() => setScorePopupOpen(false)}
-                style={{
-                  padding: "4px 12px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  background: "#f1f5f9",
-                  color: "#0f172a",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                閉じる ✕
-              </button>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <strong style={{ fontSize: 15 }}>
-                  {editingSessionId ? "スコア記録を再編集中" : "スコア記録"}
-                </strong>
-                <span style={{ fontSize: 12, color: ui.textMuted }}>HIGH: {scopedStats.high ?? "-"}</span>
-              </div>
+          ＋ スコア記録を追加
+        </button>
+      </div>
+      {scorePopupOpen && (
+      <div
+        data-modal="score-form-popup"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setScorePopupOpen(false);
+        }}
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 9999,
+          background: "rgba(15, 23, 42, 0.72)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 12,
+          overflowY: "auto",
+        }}
+      >
+        <div
+          style={{
+            width: "100%",
+            maxWidth: 720,
+            maxHeight: "90vh",
+            overflowY: "auto",
+            background: ui.surface || "#ffffff",
+            color: ui.text || "#0f172a",
+            borderRadius: 16,
+            padding: 12,
+            boxShadow: "0 24px 60px rgba(0,0,0,0.4)",
+            position: "relative",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <strong style={{ fontSize: 14 }}>スコア記録</strong>
+            <button
+              type="button"
+              onClick={() => setScorePopupOpen(false)}
+              style={{
+                padding: "4px 12px",
+                borderRadius: 8,
+                border: "1px solid #cbd5e1",
+                background: "#f1f5f9",
+                color: "#0f172a",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              閉じる ✕
+            </button>
           </div>
+          <div
+                    style={{
+                      ...styles.innerBox,
+                      display: "flex",
+                      gap: 8,
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <label
+                      style={{
+                        ...styles.primaryGlowBtnSmall,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      📷 {aiBusy ? "読取中..." : "カメラ撮影して読取（日付・レーン自動入力）"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        disabled={aiBusy}
+                        onChange={handleScoreImageUpload}
+                        style={{ display: "none" }}
+                      />
+                    </label>
+                    <label style={{ ...styles.pillBtn(false), cursor: "pointer" }}>
+                      🖼 写真から読取
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={aiBusy}
+                        onChange={handleScoreImageUpload}
+                        style={{ display: "none" }}
+                      />
+                    </label>
+                  </div>
+
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                    <button type="button" onClick={() => setRecType("practice")} style={styles.pillBtn(recType === "practice")}>
+                      練習
+                    </button>
+                    <button type="button" onClick={() => setRecType("tournament")} style={styles.pillBtn(recType === "tournament")}>
+                      競技会
+                    </button>
+                    <input
+                      type="date"
+                      value={recDate}
+                      onChange={(e) => handleAdjustDateChange(e.target.value)}
+                      style={{ ...styles.input, width: "auto" }}
+                    />
+                    <div style={{ width: 130 }}>
+                      <ClearableInput
+                        value={recLane}
+                        placeholder="使用レーン (11-12L)"
+                        onChange={(e) => setRecLane(e.target.value)}
+                        style={styles.input}
+                        ui={ui}
+                      />
+                    </div>
+                  </div>
+
+                  <VenueComboInput
+                    value={recVenue}
+                    onChange={setRecVenue}
+                    venues={state.venues}
+                    placeholder="センター名（一覧から選択 or 自由入力）"
+                    ui={ui}
+                    styles={styles}
+                  />
+
+                  {aiMessage && <div style={{ fontSize: 12, color: ui.accent }}>{aiMessage}</div>}
+
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+                      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                        {gamesList.map((gItem, idx) => (
+                          <button key={idx} type="button" onClick={() => setActiveGameIdx(idx)} style={styles.pillBtn(activeGameIdx === idx)}>
+                            {idx + 1}G ({calcGameScore(gItem)})
+                          </button>
+                        ))}
+                      </div>
+                      <div style={{ display: "flex", gap: 4 }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const prevBalls = currentGame.usedBallIds || [];
+                            setGamesList((prev) => [...prev, createEmptyGameSlot(prevBalls)]);
+                            setActiveGameIdx(gamesList.length);
+                          }}
+                          style={styles.pillBtn(true)}
+                        >
+                          + 1G追加
+                        </button>
+                        {gamesList.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = gamesList.filter((_, i) => i !== activeGameIdx);
+                              setGamesList(next);
+                              setActiveGameIdx(Math.max(0, next.length - 1));
+                            }}
+                            style={styles.pillBtn(false)}
+                          >
+                            - 削除
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 4, marginBottom: 8 }}>
+                      {[
+                        { id: "total", label: "合計スコア" },
+                        { id: "frames", label: "各フレームスコア" },
+                        { id: "pins", label: "残りピン" },
+                      ].map((m) => (
+                        <button key={m.id} type="button" onClick={() => updateActiveGame((g) => ({ ...g, mode: m.id }))} style={styles.segmentBtn(currentGame.mode === m.id)}>
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {currentGame.mode === "total" && (
+                      <div style={styles.innerBox}>
+                        <div style={{ fontSize: 12, color: ui.textMuted, marginBottom: 4 }}>{activeGameIdx + 1}G目 合計スコア</div>
+                        <ClearableInput
+                          type="number"
+                          value={currentGame.totalScore}
+                          placeholder="例: 215"
+                          onChange={(e) => updateActiveGame((g) => ({ ...g, totalScore: e.target.value }))}
+                          style={{ ...styles.input, fontSize: 20, fontWeight: 800, textAlign: "center" }}
+                          ui={ui}
+                        />
+                      </div>
+                    )}
+
+                    {currentGame.mode === "frames" && (
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6 }}>
+                        {currentGame.frames.map((fr, fIdx) => (
+                          <div key={fIdx} style={{ ...styles.innerBox, padding: 6 }}>
+                            <div style={{ fontSize: 10, color: ui.textMuted, textAlign: "center", marginBottom: 3 }}>{fIdx + 1}F スコア</div>
+                            <ClearableInput
+                              type="number"
+                              value={fr.fScore}
+                              placeholder="スコア"
+                              onChange={(e) => {
+                                const copy = [...currentGame.frames];
+                                copy[fIdx] = { ...copy[fIdx], fScore: e.target.value };
+                                updateActiveGame((g) => ({ ...g, frames: copy }));
+                              }}
+                              style={{ ...styles.input, padding: "5px", fontSize: 13, fontWeight: 700, textAlign: "center" }}
+                              ui={ui}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {currentGame.mode === "pins" && (
+                      <div style={styles.innerBox}>
+                        <div style={{ fontSize: 11, color: ui.textMuted, marginBottom: 6 }}>
+                          {activeGameIdx + 1}G目 残りピン（写真に表記がなければ空欄のままでOK・タップで残ピン切替）
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6 }}>
+                          {(currentGame.standingPins || Array.from({ length: 10 }, () => [])).map((stArr, fIdx) => (
+                            <div key={fIdx} style={{ background: ui.cardBg, border: `1px solid ${ui.innerBorder}`, borderRadius: 8, padding: 6 }}>
+                              <div style={{ fontSize: 10, color: ui.textMuted, textAlign: "center", marginBottom: 4 }}>
+                                {fIdx + 1}F {stArr.length ? `(${stArr.join(",")})` : "(未入力/X)"}
+                              </div>
+                              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 2 }}>
+                                {[7, 8, 9, 10, 4, 5, 6, 2, 3, 1].map((p) => {
+                                  const isStanding = stArr.includes(p);
+                                  return (
+                                    <button
+                                      key={p}
+                                      type="button"
+                                      onClick={() => toggleStandingPinDirect(fIdx, p)}
+                                      style={{
+                                        padding: "2px 0",
+                                        fontSize: 10,
+                                        borderRadius: 4,
+                                        border: isStanding ? "1px solid #f59e0b" : `1px solid ${ui.innerBorder}`,
+                                        background: isStanding ? "rgba(245,158,11,0.22)" : ui.innerBg,
+                                        color: isStanding ? "#d97706" : ui.textMuted,
+                                        cursor: "pointer",
+                                      }}
+                                    >
+                                      {p}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={styles.innerBox}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <strong style={{ fontSize: 12, color: ui.accent }}>🎬 投球動画（自動圧縮保存・振り返り対応）</strong>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <label style={{ ...styles.pillBtn(false), cursor: "pointer", padding: "4px 9px", fontSize: 11 }}>
+                          📹 カメラ撮影
+                          <input
+                            type="file"
+                            accept="video/*"
+                            capture="environment"
+                            disabled={videoCompressPct !== null}
+                            onChange={handleVideoFileChange}
+                            style={{ display: "none" }}
+                          />
+                        </label>
+                        <label style={{ ...styles.pillBtn(false), cursor: "pointer", padding: "4px 9px", fontSize: 11 }}>
+                          📁 動画選択
+                          <input
+                            type="file"
+                            accept="video/*"
+                            disabled={videoCompressPct !== null}
+                            onChange={handleVideoFileChange}
+                            style={{ display: "none" }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    {videoCompressPct !== null && (
+                      <div style={{ fontSize: 11, color: "#d97706", marginTop: 4 }}>圧縮中... {videoCompressPct}%</div>
+                    )}
+                    {recVideoId && (
+                      <div style={{ marginTop: 6 }}>
+                        <VideoPlayerBox
+                          videoId={recVideoId}
+                          label={recVideoLabel || "登録予定の動画"}
+                          compact
+                          ui={ui}
+                          styles={styles}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <div style={{ fontSize: 12, color: ui.textSub, fontWeight: 700, marginBottom: 6 }}>
+                      {activeGameIdx + 1}G目で使ったボールを選択
+                    </div>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      {state.balls.map((ball) => {
+                        const active = activeBallIdsForGame.includes(ball.id);
+                        return (
+                          <button
+                            key={ball.id}
+                            type="button"
+                            onClick={() => toggleBallForActiveGame(ball.id)}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 6,
+                              padding: "6px 10px",
+                              borderRadius: 999,
+                              border: active ? `1.5px solid ${ui.accent}` : `1px solid ${ui.inputBorder}`,
+                              background: active ? ui.accentSoft : ui.innerBg,
+                              color: ui.text,
+                              fontSize: 12,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            <BallAvatar imageUrl={pickBallImg(ball, ballManifestItems) || ball.imageUrl} label={ball.weight} size={20} ui={ui} />
+                            <span>{ball.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <ClearableInput
+                    value={recMemo}
+                    placeholder="メモ"
+                    onChange={(e) => setRecMemo(e.target.value)}
+                    style={styles.input}
+                    ui={ui}
+                  />
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowRecordForm(false);
+                        setEditingSessionId(null);
+                      }}
+                      style={{ ...styles.pillBtn(false), borderRadius: 12 }}
+                    >
+                      閉じる
+                    </button>
+                    <button type="submit" style={styles.primaryGlowBtn}>
+                      {editingSessionId ? "変更を保存する ✓" : "保存する ✓"}
+                    </button>
+                  </div>
         </div>
-      )}
+      </div>
+    )}
 
               {!showRecordForm ? (
                 <button
