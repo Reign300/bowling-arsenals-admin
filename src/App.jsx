@@ -5345,36 +5345,6 @@ export default function App() {
               )}
             </div>
 
-            <div style={styles.card}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
-                <strong style={{ fontSize: 15 }}>🎵 BGM（src/assets/videoplayback.mp3）</strong>
-              </div>
-              <div style={{ fontSize: 11, color: ui.textMuted, lineHeight: 1.5 }}>
-                アプリを閉じると自動停止し、アプリ内音量・ミュートは右上の「⚙ 公式URL・設定」から調整できます。
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: ui.accent }}>
-                  ♪ videoplayback.mp3
-                </span>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <button type="button" onClick={toggleBgmPlay} style={styles.primaryGlowBtnSmall}>
-                    {bgmPlaying ? "⏸ 一時停止" : "▶ 再生"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setState((prev) => ({
-                        ...prev,
-                        bgmConfig: { ...bgmCfg, loop: !bgmCfg.loop },
-                      }))
-                    }
-                    style={styles.pillBtn(Boolean(bgmCfg.loop))}
-                  >
-                    🔁 ループ {bgmCfg.loop ? "ON" : "OFF"}
-                  </button>
-                </div>
-              </div>
-            </div>
 
             <div style={styles.card}>
               <strong style={{ fontSize: 16 }}>メンテ周期設定（自分のルールで変更可）</strong>
