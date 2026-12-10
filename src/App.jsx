@@ -4207,9 +4207,10 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        setShowRecordForm(false);
-                        setEditingSessionId(null);
-                      }}
+                setShowRecordForm(false);
+                setEditingSessionId(null);
+                setScorePopupOpen(false);
+              }}
                       style={{ ...styles.pillBtn(false), borderRadius: 12 }}
                     >
                       閉じる
@@ -4577,9 +4578,10 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        setShowRecordForm(false);
-                        setEditingSessionId(null);
-                      }}
+                setShowRecordForm(false);
+                setEditingSessionId(null);
+                setScorePopupOpen(false);
+              }}
                       style={{ ...styles.pillBtn(false), borderRadius: 12 }}
                     >
                       閉じる
