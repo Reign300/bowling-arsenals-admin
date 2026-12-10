@@ -3881,7 +3881,7 @@ export default function App() {
             <strong style={{ fontSize: 14 }}>スコア記録</strong>
             <button
               type="button"
-              onClick={() => setScorePopupOpen(false)}
+              onClick={() => { setShowRecordForm(false); setEditingSessionId(null); setScorePopupOpen(false); }}
               style={{
                 padding: "4px 12px",
                 borderRadius: 8,
@@ -4241,7 +4241,7 @@ export default function App() {
             <strong style={{ fontSize: 14 }}>スコア記録</strong>
             <button
               type="button"
-              onClick={() => setScorePopupOpen(false)}
+              onClick={() => { setShowRecordForm(false); setEditingSessionId(null); setScorePopupOpen(false); }}
               style={{
                 padding: "4px 12px",
                 borderRadius: 8,
