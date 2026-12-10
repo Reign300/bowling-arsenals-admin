@@ -3844,26 +3844,6 @@ export default function App() {
 
             <div style={styles.card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10 }}>
-        <button
-          type="button"
-          onClick={() => {
-            setEditingSessionId(null);
-            setScorePopupOpen(true);
-          }}
-          style={{
-            padding: "10px 16px",
-            borderRadius: 12,
-            border: "none",
-            background: "linear-gradient(135deg, #0284c7, #2563eb)",
-            color: "#ffffff",
-            fontSize: 13,
-            fontWeight: 800,
-            cursor: "pointer",
-            boxShadow: "0 4px 12px rgba(37, 99, 235, 0.3)",
-          }}
-        >
-          ＋ スコア記録を追加
-        </button>
       </div>
       {scorePopupOpen && (
       <div
@@ -4204,17 +4184,6 @@ export default function App() {
                   />
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                setShowRecordForm(false);
-                setEditingSessionId(null);
-                setScorePopupOpen(false);
-              }}
-                      style={{ ...styles.pillBtn(false), borderRadius: 12 }}
-                    >
-                      閉じる
-                    </button>
                     <button type="submit" style={styles.primaryGlowBtn}>
                       {editingSessionId ? "変更を保存する ✓" : "保存する ✓"}
                     </button>
@@ -4575,17 +4544,6 @@ export default function App() {
                   />
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8 }}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                setShowRecordForm(false);
-                setEditingSessionId(null);
-                setScorePopupOpen(false);
-              }}
-                      style={{ ...styles.pillBtn(false), borderRadius: 12 }}
-                    >
-                      閉じる
-                    </button>
                     <button type="submit" style={styles.primaryGlowBtn}>
                       {editingSessionId ? "変更を保存する ✓" : "保存する ✓"}
                     </button>
