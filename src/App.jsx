@@ -3916,7 +3916,58 @@ export default function App() {
                 </button>
               ) : (
                 <form onSubmit={handleSaveSession} style={{ display: "grid", gap: 10 }}>
-                  <div
+                  {scorePopupOpen && (
+      <div
+        data-modal="score-form-popup"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setScorePopupOpen(false);
+        }}
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 9999,
+          background: "rgba(15, 23, 42, 0.72)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 12,
+          overflowY: "auto",
+        }}
+      >
+        <div
+          style={{
+            width: "100%",
+            maxWidth: 720,
+            maxHeight: "90vh",
+            overflowY: "auto",
+            background: ui.surface || "#ffffff",
+            color: ui.text || "#0f172a",
+            borderRadius: 16,
+            padding: 12,
+            boxShadow: "0 24px 60px rgba(0,0,0,0.4)",
+            position: "relative",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <strong style={{ fontSize: 14 }}>スコア記録</strong>
+            <button
+              type="button"
+              onClick={() => setScorePopupOpen(false)}
+              style={{
+                padding: "4px 12px",
+                borderRadius: 8,
+                border: "1px solid #cbd5e1",
+                background: "#f1f5f9",
+                color: "#0f172a",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              閉じる ✕
+            </button>
+          </div>
+          <div
                     style={{
                       ...styles.innerBox,
                       display: "flex",
@@ -4218,6 +4269,9 @@ export default function App() {
                       {editingSessionId ? "変更を保存する ✓" : "保存する ✓"}
                     </button>
                   </div>
+        </div>
+      </div>
+    )}
                 </form>
               )}
             </div>
@@ -5219,11 +5273,51 @@ export default function App() {
                     🏆 {t.name}（{t.venue}）
                   </div>
                 ))}
-                {dayFinances.map((f) => (
-                  <div key={f.id} style={{ fontSize: 12, marginTop: 4 }}>
-                    {f.kind === "expense" ? "💸 支出" : "💰 収入"}：{f.category} ¥{Number(f.amount).toLocaleString()}
-                  </div>
-                ))}
+                {dayFinances.map((f, idx) => (
+                <div
+                  key={f.id || `${f.date}-${f.category}-${f.amount}-${idx}`}
+                  style={{
+                    fontSize: 12,
+                    marginTop: 4,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "4px 6px",
+                    borderRadius: 6,
+                    background: "rgba(148,163,184,0.12)",
+                  }}
+                >
+                  <span>{f.kind === "expense" ? "💸支出" : "💰収入"}: {f.category} ¥{Number(f.amount).toLocaleString()}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setState((prev) => {
+                        const list = prev.finances || [];
+                        const targetIdx = list.findIndex((item, i) =>
+                          f.id ? item.id === f.id : (item.date === f.date && item.category === f.category && Number(item.amount) === Number(f.amount) && i === idx)
+                        );
+                        if (targetIdx === -1) return prev;
+                        return { ...prev, finances: list.filter((_, i) => i !== targetIdx) };
+                      });
+                    }}
+                    style={{
+                      padding: "2px 8px",
+                      borderRadius: 6,
+                      border: "1px solid #fda4af",
+                      background: "#fff1f2",
+                      color: "#9f1239",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      flexShrink: 0,
+                    }}
+                  >
+                    削除
+                  </button>
+                </div>
+              ))}
                 {dayTourneys.length === 0 && dayFinances.length === 0 && (
                   <div style={{ fontSize: 11, color: ui.textMuted, marginTop: 4 }}>この日の登録はありません。</div>
                 )}
@@ -6538,23 +6632,22 @@ export default function App() {
               }}
             >
               <span
-                  style={
-                    isHomeTab
-                      ? {
-                          width: 34,
-                          height: 34,
-                          borderRadius: "50%",
-                          border: `2px solid ${active ? ui.accent : "#38bdf8"}`,
-                          background: active ? "rgba(56,189,248,0.18)" : "rgba(56,189,248,0.08)",
-                          boxShadow: active ? "0 0 10px rgba(56,189,248,0.35)" : "none",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: 18,
-                          marginTop: -4,
-                        }
-                      : { fontSize: 18 }
-                  }
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    background: active ? "#e11d48" : "#f43f5e",
+                    color: "#ffffff",
+                    border: "2px solid rgba(255,255,255,0.9)",
+                    boxShadow: "0 4px 14px rgba(244, 63, 94, 0.55)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 20,
+                    marginTop: -10,
+                    transform: active ? "scale(1.06)" : "scale(1)",
+                    transition: "all 0.15s ease",
+                  }}
                 >
                   {t.icon}
                 </span>
