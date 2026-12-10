@@ -5179,6 +5179,10 @@ export default function App() {
 
                 <div style={styles.card}>
                   <strong style={{ fontSize: 15 }}>強さの地図（2D分析・ポンド反映）</strong>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 6, fontSize: 11, color: ui.textMuted }}>
+              <span><strong>縦軸（Y）</strong>：キャッチ力・曲がり強さ（上：強い／下：緩やか・走りを重視）</span>
+              <span><strong>横軸（X）</strong>：レングス・曲がり幅（左：手前・安定／右：奥・シャープ）</span>
+            </div>
                   <div
                     style={{
                       position: "relative",
@@ -5217,6 +5221,10 @@ export default function App() {
                         </div>
                       );
                     })}
+              <span style={{ position: "absolute", top: 6, left: "50%", transform: "translateX(-50%)", fontSize: 10, fontWeight: 700, color: ui.textMuted, pointerEvents: "none" }}>↑ 縦軸（上側）</span>
+              <span style={{ position: "absolute", bottom: 6, left: "50%", transform: "translateX(-50%)", fontSize: 10, fontWeight: 700, color: ui.textMuted, pointerEvents: "none" }}>↓ 縦軸（下側）</span>
+              <span style={{ position: "absolute", top: "50%", left: 8, transform: "translateY(-50%)", fontSize: 10, fontWeight: 700, color: ui.textMuted, pointerEvents: "none" }}>← 横軸（左）</span>
+              <span style={{ position: "absolute", top: "50%", right: 8, transform: "translateY(-50%)", fontSize: 10, fontWeight: 700, color: ui.textMuted, pointerEvents: "none" }}>横軸（右） →</span>
                   </div>
                 </div>
               </>
