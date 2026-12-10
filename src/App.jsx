@@ -634,7 +634,7 @@ function normalizeTenBallSlots(rawArr = []) {
 }
 
 const DEFAULT_STATE = {
-  activeTab: "stats",
+  activeTab: "home",
   theme: "night",
   bgmConfig: {
     trackTitle: "videoplayback",
@@ -2076,6 +2076,8 @@ export default function App() {
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    document.addEventListener("freeze", stopMusicOnBackgroundOrClose);
+    window.addEventListener("blur", stopMusicOnBackgroundOrClose);
     window.addEventListener("pageshow", resumeMusicOnForeground);
     window.addEventListener("focus", resumeMusicOnForeground);
     window.addEventListener("pagehide", stopMusicOnBackgroundOrClose);
@@ -2083,6 +2085,8 @@ export default function App() {
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener("freeze", stopMusicOnBackgroundOrClose);
+      window.removeEventListener("blur", stopMusicOnBackgroundOrClose);
       window.removeEventListener("pageshow", resumeMusicOnForeground);
       window.removeEventListener("focus", resumeMusicOnForeground);
       window.removeEventListener("pagehide", stopMusicOnBackgroundOrClose);
@@ -2113,6 +2117,7 @@ export default function App() {
   const [showTargetPicker, setShowTargetPicker] = useState(false);
   const [showRecordForm, setShowRecordForm] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState(null);
+  const [scorePopupOpen, setScorePopupOpen] = useState(false);
   const [listMode, setListMode] = useState("folder");
   const [recType, setRecType] = useState("practice");
   const [recDate, setRecDate] = useState(getTodayStr());
@@ -3838,18 +3843,70 @@ export default function App() {
             </div>
 
             <div style={styles.card}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              {scorePopupOpen && (
+        <div
+          data-modal="score-record-popup"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setScorePopupOpen(false);
+          }}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            background: "rgba(15, 23, 42, 0.65)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 12,
+            overflowY: "auto",
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 720,
+              maxHeight: "90vh",
+              overflowY: "auto",
+              background: ui.surface || "#ffffff",
+              color: ui.text || "#0f172a",
+              borderRadius: 16,
+              padding: 12,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.35)",
+              position: "relative",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
+              <button
+                type="button"
+                onClick={() => setScorePopupOpen(false)}
+                style={{
+                  padding: "4px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  background: "#f1f5f9",
+                  color: "#0f172a",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                閉じる ✕
+              </button>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <strong style={{ fontSize: 15 }}>
                   {editingSessionId ? "スコア記録を再編集中" : "スコア記録"}
                 </strong>
                 <span style={{ fontSize: 12, color: ui.textMuted }}>HIGH: {scopedStats.high ?? "-"}</span>
               </div>
+          </div>
+        </div>
+      )}
 
               {!showRecordForm ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingSessionId(null);
+                  onClick={() => { setScorePopupOpen(true); setEditingSessionId(null);
                     setRecType(statsScope === "tournament" ? "tournament" : "practice");
                     setShowRecordForm(true);
                   }}
@@ -4289,8 +4346,7 @@ export default function App() {
                   </strong>
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditingSessionId(null);
+                    onClick={() => { setScorePopupOpen(true); setEditingSessionId(null);
                       setRecDate(statsSelectedDate);
                       setGamesList([createEmptyGameSlot()]);
                       setActiveGameIdx(0);
@@ -6481,7 +6537,27 @@ export default function App() {
                 padding: "4px 0",
               }}
             >
-              <span style={{ fontSize: 18 }}>{t.icon}</span>
+              <span
+                  style={
+                    isHomeTab
+                      ? {
+                          width: 34,
+                          height: 34,
+                          borderRadius: "50%",
+                          border: `2px solid ${active ? ui.accent : "#38bdf8"}`,
+                          background: active ? "rgba(56,189,248,0.18)" : "rgba(56,189,248,0.08)",
+                          boxShadow: active ? "0 0 10px rgba(56,189,248,0.35)" : "none",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: 18,
+                          marginTop: -4,
+                        }
+                      : { fontSize: 18 }
+                  }
+                >
+                  {t.icon}
+                </span>
               <span style={{ fontSize: 10, fontWeight: active ? 800 : 500 }}>{t.label}</span>
               {isHomeTab && (
                 <span style={{ position: "absolute", inset: -3, borderRadius: 14, border: "2px solid #38bdf8", boxShadow: "0 0 12px rgba(56,189,248,0.55)", pointerEvents: "none" }} />
