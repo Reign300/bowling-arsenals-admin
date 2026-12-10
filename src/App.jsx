@@ -6632,25 +6632,27 @@ export default function App() {
               }}
             >
               <span
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: "50%",
-                    background: active ? "#e11d48" : "#f43f5e",
-                    color: "#ffffff",
-                    border: "2px solid rgba(255,255,255,0.9)",
-                    boxShadow: "0 4px 14px rgba(244, 63, 94, 0.55)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 20,
-                    marginTop: -10,
-                    transform: active ? "scale(1.06)" : "scale(1)",
-                    transition: "all 0.15s ease",
-                  }}
-                >
-                  {t.icon}
-                </span>
+                    style={
+                      isHomeTab
+                        ? {
+                            width: 40,
+                            height: 40,
+                            borderRadius: "50%",
+                            background: active ? "#e11d48" : "#f43f5e",
+                            color: "#ffffff",
+                            border: "2px solid rgba(255,255,255,0.92)",
+                            boxShadow: "0 4px 14px rgba(244, 63, 94, 0.55)",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: 20,
+                            marginTop: -10,
+                          }
+                        : { fontSize: 18 }
+                    }
+                  >
+                    {t.icon}
+                  </span>
               <span style={{ fontSize: 10, fontWeight: active ? 800 : 500 }}>{t.label}</span>
               {isHomeTab && (
                 <span style={{ position: "absolute", inset: -3, borderRadius: 14, border: "2px solid #38bdf8", boxShadow: "0 0 12px rgba(56,189,248,0.55)", pointerEvents: "none" }} />
